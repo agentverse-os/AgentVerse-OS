@@ -37,7 +37,7 @@ pub struct Owner {
     pub strong: bool,
 }
 
-fn default_owner(why: &str) -> Owner { Owner { uid: DEFAULT_OWNER.0, gid: DEFAULT_OWNER.1, why: format!("по умолчанию 1000:1000 — {why}"), strong: false } }
+fn default_owner(why: &str) -> Owner { Owner { uid: DEFAULT_OWNER.0, gid: DEFAULT_OWNER.1, why: t!("by default 1000:1000 — {why}"), strong: false } }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mount {
@@ -163,12 +163,12 @@ pub fn service_env(svc: &Value, env: &HashMap<String, String>) -> HashMap<String
 /// Owner from compose only (no Docker): a numeric `user:` or PUID/PGID.
 pub fn owner_from_compose(svc: &Value, env: &HashMap<String, String>) -> Option<Owner> {
     if let Some(u) = service_user(svc, env) {
-        if let Some((uid, gid)) = parse_ids(&u) { return Some(Owner { uid, gid: gid.unwrap_or(uid), why: format!("user: {u} в compose"), strong: true }); }
+        if let Some((uid, gid)) = parse_ids(&u) { return Some(Owner { uid, gid: gid.unwrap_or(uid), why: t!("user: {u} in compose"), strong: true }); }
     }
     let senv = service_env(svc, env);
     if let Some(uid) = senv.get("PUID").and_then(|v| v.trim().parse::<u32>().ok()) {
         let gid = senv.get("PGID").and_then(|v| v.trim().parse::<u32>().ok()).unwrap_or(uid);
-        return Some(Owner { uid, gid, why: format!("PUID/PGID {uid}:{gid} в environment"), strong: true });
+        return Some(Owner { uid, gid, why: t!("PUID/PGID {uid}:{gid} in environment"), strong: true });
     }
     None
 }
@@ -259,21 +259,21 @@ impl Service {
     pub async fn resolve_owner(&self, svc: &Value, target: &str, env: &HashMap<String, String>) -> Owner {
         if let Some(o) = owner_from_compose(svc, env) { return o; }
         let user = service_user(svc, env);
-        if svc.get("build").is_some() { return default_owner("образ собирается на месте"); }
-        let Some(image) = svc.get("image").and_then(|i| i.as_str()).and_then(|i| expand(i, env)) else { return default_owner("у сервиса нет image") };
-        if let Err(e) = self.docker.ensure_image(&image).await { return default_owner(&format!("образ {image} не скачан: {e}")); }
+        if svc.get("build").is_some() { return default_owner(t!("the image is built on the spot")); }
+        let Some(image) = svc.get("image").and_then(|i| i.as_str()).and_then(|i| expand(i, env)) else { return default_owner(t!("the service has no image")) };
+        if let Err(e) = self.docker.ensure_image(&image).await { return default_owner(&t!("the image {image} was not downloaded: {e}")); }
         let passwd = match self.docker.image_tar(&image, "/etc/passwd").await { Ok(Some(t)) => tar_first_file(&t).unwrap_or_default(), _ => String::new() };
         if let Some(u) = &user {
-            if let Some((uid, gid)) = resolve_name(u, &passwd) { return Owner { uid, gid, why: format!("user: {u} в compose = {uid}:{gid} по /etc/passwd образа"), strong: true }; }
+            if let Some((uid, gid)) = resolve_name(u, &passwd) { return Owner { uid, gid, why: t!("user: {u} in compose = {uid}:{gid} by /etc/passwd of the image"), strong: true }; }
         }
         if let Ok(Some(u)) = self.docker.image_user(&image).await {
             let ids = parse_ids(&u).map(|(uid, gid)| (uid, gid.unwrap_or(uid))).or_else(|| resolve_name(&u, &passwd));
-            if let Some((uid, gid)) = ids { if uid != 0 { return Owner { uid, gid, why: format!("USER {u} образа {image}"), strong: true }; } }
+            if let Some((uid, gid)) = ids { if uid != 0 { return Owner { uid, gid, why: t!("USER {u} of the image {image}"), strong: true }; } }
         }
         if let Ok(Some(t)) = self.docker.image_tar(&image, target).await {
-            if let Some((uid, gid)) = tar_first_owner(&t) { if uid != 0 { return Owner { uid, gid, why: format!("владелец {target} в образе {image} (как named volume в Docker)"), strong: true }; } }
+            if let Some((uid, gid)) = tar_first_owner(&t) { if uid != 0 { return Owner { uid, gid, why: t!("the owner of {target} in the image {image} (as with a named volume in Docker)"), strong: true }; } }
         }
-        default_owner("образ работает от root, владелец безразличен")
+        default_owner(t!("the image runs as root, the owner does not matter"))
     }
 
     /// Owners per mount (one parse of compose and images per service).
@@ -308,7 +308,7 @@ impl Service {
             let dir = root.join(&m.subdir);
             let _ = ensure_data_dir(&dir);
             if tree_has_no_files(&dir) && owner_of(&dir) != Some((o.uid, o.gid)) {
-                if let Err(e) = chown_recursive(&dir, o.uid, o.gid) { notes.push(format!("{}: не удалось выставить владельца {}:{}: {e}", display(&m.subdir), o.uid, o.gid)); continue; }
+                if let Err(e) = chown_recursive(&dir, o.uid, o.gid) { notes.push(t!("{}: could not set the owner {}:{}: {e}", display(&m.subdir), o.uid, o.gid)); continue; }
                 notes.push(format!("{} → {}:{} ({})", display(&m.subdir), o.uid, o.gid, o.why));
             }
         }
@@ -320,7 +320,9 @@ impl Service {
     pub async fn app_repair(&self, name: &str) -> Result<Vec<String>> {
         let _g = self.lock.lock().await;
         let m = self.manifest(name)?;
-        let Some(st) = self.store.get_app(name)? else { bail!("приложение {name} не установлено") };
+        let Some(st) = self.store.get_app(name)? else { bail!(said!("app {name} is not installed")) };
+        // a repair ends in a redeploy: the host-access gate before any owner is changed
+        self.host_access_check(name)?;
         let env = self.app_env(&m, st.port)?;
         let compose_text = self.compose_text(&m)?;
         let root = self.cfg.apps_data_dir.join(name);
@@ -332,11 +334,11 @@ impl Service {
             if !o.strong && cur != (0, 0) { continue; }
             match chown_recursive(&dir, o.uid, o.gid) {
                 Ok(()) => notes.push(format!("{}: {}:{} → {}:{} ({})", display(&mnt.subdir), cur.0, cur.1, o.uid, o.gid, o.why)),
-                Err(e) => notes.push(format!("{}: не удалось сменить владельца: {e}", display(&mnt.subdir))),
+                Err(e) => notes.push(t!("{}: could not change the owner: {e}", display(&mnt.subdir))),
             }
         }
         if !notes.is_empty() {
-            self.store.event("app", name, &format!("права на каталоги данных исправлены: {}", notes.join("; ")))?;
+            self.store.event("app", name, &t!("the permissions of the data directories were fixed: {}", notes.join("; ")))?;
             drop(_g);
             self.redeploy(name).await?;
         }
@@ -365,13 +367,13 @@ impl Service {
                 let logs = me.komodo.logs(&name, &services, 150).await.unwrap_or_default();
                 if perm_error(&logs) {
                     match me.app_repair(&name).await {
-                        Ok(fixed) if !fixed.is_empty() => { let _ = me.store.event("app", &name, &format!("контейнер {} падал с ошибкой прав — владелец каталогов данных исправлен автоматически, стек перевыкачен", services.join(", "))); }
-                        Ok(_) => { let _ = me.store.event("app", &name, &format!("контейнер {} падает с ошибкой прав, но владельцы каталогов данных уже верные — смотрите логи", services.join(", "))); }
-                        Err(e) => { let _ = me.store.event("app", &name, &format!("контейнер {} падает с ошибкой прав; починить не удалось: {e}", services.join(", "))); }
+                        Ok(fixed) if !fixed.is_empty() => { let _ = me.store.event("app", &name, &t!("container {} was failing with a permission error — the owner of the data directories was fixed automatically, the stack was deployed again", services.join(", "))); }
+                        Ok(_) => { let _ = me.store.event("app", &name, &t!("container {} is failing with a permission error, but the owners of the data directories are right already — look at the logs", services.join(", "))); }
+                        Err(e) => { let _ = me.store.event("app", &name, &t!("container {} is failing with a permission error; could not fix it: {e}", services.join(", "))); }
                     }
                 } else {
                     let line: String = logs.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").chars().take(200).collect();
-                    let _ = me.store.event("app", &name, &format!("контейнер {} перезапускается; последняя строка логов: {line}", services.join(", ")));
+                    let _ = me.store.event("app", &name, &t!("container {} keeps restarting; the last line of the logs: {line}", services.join(", ")));
                 }
                 return;
             }

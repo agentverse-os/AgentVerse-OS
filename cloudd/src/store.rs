@@ -12,6 +12,10 @@ use std::sync::{Arc, Mutex};
 pub struct Store {
     conn: Arc<Mutex<Connection>>,
     identity: Arc<age::x25519::Identity>,
+    /// The database file, and a second connection to it (opened when first needed) for the one write that must not hold the
+    /// shared connection while it waits for the database: the counted code guesses (`login_apply_aside`).
+    path: Arc<PathBuf>,
+    aside: Arc<Mutex<Option<Connection>>>,
 }
 
 const SCHEMA: &str = r#"
@@ -36,6 +40,17 @@ CREATE TABLE IF NOT EXISTS llm_usage (
 CREATE INDEX IF NOT EXISTS llm_usage_ts ON llm_usage(ts);
 CREATE TABLE IF NOT EXISTS hosts (
   name TEXT PRIMARY KEY, state TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS login_devices (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL, created_via TEXT NOT NULL,
+  credential_id BLOB UNIQUE, public_key BLOB, algorithm INTEGER, sign_count INTEGER NOT NULL DEFAULT 0,
+  backup_eligible INTEGER NOT NULL DEFAULT 0, backup_state INTEGER NOT NULL DEFAULT 0, transports TEXT NOT NULL DEFAULT '[]',
+  last_used_at INTEGER, user_agent TEXT NOT NULL DEFAULT '', disabled_at INTEGER);
+CREATE TABLE IF NOT EXISTS login_sessions (
+  id TEXT PRIMARY KEY, token_hash BLOB NOT NULL UNIQUE, device_id TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL,
+  expires_at INTEGER, host TEXT NOT NULL, revoked_at INTEGER);
+CREATE TABLE IF NOT EXISTS login_codes (
+  id TEXT PRIMARY KEY, salt BLOB NOT NULL, code_hash BLOB NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, issued_by TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, used_at INTEGER, used_by_device TEXT, without_key INTEGER NOT NULL DEFAULT 0);
 "#;
 
 pub fn now() -> String {
@@ -47,17 +62,21 @@ impl Store {
         if let Some(dir) = db_path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let conn = Connection::open(db_path).with_context(|| format!("открытие {}", db_path.display()))?;
+        let conn = Connection::open(db_path).with_context(|| said!("opening {}", db_path.display()))?;
         conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
         conn.execute_batch(SCHEMA)?;
         let identity = load_or_create_identity(age_key_path)?;
-        Ok(Self { conn: Arc::new(Mutex::new(conn)), identity: Arc::new(identity) })
+        Ok(Self { conn: Arc::new(Mutex::new(conn)), identity: Arc::new(identity), path: Arc::new(db_path.to_path_buf()), aside: Arc::new(Mutex::new(None)) })
     }
 
     fn with<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let c = self.conn.lock().map_err(|_| anyhow!("store mutex poisoned"))?;
         f(&c)
     }
+
+    /// Tests: a ledger that cannot be read, as with a damaged file.
+    #[cfg(test)]
+    pub fn break_ledger(&self) { let _ = self.with(|c| Ok(c.execute_batch("DROP TABLE llm_usage")?)); }
 
     // ---- projects ----
     pub fn list_projects(&self) -> Result<Vec<ProjectState>> {
@@ -97,7 +116,7 @@ impl Store {
         self.with(|c| {
             let mut st = c.prepare("SELECT subnet_index FROM projects")?;
             let used: std::collections::HashSet<i64> = st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?;
-            (1..=254i64).find(|i| !used.contains(i)).map(|i| i as u8).ok_or_else(|| anyhow!("нет свободных подсетей проектов"))
+            (1..=254i64).find(|i| !used.contains(i)).map(|i| i as u8).ok_or_else(|| anyhow!(said!("there are no free project subnets")))
         })
     }
 
@@ -127,7 +146,7 @@ impl Store {
         })
     }
     /// Removal of the install record. App secrets (`app:<name>`) are kept deliberately: a reinstall brings back the
-    /// same passwords (docs/userflow-apps.md, step 4); only purge in Service::app_remove wipes them completely.
+    /// same passwords; only purge in Service::app_remove wipes them completely.
     pub fn delete_app(&self, name: &str) -> Result<()> {
         self.with(|c| {
             c.execute("DELETE FROM grants WHERE app=?1", [name])?;
@@ -235,6 +254,12 @@ impl Store {
             Ok(())
         })
     }
+    pub fn delete_secret(&self, scope: &str, key: &str) -> Result<()> {
+        self.with(|c| {
+            c.execute("DELETE FROM secrets WHERE scope=?1 AND key=?2", params![scope, key])?;
+            Ok(())
+        })
+    }
     pub fn list_secret_keys(&self, scope: &str) -> Result<Vec<String>> {
         self.with(|c| {
             let mut st = c.prepare("SELECT key FROM secrets WHERE scope=?1 ORDER BY key")?;
@@ -245,8 +270,7 @@ impl Store {
 
     // ---- kv: Desktop settings and other small JSON documents of the core
     // ----
-    /// Dev server previews (§4.9) — a list in kv
-    /// `previews`
+    /// Dev server previews — a list in kv `previews`
     pub fn previews(&self) -> Result<Vec<crate::model::Preview>> {
         Ok(self.get_kv("previews")?.and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default())
     }
@@ -255,6 +279,11 @@ impl Store {
         let v: Option<String> = self.with(|c| c.query_row("SELECT value FROM kv WHERE key=?1", [key], |r| r.get(0)).optional().map_err(Into::into))?;
         Ok(v.and_then(|s| serde_json::from_str(&s).ok()))
     }
+    /// The stored text of a kv entry as it is: a value that is not JSON is not "absent" here (the panel login reads its mode
+    /// with this — a damaged value must not read as "no login").
+    pub fn get_kv_raw(&self, key: &str) -> Result<Option<String>> {
+        self.with(|c| c.query_row("SELECT value FROM kv WHERE key=?1", [key], |r| r.get(0)).optional().map_err(Into::into))
+    }
     pub fn put_kv(&self, key: &str, value: &serde_json::Value) -> Result<()> {
         self.with(|c| {
             c.execute("INSERT OR REPLACE INTO kv(key, value, updated_at) VALUES(?1,?2,?3)", params![key, serde_json::to_string(value)?, now()])?;
@@ -262,7 +291,7 @@ impl Store {
         })
     }
 
-    // ---- owner's servers (ADR-008): the record is one JSON document, the token lives in the secrets ----
+    // ---- owner's servers: the record is one JSON document, the token lives in the secrets ----
     pub fn list_hosts(&self) -> Result<Vec<crate::model::HostState>> {
         self.with(|c| {
             let mut st = c.prepare("SELECT state FROM hosts ORDER BY name")?;
@@ -295,9 +324,103 @@ impl Store {
             Ok(rows.filter_map(|r| r.ok()).filter_map(|(k, v)| serde_json::from_str(&v).ok().map(|v| (k, v))).collect())
         })
     }
+    /// When the entry was last written (RFC 3339).
+    pub fn kv_changed_at(&self, key: &str) -> Result<Option<String>> {
+        self.with(|c| c.query_row("SELECT updated_at FROM kv WHERE key=?1", [key], |r| r.get(0)).optional().map_err(Into::into))
+    }
     pub fn delete_kv(&self, key: &str) -> Result<()> {
         self.with(|c| { c.execute("DELETE FROM kv WHERE key=?1", [key])?; Ok(()) })
     }
+    /// Take an entry away while it still says `value`; true — this call did. What two processes hand each other (a command and
+    /// the running core) is taken by one of them.
+    pub fn delete_kv_if(&self, key: &str, value: &serde_json::Value) -> Result<bool> {
+        self.update_kv(key, |doc: &mut Option<serde_json::Value>| { let same = doc.as_ref() == Some(value); if same { *doc = None; } same })
+    }
+    /// One document read, changed by `f` and written back in one transaction: what another process of the core (a command
+    /// beside the running one) wrote is never lost. A missing or unreadable value is the default one; nothing is written
+    /// when `f` changed nothing, and a document that has become `null` (an `Option` emptied) is taken away. `f` must not use
+    /// the store.
+    pub fn update_kv<T, R>(&self, key: &str, f: impl FnOnce(&mut T) -> R) -> Result<R>
+    where T: Default + Clone + PartialEq + serde::Serialize + serde::de::DeserializeOwned {
+        self.with(|c| {
+            let tx = rusqlite::Transaction::new_unchecked(c, rusqlite::TransactionBehavior::Immediate)?;
+            let old: Option<String> = tx.query_row("SELECT value FROM kv WHERE key=?1", [key], |r| r.get(0)).optional()?;
+            let mut doc: T = old.and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default();
+            let was = doc.clone();
+            let r = f(&mut doc);
+            if doc != was {
+                match serde_json::to_value(&doc)? {
+                    serde_json::Value::Null => { tx.execute("DELETE FROM kv WHERE key=?1", [key])?; }
+                    v => { tx.execute("INSERT OR REPLACE INTO kv(key, value, updated_at) VALUES(?1,?2,?3)", params![key, serde_json::to_string(&v)?, now()])?; }
+                }
+            }
+            tx.commit()?;
+            Ok(r)
+        })
+    }
+
+    // ---- panel login (login.rs): devices, sessions, pairing codes. Times are unix seconds. Only `login.rs` writes
+    // here, one transaction per change ----
+    /// Enabled devices, sessions not revoked, codes not used — what the core keeps in memory.
+    pub fn login_rows(&self) -> Result<(Vec<crate::login::Device>, Vec<crate::login::SessionRow>, Vec<crate::login::CodeRow>)> {
+        self.with(|c| {
+            let mut st = c.prepare("SELECT id, name, kind, created_at, created_via, credential_id, public_key, algorithm, sign_count, backup_eligible, backup_state, transports, last_used_at, user_agent FROM login_devices WHERE disabled_at IS NULL ORDER BY created_at, id")?;
+            let devices = st.query_map([], |r| {
+                let kind: String = r.get(2)?;
+                let transports: String = r.get(11)?;
+                Ok(crate::login::Device {
+                    id: r.get(0)?, name: r.get(1)?, kind: crate::login::DeviceKind::parse(&kind).ok_or_else(|| rusqlite::Error::FromSqlConversionFailure(2, rusqlite::types::Type::Text, t!("device kind {kind:?}").into()))?,
+                    created_at: r.get(3)?, created_via: r.get(4)?, credential_id: r.get(5)?, public_key: r.get(6)?, algorithm: r.get(7)?, sign_count: r.get::<_, i64>(8)?.clamp(0, u32::MAX as i64) as u32,
+                    backup_eligible: r.get::<_, i64>(9)? != 0, backup_state: r.get::<_, i64>(10)? != 0, transports: serde_json::from_str(&transports).unwrap_or_default(), last_used_at: r.get(12)?, user_agent: r.get(13)?,
+                })
+            })?.collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut st = c.prepare("SELECT id, token_hash, device_id, created_at, last_seen_at, expires_at, host FROM login_sessions WHERE revoked_at IS NULL")?;
+            let sessions = st.query_map([], |r| {
+                let h: Vec<u8> = r.get(1)?;
+                Ok(crate::login::SessionRow { id: r.get(0)?, token_hash: h.try_into().map_err(|_| rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Blob, t!("token_hash is not 32 bytes").into()))?, device_id: r.get(2)?, created_at: r.get(3)?, last_seen_at: r.get(4)?, expires_at: r.get(5)?, host: r.get(6)? })
+            })?.collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut st = c.prepare("SELECT id, salt, code_hash, created_at, expires_at, issued_by, attempts, without_key FROM login_codes WHERE used_at IS NULL ORDER BY created_at DESC, id")?;
+            let codes = st.query_map([], |r| {
+                let (salt, hash): (Vec<u8>, Vec<u8>) = (r.get(1)?, r.get(2)?);
+                let bad = |i: usize| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Blob, t!("length").into());
+                Ok(crate::login::CodeRow { id: r.get(0)?, salt: salt.try_into().map_err(|_| bad(1))?, hash: hash.try_into().map_err(|_| bad(2))?, created_at: r.get(3)?, expires_at: r.get(4)?, issued_by: r.get(5)?, attempts: r.get::<_, i64>(6)?.clamp(0, u32::MAX as i64) as u32, without_key: r.get::<_, i64>(7)? != 0 })
+            })?.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok((devices, sessions, codes))
+        })
+    }
+
+    /// One change of the login state: every op or none — and the login's generation moves with it, in the same transaction (a running core reads the state again when
+    /// the generation is not the one it read). Returns the new generation and — when the ops set the mode — the mode's new counter: written in the same transaction as
+    /// the mode, one above the last and never below the wall clock in milliseconds, so it only grows, survives a restart and a change made by the CLI, and a store made
+    /// anew (a reinstall) starts above an old one's.
+    pub fn login_apply(&self, ops: &[crate::login::LoginOp]) -> Result<(i64, Option<i64>)> { self.with(|c| login_apply_on(c, ops)) }
+
+    /// `login_apply` over the second connection: while it waits for a database another process holds, the shared connection
+    /// — every other read and write of the core, the gate's comparison of the generation included — is not held (a second
+    /// code guess does not wait for the write of the first).
+    pub fn login_apply_aside(&self, ops: &[crate::login::LoginOp]) -> Result<(i64, Option<i64>)> {
+        let mut aside = self.aside.lock().map_err(|_| anyhow!("store mutex poisoned"))?;
+        if aside.is_none() {
+            let c = Connection::open(&*self.path).with_context(|| said!("opening {}", self.path.display()))?;
+            c.execute_batch("PRAGMA foreign_keys=ON;")?;
+            *aside = Some(c);
+        }
+        login_apply_on(aside.as_ref().expect("opened above"), ops)
+    }
+
+    /// The counter of the stored mode: 0 before the first change of the mode. A value that is not a number is an error.
+    pub fn login_mode_counter(&self) -> Result<i64> {
+        match self.get_kv_raw(crate::login::KV_MODE_COUNTER)? { None => Ok(0), Some(v) => Ok(v.trim().parse::<i64>().with_context(|| said!("{}: not a number", crate::login::KV_MODE_COUNTER))?) }
+    }
+
+    /// The login's generation (0 before the first login write). A value that is not a number is an error.
+    pub fn login_generation(&self) -> Result<i64> {
+        match self.get_kv_raw(crate::login::KV_GENERATION)? { None => Ok(0), Some(v) => Ok(v.trim().parse::<i64>().with_context(|| said!("{}: not a number", crate::login::KV_GENERATION))?) }
+    }
+
+    /// Tests: the login tables gone, as with a damaged file — every read and write of them fails.
+    #[cfg(test)]
+    pub fn break_login(&self) { let _ = self.with(|c| Ok(c.execute_batch("DROP TABLE login_sessions; DROP TABLE login_codes; DROP TABLE login_devices;")?)); }
 
     // ---- events (the feed for Desktop) ----
     pub fn event(&self, kind: &str, subject: &str, message: &str) -> Result<()> {
@@ -307,8 +430,7 @@ impl Store {
             Ok(())
         })
     }
-    // ---- LLM expense ledger (ADR-006, decision 7)
-    // ----
+    // ---- LLM expense ledger ----
 
     /// INSERT OR IGNORE: a repeated agentd poll does not duplicate rows. true — the row is new. One-time recalculation of
     /// the expense ledger: before agentd with deltas, the `cost_usd` of rows held the cumulative `total_cost_usd` of the
@@ -379,7 +501,7 @@ impl Store {
         self.with(|c| Ok(c.query_row("SELECT COALESCE(MAX(ts), 0) FROM llm_usage WHERE project = ?1", params![project], |r| r.get::<_, i64>(0))? as u64))
     }
 
-    /// Expense ledger rows from `since_ts` (ms), by time (slice 34: CSV export).
+    /// Expense ledger rows from `since_ts` (ms), by time (CSV export).
     pub fn usage_rows(&self, since_ts: u64) -> Result<Vec<UsageRow>> {
         let c = self.conn.lock().map_err(|_| anyhow!("store mutex poisoned"))?;
         let mut st = c.prepare("SELECT project, session, seq, ts, agent, model, input, output, cache_read, cache_create, cost_usd, duration_ms, num_turns, source FROM llm_usage WHERE ts >= ?1 ORDER BY ts")?;
@@ -465,7 +587,7 @@ fn load_or_create_identity(path: &Path) -> Result<age::x25519::Identity> {
     use std::str::FromStr;
     if path.exists() {
         let text = std::fs::read_to_string(path)?;
-        let line = text.lines().find(|l| l.starts_with("AGE-SECRET-KEY-")).ok_or_else(|| anyhow!("в {} нет age-ключа", path.display()))?;
+        let line = text.lines().find(|l| l.starts_with("AGE-SECRET-KEY-")).ok_or_else(|| anyhow!(said!("there is no age key in {}", path.display())))?;
         return age::x25519::Identity::from_str(line).map_err(|e| anyhow!("age key: {e}"));
     }
     let id = age::x25519::Identity::generate();
@@ -479,8 +601,8 @@ fn load_or_create_identity(path: &Path) -> Result<age::x25519::Identity> {
         f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
     }
     use secrecy::ExposeSecret;
-    writeln!(f, "# cloudd master key — сделайте офлайн-копию (3.5)\n# public: {}\n{}", id.to_public(), id.to_string().expose_secret())?;
-    tracing::warn!("создан новый мастер-ключ {} — сделайте офлайн-копию", path.display());
+    writeln!(f, "# cloudd master key — make an offline copy\n# public: {}\n{}", id.to_public(), id.to_string().expose_secret())?;
+    tracing::warn!("a new master key {} was created — make an offline copy", path.display());
     Ok(id)
 }
 
@@ -516,4 +638,70 @@ pub fn generate(kind: crate::model::GenerateKind) -> String {
 
 pub fn path_in(dir: &Path, name: &str) -> PathBuf {
     dir.join(name)
+}
+
+/// One login write in one transaction on `c` (`Store::login_apply`): the ops, the mode's counter when they set the mode, the
+/// generation bumped.
+fn login_apply_on(c: &Connection, ops: &[crate::login::LoginOp]) -> Result<(i64, Option<i64>)> {
+    use crate::login::LoginOp as Op;
+    let tx = c.unchecked_transaction()?;
+        let mut mode_set = false;
+    for op in ops {
+        match op {
+            Op::WipeAll => { tx.execute_batch("DELETE FROM login_sessions; DELETE FROM login_codes; DELETE FROM login_devices;")?; }
+            Op::PutDevice(d) => {
+                tx.execute("INSERT INTO login_devices(id, name, kind, created_at, created_via, credential_id, public_key, algorithm, sign_count, backup_eligible, backup_state, transports, last_used_at, user_agent) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
+                    params![d.id, d.name, d.kind.as_str(), d.created_at, d.created_via, d.credential_id, d.public_key, d.algorithm, d.sign_count as i64, d.backup_eligible as i64, d.backup_state as i64, serde_json::to_string(&d.transports)?, d.last_used_at, d.user_agent])?;
+            }
+            Op::DisableDevice { id, at } => { tx.execute("UPDATE login_devices SET disabled_at=?2, credential_id=NULL, public_key=NULL WHERE id=?1", params![id, at])?; }
+            Op::RenameDevice { id, name } => { tx.execute("UPDATE login_devices SET name=?2 WHERE id=?1", params![id, name])?; }
+            Op::DeviceUsed { id, at, sign_count } => {
+                match sign_count {
+                    Some(n) => tx.execute("UPDATE login_devices SET last_used_at=?2, sign_count=?3 WHERE id=?1", params![id, at, *n as i64])?,
+                    None => tx.execute("UPDATE login_devices SET last_used_at=?2 WHERE id=?1", params![id, at])?,
+                };
+            }
+            Op::PutSession(s) => {
+                tx.execute("INSERT INTO login_sessions(id, token_hash, device_id, created_at, last_seen_at, expires_at, host) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                    params![s.id, &s.token_hash[..], s.device_id, s.created_at, s.last_seen_at, s.expires_at, s.host])?;
+            }
+            Op::RevokeSession { id, at } => { tx.execute("UPDATE login_sessions SET revoked_at=?2 WHERE id=?1 AND revoked_at IS NULL", params![id, at])?; }
+            Op::RevokeDeviceSessions { device_id, at, except } => {
+                tx.execute("UPDATE login_sessions SET revoked_at=?2 WHERE device_id=?1 AND revoked_at IS NULL AND id IS NOT ?3", params![device_id, at, except])?;
+            }
+            Op::RevokeOtherSessions { except, at } => { tx.execute("UPDATE login_sessions SET revoked_at=?2 WHERE revoked_at IS NULL AND id<>?1", params![except, at])?; }
+            Op::SessionSeen { id, at } => { tx.execute("UPDATE login_sessions SET last_seen_at=?2 WHERE id=?1", params![id, at])?; }
+            Op::DeleteSession { id } => { tx.execute("DELETE FROM login_sessions WHERE id=?1", params![id])?; }
+            Op::PutCode(k) => {
+                tx.execute("INSERT INTO login_codes(id, salt, code_hash, created_at, expires_at, issued_by, attempts, without_key) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
+                    params![k.id, &k.salt[..], &k.hash[..], k.created_at, k.expires_at, k.issued_by, k.attempts as i64, k.without_key as i64])?;
+            }
+            Op::EndCodes { at } => { tx.execute("UPDATE login_codes SET used_at=?1 WHERE used_at IS NULL", params![at])?; }
+            // never back: counted guesses reach the store in any order
+            Op::CodeAttempts { id, attempts } => { tx.execute("UPDATE login_codes SET attempts=MAX(attempts, ?2) WHERE id=?1", params![id, *attempts as i64])?; }
+            Op::EndCode { id, at } => { tx.execute("UPDATE login_codes SET used_at=?2 WHERE id=?1 AND used_at IS NULL", params![id, at])?; }
+            Op::CodeUsed { id, at, device } => {
+                // exactly once: a code already used changes nothing, and the transaction fails
+                let n = tx.execute("UPDATE login_codes SET used_at=?2, used_by_device=?3 WHERE id=?1 AND used_at IS NULL", params![id, at, device])?;
+                if n != 1 { anyhow::bail!(said!("the code has already been used")) }
+            }
+            Op::Kv { key, value } => {
+                mode_set |= key == crate::login::KV_MODE;
+                tx.execute("INSERT OR REPLACE INTO kv(key, value, updated_at) VALUES(?1,?2,?3)", params![key, serde_json::to_string(value)?, now()])?;
+            }
+        }
+    }
+    let counter = if mode_set {
+        let key = crate::login::KV_MODE_COUNTER;
+        let old: Option<String> = tx.query_row("SELECT value FROM kv WHERE key=?1", [key], |r| r.get(0)).optional()?;
+        let old = match old { None => 0, Some(v) => v.trim().parse::<i64>().with_context(|| said!("{key}: not a number"))? };
+        let next = old.saturating_add(1).max(time::OffsetDateTime::now_utc().unix_timestamp().saturating_mul(1000));
+        tx.execute("INSERT OR REPLACE INTO kv(key, value, updated_at) VALUES(?1,?2,?3)", params![key, next.to_string(), now()])?;
+        Some(next)
+    } else { None };
+    let key = crate::login::KV_GENERATION;
+    tx.execute("INSERT INTO kv(key, value, updated_at) VALUES(?1, '1', ?2) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = excluded.updated_at", params![key, now()])?;
+    let g: String = tx.query_row("SELECT value FROM kv WHERE key=?1", [key], |r| r.get(0))?;
+    tx.commit()?;
+    Ok((g.trim().parse::<i64>()?, counter))
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The "Done, sign-in data" screen after install (docs/userflow-apps.md, step 2.3).
+  // The "Done, sign-in data" screen after install.
   import { api, type AppView } from './api';
   import { wm } from './windows.svelte';
   import { iconOf, isImg, titleOf, sourceOf, openUrl } from './store-utils';

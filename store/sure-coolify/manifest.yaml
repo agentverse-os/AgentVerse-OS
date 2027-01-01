@@ -44,13 +44,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: sure'
+  hint: 'default: sure'
   label: postgresql database
   options: null
   required: false
   type: text
 - env: ONBOARDING_STATE
-  hint: 'по умолчанию: open'
+  hint: 'default: open'
   label: onboarding state
   options: null
   required: false

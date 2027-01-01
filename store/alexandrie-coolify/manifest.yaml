@@ -62,43 +62,43 @@ route:
 schema: 1
 settings:
 - env: CONFIG_DISABLE_SIGNUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: config disable signup
   options: null
   required: false
   type: text
 - env: CONFIG_DISABLE_LANDING
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: config disable landing
   options: null
   required: false
   type: text
 - env: CDN_ENDPOINT
-  hint: 'по умолчанию: /alexandrie/'
+  hint: 'default: /alexandrie/'
   label: cdn endpoint
   options: null
   required: false
   type: text
 - env: ALLOW_UNSECURE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: allow unsecure
   options: null
   required: false
   type: text
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: alexandrie-db'
+  hint: 'default: alexandrie-db'
   label: mysql database
   options: null
   required: false
   type: text
 - env: MINIO_SECURE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: minio secure
   options: null
   required: false
   type: text
 - env: MINIO_BUCKET
-  hint: 'по умолчанию: alexandrie'
+  hint: 'default: alexandrie'
   label: minio bucket
   options: null
   required: false
@@ -122,13 +122,13 @@ settings:
   required: false
   type: password
 - env: RUSTFS_CONSOLE_ENABLE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rustfs console enable
   options: null
   required: false
   type: text
 - env: RUSTFS_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: rustfs log level
   options: null
   required: false

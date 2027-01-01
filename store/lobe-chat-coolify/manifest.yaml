@@ -48,13 +48,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: lobechat'
+  hint: 'default: lobechat'
   label: postgres db
   options: null
   required: false
   type: text
 - env: S3_BUCKET
-  hint: 'по умолчанию: lobe'
+  hint: 'default: lobe'
   label: s3 bucket
   options: null
   required: false
@@ -66,7 +66,7 @@ settings:
   required: false
   type: password
 - env: OPENAI_BASE_URL
-  hint: 'по умолчанию: https://api.openai.com/v1'
+  hint: 'default: https://api.openai.com/v1'
   label: openai base url
   options: null
   required: false

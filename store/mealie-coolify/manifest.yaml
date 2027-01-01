@@ -38,31 +38,31 @@ route:
 schema: 1
 settings:
 - env: ALLOW_SIGNUP
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: allow signup
   options: null
   required: false
   type: text
 - env: PUID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: puid
   options: null
   required: false
   type: text
 - env: PGID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: pgid
   options: null
   required: false
   type: text
 - env: MAX_WORKERS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: max workers
   options: null
   required: false
   type: text
 - env: WEB_CONCURRENCY
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: web concurrency
   options: null
   required: false

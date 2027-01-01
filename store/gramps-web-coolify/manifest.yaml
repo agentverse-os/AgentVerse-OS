@@ -36,13 +36,13 @@ route:
 schema: 1
 settings:
 - env: GRAMPSWEB_TREE
-  hint: 'по умолчанию: Gramps Web'
+  hint: 'default: Gramps Web'
   label: grampsweb tree
   options: null
   required: false
   type: text
 - env: GUNICORN_NUM_WORKERS
-  hint: 'по умолчанию: 2'
+  hint: 'default: 2'
   label: gunicorn num workers
   options: null
   required: false

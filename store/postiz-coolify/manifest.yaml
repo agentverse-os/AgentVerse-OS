@@ -69,7 +69,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: postiz-db'
+  hint: 'default: postiz-db'
   label: postgresql database
   options: null
   required: false
@@ -111,19 +111,19 @@ settings:
   required: false
   type: text
 - env: STORAGE_PROVIDER
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: storage provider
   options: null
   required: false
   type: text
 - env: UPLOAD_DIRECTORY
-  hint: 'по умолчанию: /uploads'
+  hint: 'default: /uploads'
   label: upload directory
   options: null
   required: false
   type: text
 - env: NEXT_PUBLIC_UPLOAD_DIRECTORY
-  hint: 'по умолчанию: /uploads'
+  hint: 'default: /uploads'
   label: next public upload directory
   options: null
   required: false
@@ -189,19 +189,19 @@ settings:
   required: false
   type: text
 - env: NX_ADD_PLUGINS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: nx add plugins
   options: null
   required: false
   type: text
 - env: NOT_SECURED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: not secured
   options: null
   required: false
   type: text
 - env: FEE_AMOUNT
-  hint: 'по умолчанию: 0.05'
+  hint: 'default: 0.05'
   label: fee amount
   options: null
   required: false
@@ -237,7 +237,7 @@ settings:
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: postiz-db'
+  hint: 'default: postiz-db'
   label: postgres db
   options: null
   required: false

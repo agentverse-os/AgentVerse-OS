@@ -1,7 +1,7 @@
-//! share_target (docs/agents-ux.md §9.9): the phone shares text, a link or files with the "Agents" app. The manifest
-//! sends a multipart POST to `/agents/share`; the payload lives in memory for 10 minutes and is picked up by the app
-//! once (`GET /agents/api/share/{id}`), after which it goes into the draft of the open conversation. Nothing is
-//! written to disk.
+//! share_target: the phone shares text, a link or files with the "Agents" app. The manifest sends a multipart POST
+//! to `/agents/share`; the payload lives in memory for 10 minutes and is picked up by the app once (`GET
+//! /agents/api/share/{id}`), after which it goes into the draft of the open conversation. Nothing is written to
+//! disk.
 use crate::{ApiError, App};
 use axum::extract::{Multipart, Path, State};
 use axum::http::StatusCode;
@@ -50,7 +50,7 @@ pub async fn receive(State(app): State<Arc<App>>, mut mp: Multipart) -> Result<R
     let (mut title, mut text, mut url) = (String::new(), String::new(), String::new());
     let mut files: Vec<(String, String, Vec<u8>)> = vec![];
     let mut total = 0usize;
-    while let Some(field) = mp.next_field().await.map_err(|e| ApiError(StatusCode::BAD_REQUEST, format!("форма share: {e}")))? {
+    while let Some(field) = mp.next_field().await.map_err(|e| ApiError(StatusCode::BAD_REQUEST, said!("the share form: {e}").into()))? {
         let name = field.name().unwrap_or("").to_string();
         match name.as_str() {
             "title" => title = field.text().await.unwrap_or_default(),
@@ -59,9 +59,9 @@ pub async fn receive(State(app): State<Arc<App>>, mut mp: Multipart) -> Result<R
             "files" => {
                 let fname = field.file_name().unwrap_or("file").to_string();
                 let ct = field.content_type().unwrap_or("application/octet-stream").to_string();
-                let data = field.bytes().await.map_err(|e| ApiError(StatusCode::BAD_REQUEST, format!("файл share: {e}")))?;
+                let data = field.bytes().await.map_err(|e| ApiError(StatusCode::BAD_REQUEST, said!("the share file: {e}").into()))?;
                 total += data.len();
-                if total > MAX_SHARE { return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE, "больше 20 МБ за раз не принимаем".into())); }
+                if total > MAX_SHARE { return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE, said!("no more than 20 MB at a time is accepted").into())); }
                 if !data.is_empty() { files.push((fname, ct, data.to_vec())); }
             }
             _ => {}
@@ -74,7 +74,7 @@ pub async fn receive(State(app): State<Arc<App>>, mut mp: Multipart) -> Result<R
 
 /// One-time handout: a second request — 404
 pub async fn take(State(app): State<Arc<App>>, Path(id): Path<String>) -> Result<Json<Value>, ApiError> {
-    app.share.take(&id).map(Json).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "нечем поделиться: запись забрана или устарела".into()))
+    app.share.take(&id).map(Json).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, said!("nothing to share: the item was taken or has expired").into()))
 }
 
 #[cfg(test)]
@@ -83,11 +83,11 @@ mod tests {
     #[test]
     fn share_is_taken_once_and_payload_shape() {
         let st = ShareState::default();
-        let id = st.put(payload(" заголовок ", "текст\n", "https://x", vec![("a.png".into(), "image/png".into(), vec![1, 2, 3])]));
+        let id = st.put(payload(" title ", "text\n", "https://x", vec![("a.png".into(), "image/png".into(), vec![1, 2, 3])]));
         let v = st.take(&id).unwrap();
-        assert_eq!(v["title"], "заголовок"); assert_eq!(v["text"], "текст"); assert_eq!(v["url"], "https://x");
+        assert_eq!(v["title"], "title"); assert_eq!(v["text"], "text"); assert_eq!(v["url"], "https://x");
         assert_eq!(v["files"][0]["name"], "a.png"); assert_eq!(v["files"][0]["size"], 3); assert_eq!(v["files"][0]["data"], "AQID");
-        assert!(st.take(&id).is_none(), "второй раз — пусто");
+        assert!(st.take(&id).is_none(), "the second time it is empty");
         assert!(st.take("nope").is_none());
     }
 }

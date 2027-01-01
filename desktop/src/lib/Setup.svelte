@@ -1,7 +1,7 @@
 <script lang="ts">
-  // First-run wizard (docs/first-run.md): Tailscale → address and DNS → certificate → the first project → what next. The state
-  // comes from the core (/api/setup) and refreshes every 8 s: while the user authorizes the node in another tab, the steps turn
-  // green by themselves. The "from this device" check is done from the browser: a no-cors fetch to the core address. Core texts
+  // First-run wizard: Tailscale → address and DNS → certificate → the first project → what next. The state comes from the core
+  // (/api/setup) and refreshes every 8 s: while the user authorizes the node in another tab, the steps turn green by
+  // themselves. The "from this device" check is done from the browser: a no-cors fetch to the core address. Core texts
   // (Tailscale state and error, health, edge error, API errors) are shown as is; the dictionary — i18n/messages/setup.ts.
   import { api, type SetupState } from './api';
   import { wm } from './windows.svelte';

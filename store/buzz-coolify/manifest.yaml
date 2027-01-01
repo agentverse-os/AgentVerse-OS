@@ -63,49 +63,49 @@ route:
 schema: 1
 settings:
 - env: BUZZ_TAG
-  hint: 'по умолчанию: 0.3.0'
+  hint: 'default: 0.3.0'
   label: buzz tag
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: buzz'
+  hint: 'default: buzz'
   label: postgres db
   options: null
   required: false
   type: text
 - env: BUZZ_S3_BUCKET
-  hint: 'по умолчанию: buzz-media'
+  hint: 'default: buzz-media'
   label: buzz s3 bucket
   options: null
   required: false
   type: text
 - env: BUZZ_AUTO_MIGRATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: buzz auto migrate
   options: null
   required: false
   type: text
 - env: BUZZ_GIT_CONFORMANCE_PROBE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: buzz git conformance probe
   options: null
   required: false
   type: text
 - env: BUZZ_REQUIRE_AUTH_TOKEN
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: buzz require auth token
   options: null
   required: false
   type: password
 - env: BUZZ_REQUIRE_RELAY_MEMBERSHIP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: buzz require relay membership
   options: null
   required: false
   type: text
 - env: BUZZ_ALLOW_NIP_OA_AUTH
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: buzz allow nip oa auth
   options: null
   required: false
@@ -117,7 +117,7 @@ settings:
   required: false
   type: password
 - env: RUST_LOG
-  hint: 'по умолчанию: buzz_relay=info,buzz_db=info,buzz_auth=info,buzz_pubsub=info,tower_http=info'
+  hint: 'default: buzz_relay=info,buzz_db=info,buzz_auth=info,buzz_pubsub=info,tower_http=info'
   label: rust log
   options: null
   required: false

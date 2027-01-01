@@ -20,13 +20,13 @@ host_docker_socket: false
 icon: https://getumbrel.github.io/umbrel-apps-gallery/poznote/icon.svg
 login:
   mode: default
-  note: пароль по умолчанию из образа приложения — смените после первого входа
+  note: the default password of the app image — change it after the first sign-in
   password: admin
   path: null
   user: admin_change_me
 name: poznote-umbrel
 notes:
-- 'порт 8340:8045 (mcp) не публикуется: доступ только через edge/gate'
+- 'port 8340:8045 (mcp) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

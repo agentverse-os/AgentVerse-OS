@@ -207,7 +207,7 @@ settings:
   required: false
   type: password
 - env: AWS_REGION
-  hint: 'по умолчанию: us-east-1'
+  hint: 'default: us-east-1'
   label: aws region
   options: null
   required: false
@@ -219,7 +219,7 @@ settings:
   required: false
   type: password
 - env: BEDROCK_PROVIDER_FILTER
-  hint: 'по умолчанию: anthropic'
+  hint: 'default: anthropic'
   label: bedrock provider filter
   options: null
   required: false
@@ -231,61 +231,61 @@ settings:
   required: false
   type: text
 - env: OPENCLAW_GATEWAY_BIND
-  hint: 'по умолчанию: loopback'
+  hint: 'default: loopback'
   label: openclaw gateway bind
   options: null
   required: false
   type: text
 - env: BROWSER_DEFAULT_PROFILE
-  hint: 'по умолчанию: openclaw'
+  hint: 'default: openclaw'
   label: browser default profile
   options: null
   required: false
   type: text
 - env: BROWSER_EVALUATE_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: browser evaluate enabled
   options: null
   required: false
   type: text
 - env: BROWSER_SNAPSHOT_MODE
-  hint: 'по умолчанию: efficient'
+  hint: 'default: efficient'
   label: browser snapshot mode
   options: null
   required: false
   type: text
 - env: BROWSER_REMOTE_TIMEOUT_MS
-  hint: 'по умолчанию: 1500'
+  hint: 'default: 1500'
   label: browser remote timeout ms
   options: null
   required: false
   type: text
 - env: BROWSER_REMOTE_HANDSHAKE_TIMEOUT_MS
-  hint: 'по умолчанию: 3000'
+  hint: 'default: 3000'
   label: browser remote handshake timeout ms
   options: null
   required: false
   type: text
 - env: HOOKS_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: hooks enabled
   options: null
   required: false
   type: text
 - env: HOOKS_PATH
-  hint: 'по умолчанию: /hooks'
+  hint: 'default: /hooks'
   label: hooks path
   options: null
   required: false
   type: text
 - env: MOONSHOT_BASE_URL
-  hint: 'по умолчанию: https://api.moonshot.ai/v1'
+  hint: 'default: https://api.moonshot.ai/v1'
   label: moonshot base url
   options: null
   required: false
   type: text
 - env: KIMI_BASE_URL
-  hint: 'по умолчанию: https://api.moonshot.ai/anthropic'
+  hint: 'default: https://api.moonshot.ai/anthropic'
   label: kimi base url
   options: null
   required: false

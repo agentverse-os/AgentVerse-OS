@@ -29,7 +29,7 @@ login:
   user: null
 name: github-runner-coolify
 notes:
-- 'runner: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'runner: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null
@@ -46,13 +46,13 @@ settings:
   required: false
   type: text
 - env: RUNNER_NAME_PREFIX
-  hint: 'по умолчанию: coolify-runner'
+  hint: 'default: coolify-runner'
   label: runner name prefix
   options: null
   required: false
   type: text
 - env: RUNNER_NAME_SUFFIX
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: runner name suffix
   options: null
   required: false
@@ -64,13 +64,13 @@ settings:
   required: false
   type: password
 - env: RUNNER_SCOPE
-  hint: 'по умолчанию: repo'
+  hint: 'default: repo'
   label: runner scope
   options: null
   required: false
   type: text
 - env: LABELS
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: labels
   options: null
   required: false

@@ -24,7 +24,7 @@ login:
   user: null
 name: scrypted
 notes:
-- 'scrypted: network_mode=host из каталога'
+- 'scrypted: network_mode=host of the catalog'
 origin: runtipi
 provides: []
 readme: ./description.md

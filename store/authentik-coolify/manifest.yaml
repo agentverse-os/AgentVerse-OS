@@ -42,7 +42,7 @@ login:
   user: null
 name: authentik-coolify
 notes:
-- 'authentik-worker: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'authentik-worker: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null
@@ -53,25 +53,25 @@ route:
 schema: 1
 settings:
 - env: AUTHENTIK_TAG
-  hint: 'по умолчанию: 2026.8.5'
+  hint: 'default: 2026.8.5'
   label: authentik tag
   options: null
   required: false
   type: text
 - env: POSTGRES_HOST
-  hint: 'по умолчанию: postgresql'
+  hint: 'default: postgresql'
   label: postgres host
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: authentik'
+  hint: 'default: authentik'
   label: postgres db
   options: null
   required: false
   type: text
 - env: AUTHENTIK_ERROR_REPORTING__ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: authentik error reporting  enabled
   options: null
   required: false

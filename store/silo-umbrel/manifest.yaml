@@ -28,7 +28,7 @@ login:
   user: umbrel
 name: silo-umbrel
 notes:
-- 'порт 9131:9000 (server) не публикуется: доступ только через edge/gate'
+- 'port 9131:9000 (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

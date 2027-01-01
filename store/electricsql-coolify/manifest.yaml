@@ -36,7 +36,7 @@ route:
 schema: 1
 settings:
 - env: ELECTRIC_USAGE_REPORTING
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: electric usage reporting
   options: null
   required: false

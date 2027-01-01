@@ -36,18 +36,18 @@ fn s(v: &Value, k: &str) -> Option<String> { v.get(k).and_then(|x| x.as_str()).m
 
 fn import_one(dir: &Path, base: &str, id: &str, store_dir: &Path) -> Result<Option<String>> {
     if matches!(existing_origin(store_dir, id), Some(o) if o != "umbrel") {
-        return Ok(Some("ручной манифест".into()));
+        return Ok(Some("a manifest made by hand".into()));
     }
     crate::service::validate_name(id).map_err(|e| anyhow!("{e}"))?;
     let app: Value = serde_yaml_ng::from_str(&std::fs::read_to_string(dir.join("umbrel-app.yml"))?).map_err(|e| anyhow!("umbrel-app.yml: {e}"))?;
     if let Some(deps) = app.get("dependencies").and_then(|d| d.as_array()) {
         if !deps.is_empty() {
-            return Ok(Some(format!("зависит от приложений Umbrel: {}", deps.iter().filter_map(|d| d.as_str()).collect::<Vec<_>>().join(", "))));
+            return Ok(Some(format!("needs other apps of Umbrel: {}", deps.iter().filter_map(|d| d.as_str()).collect::<Vec<_>>().join(", "))));
         }
     }
     let yml: Value = serde_yaml_ng::from_str(&std::fs::read_to_string(dir.join("docker-compose.yml"))?).map_err(|e| anyhow!("compose: {e}"))?;
-    let mut compose = yml.as_object().cloned().ok_or_else(|| anyhow!("compose не объект"))?;
-    let mut services = compose.get("services").and_then(|v| v.as_object()).cloned().ok_or_else(|| anyhow!("нет services"))?;
+    let mut compose = yml.as_object().cloned().ok_or_else(|| anyhow!("the compose is not an object"))?;
+    let mut services = compose.get("services").and_then(|v| v.as_object()).cloned().ok_or_else(|| anyhow!("no services"))?;
     // app_proxy → the main service and port
     let proxy = services.remove("app_proxy");
     let (mut main_service, mut main_port) = (None::<String>, None::<u16>);
@@ -62,7 +62,7 @@ fn import_one(dir: &Path, base: &str, id: &str, store_dir: &Path) -> Result<Opti
         main_port = get("APP_PORT").and_then(|p| p.parse().ok());
     }
     if services.is_empty() {
-        return Err(anyhow!("только app_proxy, нет сервисов"));
+        return Err(anyhow!("app_proxy alone, no services"));
     }
     let main_service = main_service.unwrap_or_else(|| services.keys().next().unwrap().clone());
     let main_port = main_port.or_else(|| app.get("port").and_then(|p| p.as_u64()).map(|p| p as u16)).unwrap_or(80);
@@ -115,7 +115,7 @@ fn import_one(dir: &Path, base: &str, id: &str, store_dir: &Path) -> Result<Opti
         if ["APP_DATA_DIR", "APP_NET", "APP_DOMAIN", "APP_PORT", "APP_NAME", "APP_ID", "EDGE_HOST", "TZ", "APP_PROTOCOL", "ROOT_FOLDER_HOST", "INTERNAL_IP"].contains(&var.as_str()) || env.contains_key(&var) { continue; }
         if var.ends_with("_IP") { env.insert(var.clone(), Value::String(String::new())); continue; }
         env.insert(var.clone(), Value::String(String::new()));
-        settings.push(json!({ "env": var, "type": if var.contains("PASSWORD") || var.contains("KEY") || var.contains("SECRET") { "password" } else { "text" }, "label": var.replace('_', " ").to_lowercase(), "hint": "переменная каталога Umbrel без значения по умолчанию", "required": false, "options": Value::Null }));
+        settings.push(json!({ "env": var, "type": if var.contains("PASSWORD") || var.contains("KEY") || var.contains("SECRET") { "password" } else { "text" }, "label": var.replace('_', " ").to_lowercase(), "hint": "a variable of the Umbrel catalog with no default value", "required": false, "options": Value::Null }));
     }
     let gallery: Vec<String> = app.get("gallery").and_then(|g| g.as_array()).map(|a| a.iter().filter_map(|x| x.as_str()).map(|f| format!("{GALLERY}/{base}/{f}")).collect()).unwrap_or_default();
     let cats = s(&app, "category").map(|c| vec![c.to_lowercase()]).unwrap_or_default();

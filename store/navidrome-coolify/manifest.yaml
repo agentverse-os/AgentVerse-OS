@@ -38,25 +38,25 @@ route:
 schema: 1
 settings:
 - env: ND_SCANSCHEDULE
-  hint: 'по умолчанию: 1h'
+  hint: 'default: 1h'
   label: nd scanschedule
   options: null
   required: false
   type: text
 - env: ND_LOGLEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: nd loglevel
   options: null
   required: false
   type: text
 - env: ND_SESSIONTIMEOUT
-  hint: 'по умолчанию: 24h'
+  hint: 'default: 24h'
   label: nd sessiontimeout
   options: null
   required: false
   type: text
 - env: ND_ENABLEINSIGHTSCOLLECTOR
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: nd enableinsightscollector
   options: null
   required: false

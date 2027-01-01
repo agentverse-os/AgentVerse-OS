@@ -1,11 +1,12 @@
 <script lang="ts">
-  // The "Agents" app (ADR-006, stage 2): its own app shell with its own dark theme — the same as a separate tab (/?app=agents)
-  // and inside a Desktop window (the OS tokens are overridden at the root, so Chat/Term/buttons follow the app theme). On the
-  // left the workspace tree with sessions and terminals from cloudos-agentd, on top the modes Agent · Code · Thread · Chat, in
-  // the center the card canvas (Code: several sessions of different workspaces side by side, width/height, dragging) or one
+  // The "Agents" app: its own app shell with its own dark theme — the same as a separate tab (/?app=agents) and inside a
+  // Desktop window (the OS tokens are overridden at the root, so Chat/Term/buttons follow the app theme). On the left the
+  // workspace tree with sessions and terminals from cloudos-agentd, on top the modes Agent · Code · Thread · Chat, in the
+  // center the card canvas (Code: several sessions of different workspaces side by side, width/height, dragging) or one
   // session full screen (Thread). The canvas layout is stored in the core (kv agents.layout) and shared across all devices.
   import { onMount } from 'svelte';
-  import { api, type ProjectView, type PtyInfo, type SessionInfo, type Account, type UsageSummary } from './api';
+  import { api, plainId, type ProjectView, type PtyInfo, type SessionInfo, type Account, type UsageSummary } from './api';
+  import { forgetting } from './ownerData';
   import SessionPane from './SessionPane.svelte';
   import { wm } from './windows.svelte';
   import { device } from './device.svelte';
@@ -17,6 +18,9 @@
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
   const key = (r: Ref) => `${r.project}:${r.id}`;
   const same = (a: Ref, b: Ref) => a.project === b.project && a.id === b.id;
+  // a card or a selection read back from the device or the core's layout: only with a plain project and id (the lists of
+  // conversations and terminals are cleaned in api.ts)
+  const plainRef = (r: unknown): boolean => !!r && plainId((r as Ref).project) && plainId((r as Ref).id);
 
   let projects = $state<ProjectView[]>([]);
   let ptys = $state<Record<string, PtyInfo[]>>({});
@@ -44,9 +48,9 @@
   const LS = 'cloudos.agents.ui';
   try {
     const u = JSON.parse(localStorage.getItem(LS) || '{}');
-    if (u.mode) mode = u.mode; if (u.sel) sel = u.sel; if (Array.isArray(u.cards)) cards = u.cards; if (u.cols != null) cols = u.cols; if (u.collapsed) collapsed = u.collapsed;
+    if (u.mode) mode = u.mode; if (plainRef(u.sel)) sel = u.sel; if (Array.isArray(u.cards)) cards = u.cards.filter(plainRef); if (u.cols != null) cols = u.cols; if (u.collapsed) collapsed = u.collapsed;
   } catch {}
-  $effect(() => { const u = { mode, sel, cards, cols, collapsed }; try { localStorage.setItem(LS, JSON.stringify(u)); } catch {} });
+  $effect(() => { const u = { mode, sel, cards, cols, collapsed }; try { if (!forgetting()) localStorage.setItem(LS, JSON.stringify(u)); } catch {} });
   let loaded = false; let lastSaved = ''; let saveT: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
     const snap = JSON.stringify({ cards, cols });
@@ -55,17 +59,19 @@
   });
   onMount(() => {
     api.agentsLayoutGet().then(l => {
-      if (l && Array.isArray(l.cards)) { cards = l.cards; cols = l.cols ?? 0; lastSaved = JSON.stringify({ cards: l.cards, cols: l.cols ?? 0 }); }
+      if (l && Array.isArray(l.cards)) { cards = l.cards.filter(plainRef); cols = l.cols ?? 0; lastSaved = JSON.stringify({ cards: l.cards, cols: l.cols ?? 0 }); }
     }).catch(() => {}).finally(() => { loaded = true; });
   });
 
   const running = $derived(projects.filter(p => p.workspace?.status === 'running'));
   const stopped = $derived(projects.filter(p => p.workspace?.status !== 'running'));
+  /** A bot's place in a room of the bots is no chat of this window: the room is in "Agents". The workspace says it (`origin`), the service of "Agents" marks it too (`room`) */
+  const inRoom = (s: SessionInfo) => { const o = s as { origin?: unknown; room?: unknown }; return o.origin === 'room' || o.room != null; };
   async function load() {
     try { projects = await api.projects(); error = ''; } catch (e) { error = msg(e); return; }
     try { const a = await api.accounts(); accounts = a.accounts; defaults = a.defaults; } catch {}
     for (const p of projects.filter(p => p.workspace?.status === 'running')) {
-      try { [sessions[p.name], ptys[p.name]] = await Promise.all([api.sessions(p.name), api.ptys(p.name)]); reach[p.name] = true; }
+      try { const [chats, terminals] = await Promise.all([api.sessions(p.name), api.ptys(p.name)]); sessions[p.name] = chats.filter((s) => !inRoom(s)); ptys[p.name] = terminals; reach[p.name] = true; }
       catch { reach[p.name] = false; sessions[p.name] = sessions[p.name] ?? []; ptys[p.name] = ptys[p.name] ?? []; }
     }
     // cards of vanished sessions are removed from the canvas; an unreachable

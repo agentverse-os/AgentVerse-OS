@@ -1,7 +1,7 @@
 # Spike 0 · Coder template: workspace = an Incus system container (or VM), persistent, stop/start without
 # recreation.
 #
-# Verifies ADR-001 (the Claude Code/Codex auth state survives stop/start), the runtime modes from
+# Verifies that the Claude Code/Codex auth state survives stop/start, the runtime modes from
 # section 3.4, Docker inside via security.nesting, VS Code Web via the code-server module.
 #
 # Key mechanics:
@@ -35,16 +35,16 @@ data "coder_workspace_owner" "me" {}
 data "coder_parameter" "runtime" {
   name         = "runtime"
   display_name = "Runtime"
-  description  = "incus — контейнер без Docker внутри; incus-nesting — контейнер с Docker внутри; incus-vm — виртуальная машина"
+  description  = "incus — a container with no Docker inside; incus-nesting — a container with Docker inside; incus-vm — a virtual machine"
   type         = "string"
   default      = "incus-nesting"
   mutable      = false
   option {
-    name  = "incus (контейнер)"
+    name  = "incus (a container)"
     value = "incus"
   }
   option {
-    name  = "incus-nesting (Docker внутри)"
+    name  = "incus-nesting (Docker inside)"
     value = "incus-nesting"
   }
   option {
@@ -55,8 +55,8 @@ data "coder_parameter" "runtime" {
 
 data "coder_parameter" "network" {
   name         = "network"
-  display_name = "Сеть проекта"
-  description  = "Управляемая сеть Incus проекта (net-<project>), создаётся заранее — см. 02-networking"
+  display_name = "Network of the project"
+  description  = "The managed Incus network of the project (net-<project>), made beforehand — see 02-networking"
   type         = "string"
   default      = "net-alpha"
   mutable      = false
@@ -103,8 +103,8 @@ data "coder_parameter" "home_gb" {
 
 data "coder_parameter" "image" {
   name         = "image"
-  display_name = "Образ"
-  description  = "cloud-вариант обязателен (cloud-init). В продукте — собственный образ из пайплайна."
+  display_name = "Image"
+  description  = "It has to be a cloud variant (cloud-init). The product uses an image of its own, built in a pipeline."
   type         = "string"
   default      = "images:ubuntu/24.04/cloud"
   mutable      = false
@@ -122,7 +122,6 @@ locals {
   # Claude Code self-updates.
   claude_code_version = "latest"
   codex_version       = "latest"
-  gemini_cli_version  = "latest"
   pi_version          = "latest"
 }
 
@@ -160,13 +159,12 @@ resource "coder_agent" "main" {
     grep -q npm-global "$HOME/.bashrc" || echo 'export PATH="$HOME/.npm-global/bin:$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
 
     # Claude Code and Codex — regular subscription sign-in inside the workspace
-    # (ADR-001); the auth state lives in ~/.claude and ~/.codex, i.e. on the persistent
+    # ; the auth state lives in ~/.claude and ~/.codex, i.e. on the persistent
     # home volume.
     command -v claude >/dev/null 2>&1 || npm install -g "@anthropic-ai/claude-code@${local.claude_code_version}"
     command -v codex  >/dev/null 2>&1 || npm install -g "@openai/codex@${local.codex_version}"
-    # Gemini CLI and pi are ACP engines (docs/agents-ux.md §4.3.8); pi-acp is the ACP adapter on top of pi
-    # --mode rpc
-    command -v gemini >/dev/null 2>&1 || npm install -g "@google/gemini-cli@${local.gemini_cli_version}"
+    # pi is an ACP engine; pi-acp is the ACP adapter on top of pi --mode rpc. Gemini CLI is
+    # retired: a new workspace does not get it, one that has it keeps it
     command -v pi     >/dev/null 2>&1 || npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${local.pi_version}"
     command -v pi-acp >/dev/null 2>&1 || npm install -g "pi-acp@latest"
 

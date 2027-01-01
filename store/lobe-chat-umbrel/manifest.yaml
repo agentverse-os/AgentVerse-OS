@@ -30,11 +30,11 @@ login:
   user: null
 name: lobe-chat-umbrel
 notes:
-- 'app: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'порт 7459:8787 (gateway) не публикуется: доступ только через edge/gate'
-- 'порт 7460:8788 (gateway) не публикуется: доступ только через edge/gate'
-- 'gateway: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'порт 7458:9000 (rustfs) не публикуется: доступ только через edge/gate'
+- 'app: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'port 7459:8787 (gateway) is not published: access only through edge/gate'
+- 'port 7460:8788 (gateway) is not published: access only through edge/gate'
+- 'gateway: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'port 7458:9000 (rustfs) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

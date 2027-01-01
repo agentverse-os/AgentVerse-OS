@@ -35,10 +35,10 @@ login:
   user: null
 name: wger-umbrel
 notes:
-- 'celery_beat: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'celery_worker: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'powersync_setup: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'web: env_file из каталога проигнорирован (значения — через настройки приложения)'
+- 'celery_beat: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'celery_worker: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'powersync_setup: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'web: env_file of the catalog is ignored (the values come from the settings of the app)'
 origin: umbrel
 provides: []
 readme: ./description.md

@@ -3,6 +3,7 @@ import { defineMessages } from '../define';
 export default defineMessages({
   en: {
     'cmp.attachmentFailed': 'Could not read attachment {name}.',
+    'cmp.noImages': '{name} does not accept images.', 'cmp.noImagesDraft': '{name} does not accept images — remove the attachments to send.',
     'cmp.finishDraft': 'Send or clear the current draft before editing a queued message.',
     'cmp.parameters': 'Parameters', 'cmp.messageLabel': 'Message',
     'cmp.enterHint': 'Enter — send · Shift+Enter — new line',
@@ -23,6 +24,7 @@ export default defineMessages({
   },
   ru: {
     'cmp.attachmentFailed': 'Не удалось прочитать вложение {name}.',
+    'cmp.noImages': '{name} не принимает картинки.', 'cmp.noImagesDraft': '{name} не принимает картинки — уберите вложения, чтобы отправить.',
     'cmp.finishDraft': 'Отправьте или очистите текущий черновик перед правкой сообщения в очереди.',
     'cmp.parameters': 'Параметры', 'cmp.messageLabel': 'Сообщение',
     'cmp.enterHint': 'Enter — отправить · Shift+Enter — новая строка',
@@ -43,6 +45,7 @@ export default defineMessages({
   },
   uk: {
     'cmp.attachmentFailed': 'Не вдалося прочитати вкладення {name}.',
+    'cmp.noImages': '{name} не приймає картинки.', 'cmp.noImagesDraft': '{name} не приймає картинки — приберіть вкладення, щоб надіслати.',
     'cmp.finishDraft': 'Надішліть або очистіть поточну чернетку перед правкою повідомлення в черзі.',
     'cmp.parameters': 'Параметри', 'cmp.messageLabel': 'Повідомлення',
     'cmp.enterHint': 'Enter — надіслати · Shift+Enter — новий рядок',
@@ -63,6 +66,7 @@ export default defineMessages({
   },
   es: {
     'cmp.attachmentFailed': 'No se pudo leer el adjunto {name}.',
+    'cmp.noImages': '{name} no acepta imágenes.', 'cmp.noImagesDraft': '{name} no acepta imágenes: quita los adjuntos para enviar.',
     'cmp.finishDraft': 'Envía o borra el borrador actual antes de editar un mensaje en cola.',
     'cmp.parameters': 'Parámetros', 'cmp.messageLabel': 'Mensaje',
     'cmp.enterHint': 'Enter — enviar · Shift+Enter — nueva línea',

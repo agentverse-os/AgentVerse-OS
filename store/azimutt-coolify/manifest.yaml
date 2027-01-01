@@ -62,7 +62,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: azimutt'
+  hint: 'default: azimutt'
   label: postgres db
   options: null
   required: false
@@ -74,43 +74,43 @@ settings:
   required: false
   type: text
 - env: RELAY_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: relay port
   options: null
   required: false
   type: text
 - env: PORT
-  hint: 'по умолчанию: 4000'
+  hint: 'default: 4000'
   label: port
   options: null
   required: false
   type: text
 - env: FILE_STORAGE_ADAPTER
-  hint: 'по умолчанию: s3'
+  hint: 'default: s3'
   label: file storage adapter
   options: null
   required: false
   type: text
 - env: AUTH_PASSWORD
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: auth password
   options: null
   required: false
   type: password
 - env: SKIP_ONBOARDING_FUNNEL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: skip onboarding funnel
   options: null
   required: false
   type: text
 - env: SKIP_EMAIL_CONFIRMATION
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: skip email confirmation
   options: null
   required: false
   type: text
 - env: PUBLIC_SITE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: public site
   options: null
   required: false
@@ -140,13 +140,13 @@ settings:
   required: false
   type: password
 - env: EMAIL_ADAPTER
-  hint: 'по умолчанию: smtp'
+  hint: 'default: smtp'
   label: email adapter
   options: null
   required: false
   type: text
 - env: SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: smtp port
   options: null
   required: false

@@ -45,13 +45,13 @@ route:
 schema: 1
 settings:
 - env: OBSERVIUM_DB_NAME
-  hint: 'по умолчанию: observium-db'
+  hint: 'default: observium-db'
   label: observium db name
   options: null
   required: false
   type: text
 - env: MARIADB_DATABASE
-  hint: 'по умолчанию: observium-db'
+  hint: 'default: observium-db'
   label: mariadb database
   options: null
   required: false

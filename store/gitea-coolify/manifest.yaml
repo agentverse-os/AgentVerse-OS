@@ -23,7 +23,7 @@ login:
   user: null
 name: gitea-coolify
 notes:
-- 'порт 22222:22 (gitea) не публикуется: доступ только через edge/gate'
+- 'port 22222:22 (gitea) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null

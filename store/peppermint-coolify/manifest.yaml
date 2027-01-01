@@ -42,7 +42,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: peppermint-db'
+  hint: 'default: peppermint-db'
   label: postgres db
   options: null
   required: false

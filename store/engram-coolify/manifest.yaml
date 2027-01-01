@@ -54,7 +54,7 @@ settings:
   required: false
   type: text
 - env: ENGRAM_CLOUD_ALLOWED_PROJECTS
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: engram cloud allowed projects
   options: null
   required: false

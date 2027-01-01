@@ -29,7 +29,7 @@ login:
   user: null
 name: karakeep-umbrel
 notes:
-- 'web: env_file из каталога проигнорирован (значения — через настройки приложения)'
+- 'web: env_file of the catalog is ignored (the values come from the settings of the app)'
 origin: umbrel
 provides: []
 readme: ./description.md

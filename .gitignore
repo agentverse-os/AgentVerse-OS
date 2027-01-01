@@ -2,6 +2,11 @@
 /cloudd/target/
 /agentd/target/
 /agents/target/
+/shared/target/
+/shared/Cargo.lock
+/wasm/target/
+# the WebAssembly modules built from wasm/ by `npm run wasm` (agents/ui/scripts/wasm.mjs)
+/agents/ui/src/wasm/
 # node
 node_modules/
 /desktop/dist/
@@ -14,8 +19,3 @@ node_modules/
 .komodo.env
 dist/
 __pycache__/
-# e2e screenshots are run artifacts
-desktop/e2e/shots/
-# e2e: the parts of a parallel run and its logs (agents/e2e/run_parallel.sh)
-/agents/e2e/parts/
-/agents/e2e/e2e_part.py

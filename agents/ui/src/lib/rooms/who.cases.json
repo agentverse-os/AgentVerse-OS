@@ -1,0 +1,55 @@
+{
+  "every": ["all", "все", "всі", "todos"],
+  "answers": [
+    { "what": "nobody named: the lead", "bots": ["p", "s", "l"], "lead": "p", "everyone": false, "to": [], "all": false, "ids": ["p"], "every": false },
+    { "what": "the lead need not be the first", "bots": ["p", "s", "l"], "lead": "l", "everyone": false, "to": [], "all": false, "ids": ["l"], "every": false },
+    { "what": "one named", "bots": ["p", "s", "l"], "lead": "p", "everyone": false, "to": ["s"], "all": false, "ids": ["s"], "every": false },
+    { "what": "two named, in the order they are named", "bots": ["p", "s", "l"], "lead": "p", "everyone": false, "to": ["l", "s"], "all": false, "ids": ["l", "s"], "every": false },
+    { "what": "one named twice", "bots": ["p", "s", "l"], "lead": "p", "everyone": false, "to": ["s", "s"], "all": false, "ids": ["s"], "every": false },
+    { "what": "@all: the lead first", "bots": ["p", "s", "l"], "lead": "s", "everyone": false, "to": [], "all": true, "ids": ["s", "p", "l"], "every": true },
+    { "what": "the switch", "bots": ["p", "s", "l"], "lead": "l", "everyone": true, "to": [], "all": false, "ids": ["l", "p", "s"], "every": true },
+    { "what": "the switch gives way to a name", "bots": ["p", "s", "l"], "lead": "p", "everyone": true, "to": ["s"], "all": false, "ids": ["s"], "every": false },
+    { "what": "@all beside a name", "bots": ["p", "s", "l"], "lead": "p", "everyone": false, "to": ["s"], "all": true, "ids": ["p", "s", "l"], "every": true },
+    { "what": "one that has left the room", "bots": ["p", "l"], "lead": "p", "everyone": false, "to": ["s", "l"], "all": false, "ids": ["l"], "every": false },
+    { "what": "nobody is left of the named", "bots": ["p", "l"], "lead": "p", "everyone": true, "to": ["s"], "all": false, "ids": [], "every": false },
+    { "what": "one bot left, the switch is on", "bots": ["p"], "lead": "p", "everyone": true, "to": [], "all": false, "ids": ["p"], "every": true },
+    { "what": "an empty room", "bots": [], "lead": "p", "everyone": true, "to": [], "all": false, "ids": [], "every": true }
+  ],
+  "bots": [
+    { "id": "p", "name": "Pilot", "slug": "pilot" }, { "id": "s", "name": "Zoé", "slug": "zoe" }, { "id": "l", "name": "Lira", "slug": "lira" },
+    { "id": "s2", "name": "Zoé 2", "slug": "zoe-2" }, { "id": "v", "name": "Allan", "slug": "allan" }
+  ],
+  "names": [
+    { "text": "What keeps 1.4 from going out?", "to": [], "all": false, "rest": "What keeps 1.4 from going out?" },
+    { "text": "@Zoé, why are the texts not as in the mock-up?", "to": ["s"], "all": false, "rest": ", why are the texts not as in the mock-up?" },
+    { "text": "  @zoé why", "to": ["s"], "all": false, "rest": " why" },
+    { "text": "@ZOE: why", "to": ["s"], "all": false, "rest": ": why" },
+    { "text": "@Zoé", "to": ["s"], "all": false, "rest": "" },
+    { "text": "@Zoé 2, check", "to": ["s2"], "all": false, "rest": ", check" },
+    { "text": "@zoe-2 check", "to": ["s2"], "all": false, "rest": " check" },
+    { "text": "@zoe-3 check", "to": [], "all": false, "rest": "@zoe-3 check" },
+    { "text": "@Zoé @Lira compare", "to": ["s", "l"], "all": false, "rest": " compare" },
+    { "text": "@Lira, @Zoé: compare", "to": ["l", "s"], "all": false, "rest": ": compare" },
+    { "text": "@Zoé and @Lira, compare", "to": ["s", "l"], "all": false, "rest": ", compare" },
+    { "text": "@Zoé and Lira, compare", "to": ["s"], "all": false, "rest": " and Lira, compare" },
+    { "text": "@Zoé @Zoé are you here?", "to": ["s"], "all": false, "rest": " are you here?" },
+    { "text": "@Zoé\n@Lira\ncompare", "to": ["s", "l"], "all": false, "rest": "\ncompare" },
+    { "text": "@all “Repeat” or “Once more”?", "to": [], "all": true, "rest": " “Repeat” or “Once more”?" },
+    { "text": "@All, hello", "to": [], "all": true, "rest": ", hello" },
+    { "text": "@all hello", "to": [], "all": true, "rest": " hello" },
+    { "text": "@todos hola", "to": [], "all": true, "rest": " hola" },
+    { "text": "@Zoé @all compare", "to": [], "all": true, "rest": " compare" },
+    { "text": "@Allan, check", "to": ["v"], "all": false, "rest": ", check" },
+    { "text": "@allow hello", "to": [], "all": false, "rest": "@allow hello" },
+    { "text": "@Zoés hello", "to": [], "all": false, "rest": "@Zoés hello" },
+    { "text": "@Gnome, check", "to": [], "all": false, "rest": "@Gnome, check" },
+    { "text": "Zoé, check", "to": [], "all": false, "rest": "Zoé, check" },
+    { "text": "Ask @Zoé", "to": [], "all": false, "rest": "Ask @Zoé" },
+    { "text": "@ Zoé", "to": [], "all": false, "rest": "@ Zoé" },
+    { "text": "", "to": [], "all": false, "rest": "" }
+  ],
+  "bare": [
+    { "text": "@Zoé", "bare": true }, { "text": "@all,", "bare": true }, { "text": "  @Zoé, @Lira: ", "bare": true }, { "text": "@Zoé …", "bare": true }, { "text": "@Zoé — ", "bare": true },
+    { "text": "@Zoé?", "bare": false }, { "text": "@all hello", "bare": false }, { "text": "@Gnome,", "bare": false }, { "text": "...", "bare": false }, { "text": "", "bare": false }
+  ]
+}

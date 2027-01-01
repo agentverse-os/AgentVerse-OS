@@ -26,8 +26,8 @@ used from any device through the browser. It is built as a cross-platform vibe c
 open on a laptop, a tablet or a phone, the workspace and its agents stay on the server, and the work continues where you left it.
 
 - **One command** installs it on a clean Ubuntu; everything after that happens in the browser.
-- **A container of its own for every project**, with VS Code and six agent engines inside: Claude Code, Codex, Gemini CLI, pi,
-  Antigravity CLI and Oh My Pi.
+- **A container of its own for every project**, with VS Code and six agent engines inside: Claude Code, Codex, pi,
+  Antigravity CLI, Oh My Pi and DeepSeek Harness.
 - **A windowed desktop**, a store of 978 self-hosted apps, backups and updates.
 - **Nothing is exposed to the internet**: access goes through Tailscale with real certificates, no root CAs to install on your devices.
 
@@ -58,7 +58,7 @@ Ten frames of the film and what stands behind each of them.
   <tr>
     <td width="50%" valign="top">
       <img src="assets/shots/film-agents.webp" alt="The Agents app: a canvas of conversation cards from several projects, the tree of workspaces on the left, the inspector on the right" width="100%">
-      <p><b>Six engines, one screen.</b> Claude Code, Codex, Gemini CLI, pi, Antigravity, Oh My Pi — every conversation is a card.</p>
+      <p><b>Six engines, one screen.</b> Claude Code, Codex, pi, Antigravity, Oh My Pi, DeepSeek Harness — every conversation is a card.</p>
     </td>
     <td width="50%" valign="top">
       <img src="assets/shots/film-laptop.webp" alt="A laptop by an airport window at dusk with the same desktop and the same three windows" width="100%">
@@ -107,18 +107,27 @@ Ten frames of the film and what stands behind each of them.
   Docker inside, its own network, its own disk and CPU/RAM limits. Workspaces do not see each other or the apps; the only door to
   shared services is the project's gate. Inside: VS Code in the browser, a terminal and agents. Stop/start keeps the instance,
   resources are changed from the project card.
-- **Agents.** A separate app for working with coding agents from any device: Claude Code, Codex, Gemini CLI, pi, Antigravity CLI and
-  Oh My Pi run inside the project's workspace, the conversation lives on the server and continues on the phone where the laptop
-  left off. Tool calls and permission prompts, a terminal, the files and git of the workspace, model menus (including the models of
-  the project's LLM gate), MCP servers and skills, diagrams and formulas in replies, search and export of conversations, and a simple
-  chat straight to a model without a container. Conversations survive a restart of the daemon in the workspace. The app installs on
-  a phone: a push notification lets you answer a request without opening it, messages written offline leave when the network is back.
+- **Agents.** A separate app for working with coding agents from any device: Claude Code, Codex, pi, Antigravity CLI, Oh My Pi and
+  DeepSeek Harness run inside the project's workspace, the conversation lives on the server and continues on the phone where the
+  laptop left off; it can go on with another engine or account in the same place. Tool calls and permission prompts, a
+  terminal, the files and git of the workspace, model menus (including the models of the project's LLM gate), MCP servers and skills,
+  diagrams and formulas in replies, search and export of conversations, and a simple chat straight to a model without a container.
+  Conversations survive a restart of the daemon in the workspace. AgentVerse OS installs on a phone as one app that opens in Agents and
+  switches to the Desktop and back with a button. A push notification lets you answer a request without opening the app, and messages
+  written offline leave when the network is back.
+- **Bots.** A bot is a standing assistant of a workspace: it has a memory and a diary you can read and correct, hands work to
+  workers, does jobs on a schedule and asks you when it needs a decision. Two to six bots share a room: write to all of them or to
+  one by name, and they ask each other.
+- **Workflows.** Steps drawn on a canvas: an agent, a bot, a condition, a question to you, a message. Arrows back make rounds with a
+  limit; a run starts by hand, on a schedule, by an event (a commit, a new file, a finished chat) or by a signed web request.
+- **Telegram and Slack.** Talk to your bots from a messenger: each bot has a topic or a channel of its own, with files, voice messages
+  and buttons for its questions. The server only makes outgoing connections; nothing is opened to the internet.
 - **Subscriptions and spend.** Agents log in with your own subscriptions and keys. Several accounts of one provider form a pool: when
   a session hits the subscription limit, the core moves it to the next account and resends the last request. A ledger of spend by
   project and model, daily limits that stop new turns.
 - **Voice.** Hold the microphone and speak: the text appears in the field as you talk. Any reply can be read aloud, or replies are
   read as they arrive. Speech goes through a provider of your choice (ElevenLabs or an OpenAI-compatible API); the key stays on the
-  server.
+  server. A chat can also be held as a live voice call.
 - **Routines and notifications.** An agent runs on a schedule, by a webhook or on an event of the core; a run reports its real
   outcome, failed runs are retried, skipped ones are announced. Results and requests reach you through push notifications or
   channels — Telegram, Slack, Discord, a webhook — and an agent can send a report with files.
@@ -196,17 +205,18 @@ Ten frames of the film and what stands behind each of them.
 ```mermaid
 flowchart LR
   subgraph devices["Your devices (tailnet)"]
-    B["Browser · Desktop PWA<br/>laptop · tablet · phone"]
+    B["Browser · installed app (PWA)<br/>laptop · tablet · phone"]
+    M["Telegram · Slack"]
   end
 
   subgraph host["Server · Ubuntu · ZFS"]
-    E["edge Caddy<br/>TLS from tailscaled<br/>:443 Desktop · :8444 Coder · :8445 Agents PWA · :8450+ apps"]
+    E["edge Caddy<br/>TLS from tailscaled<br/>:443 Desktop and Agents · :8444 Coder · :8445 Agents alone · :8450+ apps"]
     C["cloudd (Rust)<br/>API · CLI · Desktop embedded<br/>projects · apps · capabilities · accounts · backups · updates"]
-    A["cloudos-agents (Rust)<br/>Agents app · conversations · routines · ledger · channels"]
+    A["cloudos-agents (Rust)<br/>Agents app · conversations · bots · workflows · routines · ledger · messengers"]
     subgraph ws["Project alpha"]
       G["gate-alpha (Caddy)<br/>the only door into the workspace"]
       W["workspace · Incus<br/>Docker inside · VS Code"]
-      D["cloudos-agentd<br/>Claude Code · Codex · Gemini CLI · pi · Antigravity · Oh My Pi"]
+      D["cloudos-agentd<br/>Claude Code · Codex · pi · Antigravity · Oh My Pi · DeepSeek Harness"]
     end
     K["Komodo · App Runtime<br/>compose stacks of apps"]
     subgraph apps["Store apps · one network each"]
@@ -222,6 +232,7 @@ flowchart LR
   E --> C
   E --> A
   A --> C
+  A -- "outgoing only" --> M
   C -- "/v1 sessions" --> D
   E --> CO
   E --> X
@@ -239,7 +250,7 @@ flowchart LR
 The core is small: seven entities (project, workspace, gate, app, capability, grant, route) and four contracts. Everything else is
 proven third-party software: Coder runs the workspaces, Incus isolates them, Komodo deploys compose stacks, Caddy holds the entry
 point, Tailscale provides the network and certificates. The agents are the agents' own CLIs: Claude Code, Codex and Antigravity CLI
-run headless, Gemini CLI, pi and Oh My Pi speak the Agent Client Protocol; the daemon in the workspace keeps the journal of every
+run headless, pi, Oh My Pi and DeepSeek Harness speak the Agent Client Protocol; the daemon in the workspace keeps the journal of every
 conversation and relays events to the app.
 
 ## Quick start
@@ -260,6 +271,7 @@ Or from source:
 git clone https://github.com/<owner>/agentverse-os && cd agentverse-os
 cd desktop && npm install && npm run build && cd ..        # Desktop → cloudd/static
 cd agentd && cargo build --release && cd ..                # the daemon for workspaces, embedded into the core
+rustup target add wasm32-unknown-unknown                   # for the WebAssembly modules of the Agents app
 cd agents/ui && npm install && npm run build && cd ../..   # the Agents app → agents/ui/dist
 cd agents && cargo build --release && cd ..                # the Agents service with the app embedded
 cd cloudd && cargo build --release && cd ..                # core with the Desktop, agentd and the service embedded
@@ -281,42 +293,43 @@ from the Updates window or `sudo agentverse-update`; the update channel is the `
 |---|---|
 | [`cloudd/`](cloudd/) | the core in Rust (axum, rusqlite, bollard): the `/api/*` API (OpenAPI at `/api/openapi.json`), CLI; embedded Desktop, agentd and Agents service; adapters for Incus, Docker, Coder, Komodo, Caddy; accounts, the auto-switch pool and LLM routes; backups, updates, first-run wizard |
 | [`desktop/`](desktop/) | the Desktop in Svelte 5 and Vite, PWA: windows, widgets, Store, Files, Passwords, Settings; dictionaries for four languages in `src/lib/i18n/`; `npm run build` outputs to `cloudd/static/` |
-| [`agentd/`](agentd/) | `cloudos-agentd`, the daemon inside each workspace: runs Claude Code, Codex, Gemini CLI, pi, Antigravity CLI and Oh My Pi, keeps conversation journals, serves the terminal, files and git of the workspace and the MCP server list; resumes live conversations after its own restart |
-| [`agents/`](agents/) | `cloudos-agents`, the Agents service on the host, and the Agents app in `agents/ui/` (Svelte 5, embedded into the service): conversations, routines, ledger, search and export, simple chat, voice, push and notification channels; Playwright e2e in `agents/e2e/` |
+| [`agentd/`](agentd/) | `cloudos-agentd`, the daemon inside each workspace: runs Claude Code, Codex, pi, Antigravity CLI, Oh My Pi and DeepSeek Harness, keeps conversation journals, serves the terminal, files and git of the workspace and the MCP server list; resumes live conversations after its own restart |
+| [`agents/`](agents/) | `cloudos-agents`, the Agents service on the host, and the Agents app in `agents/ui/` (Svelte 5, embedded into the service): conversations, bots and their rooms, workflows, routines, ledger, search and export, simple chat, voice, push, notification channels, Telegram and Slack |
+| [`shared/`](shared/) | what the three programs have in common: the languages of their messages, schedules, workflow schemas, the filter of secrets |
+| [`wasm/`](wasm/) | small WebAssembly modules of the Agents app: sound and the checks it shares with the service |
 | [`store/`](store/) | app manifests: `manifest.yaml` + `compose.yaml`; 971 imported from Runtipi, Coolify and Umbrel, 7 hand-written; `recommended.yaml` |
-| [`bootstrap/`](bootstrap/) | `install.sh`, `update.sh` (installed as `agentverse-update`), compose files for edge / Coder / Komodo / docker-proxy, host scripts, systemd units for the core and the Agents service |
+| [`bootstrap/`](bootstrap/) | `install.sh`, `update.sh` (installed as `agentverse-update`), compose files for edge / Coder / Komodo, host scripts, systemd units for the core and the Agents service |
 | [`templates/incus/`](templates/incus/) | the Coder → Incus workspace template |
 | [`assets/`](assets/) | the Monolith mark, lockups, PWA icons, wallpapers, font; screenshots and frames of the film in `shots/`, the promo film in `promo/`; `build.py` assembles the app assets into `desktop/public` |
 | [`scripts/`](scripts/) | `release.sh` builds the update package and channel manifest; `demo/` holds demo data and the screenshot pipeline for this README |
-| [`tests/`](tests/) | end-to-end tests on the live test box, shell tests for the installer; Desktop e2e with Playwright lives in `desktop/e2e/`, Agents e2e in `agents/e2e/` |
+| [`tests/`](tests/) | shell tests for the installer; the tests of the programs stand beside their code |
 
 ## Development
 
 ```bash
 cd cloudd && cargo test                       # core unit tests: contracts, gate and edge rendering, storage, accounts, updates
 cd agentd && cargo test                       # daemon unit tests
-cd agents && cargo test                       # Agents service unit tests: routines, channels, voice
+cd agents && cargo test                       # Agents service unit tests: bots, rooms, workflows, messengers, routines
+cd shared && cargo test --features i18n       # languages, schedules, the filter of secrets
 cd agents/ui && npm run dev                   # the Agents app (Vite)
 cd desktop && npm run dev                     # Vite with /api proxied to cloudd (CLOUDD_URL)
 cd desktop && npm run check                   # svelte-check, including dictionary keys across the four languages
 tests/shell/install_functions_test.sh         # installer functions against a tailscale shim, no sudo needed
-sudo tests/e2e-stand.sh                       # on the test box: full scenario against live Incus, Docker, Coder, Komodo
 ```
 
 The Desktop is embedded into the core binary with rust-embed: after `npm run build`, rebuild `cloudd`. The Agents app is embedded
 into `cloudos-agents` the same way, and `cloudos-agentd` and `cloudos-agents` are embedded into `cloudd`, so `scripts/release.sh`
-builds them in that order. Desktop e2e tests run on the test box inside a Playwright container; see the headers of the tests in
-`desktop/e2e/`.
+builds them in that order.
 
 ## Status
 
 | Done and verified on the test box | Partial | Not yet |
 |---|---|---|
 | core, projects, workspaces, capabilities, gate | voice: dictation, read-aloud and a few spoken commands in the Agents app; the system itself is not voice-controlled | user accounts and permissions, a second user |
-| Agents app with six engines (Claude Code, Codex, Gemini CLI, pi, Antigravity CLI, Oh My Pi), accounts and the auto-switch pool, routines, ledger and limits, search and export, restart-safe conversations, the installable app with push | notification channels pass their tests against stand-in receivers and a local webhook; not yet checked against the real Telegram, Slack or Discord | a Host section in the UI: reboot, disks, core logs |
+| Agents app with six engines (Claude Code, Codex, pi, Antigravity CLI, Oh My Pi, DeepSeek Harness), accounts and the auto-switch pool, routines, ledger and limits, search and export, restart-safe conversations, the installable app with push; bots, their rooms, workflows | the dialogue with bots in Slack and the Discord channel pass their tests against stand-in receivers; not yet checked with the real services | a Host section in the UI: reboot, disks, core logs |
 | Store, install, links, logs, permission repair, snapshots, app updates | backups: no remote repository, no whole-system restore | |
-| Desktop on three devices and three browser engines, themes, wallpapers | a from-scratch install has been verified step by step, not in one run | |
-| Tailscale, first-run wizard, self-update with rollback, update channel on GitHub Releases; the perimeter, stage 1: the core and the Agents service behind unix sockets, guards in edge | UI in four languages; messages from the core (events, API errors) are Russian only | |
+| Desktop on three devices and three browser engines, themes, wallpapers; the UI and the messages of the services in English, Russian, Ukrainian and Spanish | a from-scratch install has been verified step by step, not in one run | |
+| Tailscale, first-run wizard, self-update with rollback, update channel on GitHub Releases; the perimeter, stage 1: the core and the Agents service behind unix sockets, guards in edge | | |
 
 ## License
 

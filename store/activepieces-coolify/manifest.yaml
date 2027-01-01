@@ -58,85 +58,85 @@ route:
 schema: 1
 settings:
 - env: AP_ENGINE_EXECUTABLE_PATH
-  hint: 'по умолчанию: dist/packages/engine/main.js'
+  hint: 'default: dist/packages/engine/main.js'
   label: ap engine executable path
   options: null
   required: false
   type: text
 - env: AP_ENVIRONMENT
-  hint: 'по умолчанию: prod'
+  hint: 'default: prod'
   label: ap environment
   options: null
   required: false
   type: text
 - env: AP_EXECUTION_MODE
-  hint: 'по умолчанию: UNSANDBOXED'
+  hint: 'default: UNSANDBOXED'
   label: ap execution mode
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: activepieces'
+  hint: 'default: activepieces'
   label: postgres db
   options: null
   required: false
   type: text
 - env: POSTGRES_HOST
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: postgres host
   options: null
   required: false
   type: text
 - env: POSTGRES_PORT
-  hint: 'по умолчанию: 5432'
+  hint: 'default: 5432'
   label: postgres port
   options: null
   required: false
   type: text
 - env: REDIS_HOST
-  hint: 'по умолчанию: redis'
+  hint: 'default: redis'
   label: redis host
   options: null
   required: false
   type: text
 - env: REDIS_PORT
-  hint: 'по умолчанию: 6379'
+  hint: 'default: 6379'
   label: redis port
   options: null
   required: false
   type: text
 - env: AP_FLOW_TIMEOUT_SECONDS
-  hint: 'по умолчанию: 600'
+  hint: 'default: 600'
   label: ap flow timeout seconds
   options: null
   required: false
   type: text
 - env: AP_TELEMETRY_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: ap telemetry enabled
   options: null
   required: false
   type: text
 - env: AP_TEMPLATES_SOURCE_URL
-  hint: 'по умолчанию: https://cloud.activepieces.com/api/v1/flow-templates'
+  hint: 'default: https://cloud.activepieces.com/api/v1/flow-templates'
   label: ap templates source url
   options: null
   required: false
   type: text
 - env: AP_TRIGGER_DEFAULT_POLL_INTERVAL
-  hint: 'по умолчанию: 5'
+  hint: 'default: 5'
   label: ap trigger default poll interval
   options: null
   required: false
   type: text
 - env: AP_SIGN_UP_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ap sign up enabled
   options: null
   required: false
   type: text
 - env: AP_WEBHOOK_TIMEOUT_SECONDS
-  hint: 'по умолчанию: 30'
+  hint: 'default: 30'
   label: ap webhook timeout seconds
   options: null
   required: false

@@ -44,61 +44,61 @@ route:
 schema: 1
 settings:
 - env: PUID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: puid
   options: null
   required: false
   type: text
 - env: PGID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: pgid
   options: null
   required: false
   type: text
 - env: NETWORK_SHARE_MODE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: network share mode
   options: null
   required: false
   type: text
 - env: FLASK_PORT
-  hint: 'по умолчанию: 8084'
+  hint: 'default: 8084'
   label: flask port
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false
   type: text
 - env: BOOK_LANGUAGE
-  hint: 'по умолчанию: en'
+  hint: 'default: en'
   label: book language
   options: null
   required: false
   type: text
 - env: USE_BOOK_TITLE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: use book title
   options: null
   required: false
   type: text
 - env: UID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: uid
   options: null
   required: false
   type: text
 - env: GID
-  hint: 'по умолчанию: 100'
+  hint: 'default: 100'
   label: gid
   options: null
   required: false
   type: text
 - env: CWA_DB_PATH
-  hint: 'по умолчанию: /cwa-config/app.db'
+  hint: 'default: /cwa-config/app.db'
   label: cwa db path
   options: null
   required: false

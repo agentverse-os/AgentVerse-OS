@@ -30,7 +30,7 @@ login:
   user: null
 name: coder-coolify
 notes:
-- 'coder: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'coder: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null
@@ -41,13 +41,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: coder-db'
+  hint: 'default: coder-db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: POSTGRES_USER
-  hint: 'по умолчанию: username'
+  hint: 'default: username'
   label: postgres user
   options: null
   required: false

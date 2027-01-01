@@ -61,43 +61,43 @@ settings:
   required: false
   type: password
 - env: ZEP_SERVER_WEB_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: zep server web enabled
   options: null
   required: false
   type: text
 - env: EXTRACTORS_DOCUMENTS_EMBEDDINGS_SERVICE
-  hint: 'по умолчанию: openai'
+  hint: 'default: openai'
   label: extractors documents embeddings service
   options: null
   required: false
   type: text
 - env: EXTRACTORS_DOCUMENTS_EMBEDDINGS_DIMENSIONS
-  hint: 'по умолчанию: 1536'
+  hint: 'default: 1536'
   label: extractors documents embeddings dimensions
   options: null
   required: false
   type: text
 - env: EXTRACTORS_MESSAGES_EMBEDDINGS_SERVICE
-  hint: 'по умолчанию: openai'
+  hint: 'default: openai'
   label: extractors messages embeddings service
   options: null
   required: false
   type: text
 - env: EXTRACTORS_MESSAGES_EMBEDDINGS_DIMENSIONS
-  hint: 'по умолчанию: 1536'
+  hint: 'default: 1536'
   label: extractors messages embeddings dimensions
   options: null
   required: false
   type: text
 - env: EXTRACTORS_MESSAGES_SUMMARIZER_EMBEDDINGS_SERVICE
-  hint: 'по умолчанию: openai'
+  hint: 'default: openai'
   label: extractors messages summarizer embeddings service
   options: null
   required: false
   type: text
 - env: EXTRACTORS_MESSAGES_SUMMARIZER_EMBEDDINGS_DIMENSIONS
-  hint: 'по умолчанию: 1536'
+  hint: 'default: 1536'
   label: extractors messages summarizer embeddings dimensions
   options: null
   required: false

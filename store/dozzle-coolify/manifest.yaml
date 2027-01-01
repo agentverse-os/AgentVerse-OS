@@ -23,7 +23,7 @@ login:
   user: null
 name: dozzle-coolify
 notes:
-- 'dozzle: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'dozzle: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null

@@ -37,7 +37,7 @@ route:
 schema: 1
 settings:
 - env: REGISTRATION_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: registration enabled
   options: null
   required: false

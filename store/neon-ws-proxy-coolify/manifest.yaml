@@ -41,7 +41,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: postgresql database
   options: null
   required: false

@@ -1,8 +1,8 @@
 // Strings of the "Agents" app in four languages (English, Russian, Ukrainian, Spanish). Dictionaries — i18n/messages/*.ts: one
 // file is one namespace, four languages, keys are type-checked against English (i18n/define.ts). Russian is the source language
-// of the UI (the e2e checks look up elements by it too). The current language is the reactive state lang.svelte.ts: t() in
-// markup is recomputed on a language change without a reload. Texts from the core and the service (API errors, events) are not
-// translated.
+// of the UI. The current language is the reactive state lang.svelte.ts: t() in
+// markup is recomputed on a language change without a reload. Texts from the core and the service (API errors, events) come
+// in the language of the page already (lang.svelte.ts `tellServices`).
 import { lang, LANGS, LANG_NAMES, LOCALES, type Lang, type LangSetting } from './lang.svelte';
 import type { Messages } from './i18n/define';
 export { lang, LANGS, LANG_NAMES, LOCALES, type Lang, type LangSetting };
@@ -12,8 +12,18 @@ const modules = import.meta.glob<{ default: Messages<Dict> }>('./i18n/messages/*
 const DICTS: Record<Lang, Dict> = { en: {}, ru: {}, uk: {}, es: {} };
 for (const [file, m] of Object.entries(modules)) {
   for (const l of LANGS) {
-    if (import.meta.env.DEV) for (const k of Object.keys(m.default[l])) if (k in DICTS[l]) console.warn(`i18n: ключ ${k} задан повторно (${file})`);
+    if (import.meta.env.DEV) for (const k of Object.keys(m.default[l])) if (k in DICTS[l]) console.warn(`i18n: key ${k} is set twice (${file})`);
     Object.assign(DICTS[l], m.default[l]);
+  }
+}
+
+/** The words of a part of the app that comes in a chunk of its own (i18n/lazy/*.ts — not in the eager glob above, so the dictionaries of the
+ *  main chunk stay as they were): added when its chunk is loaded, before it draws anything (the block "Jobs" of a bot). `t()` is not
+ *  redrawn by them: what was drawn before had no use for them */
+export function addMessages(m: Messages<Dict>) {
+  for (const l of LANGS) {
+    if (import.meta.env.DEV) for (const k of Object.keys(m[l])) if (k in DICTS[l] && DICTS[l][k] !== m[l][k]) console.warn(`i18n: key ${k} is set twice (a lazy dictionary)`);
+    Object.assign(DICTS[l], m[l]);
   }
 }
 
@@ -24,7 +34,7 @@ function fmtStr(s: string, params?: Record<string, unknown>) {
  *  itself. */
 export function t(key: string, params?: Record<string, unknown>): string {
   const s = DICTS[lang.lang][key] ?? DICTS.en[key];
-  if (s === undefined) { if (import.meta.env.DEV) console.warn(`i18n: нет ключа ${key}`); return fmtStr(key, params); }
+  if (s === undefined) { if (import.meta.env.DEV) console.warn(`i18n: no key ${key}`); return fmtStr(key, params); }
   return fmtStr(s, params);
 }
 const rules = new Map<string, Intl.PluralRules>();

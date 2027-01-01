@@ -1,0 +1,86 @@
+// "Sea" — sea creatures, each in a round scene of deep water tinted by the bot's colour: the counterpart of the celestial
+// bodies (bots.ts svgC). The water is lighter towards the top, with a soft ray of light and a few bubbles; the creature is
+// drawn in the light tones of the colour, with the eyes of the soft set, and moves inside its water (`k-body`), clipped by
+// the circle — only the dolphin may leap out of it. The parts a move turns or shows are groups with an `s-` class
+// (faces/sea.css); `s-pass` is the bubble of the set's small move `pass`, shown only while it rises.
+import type { Hue } from '../bots';
+
+export const SEA_FACES = ['seocto', 'sewhale', 'sedolphin', 'secrab', 'seturtle', 'sehorse', 'seshark', 'sepuffer', 'semanta'] as const;
+type SeaFace = (typeof SEA_FACES)[number];
+
+const D = '#0a0c10';
+const INK = '#11141c';
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a: string, b: string, t: number) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+const n = (v: number) => +v.toFixed(2);
+
+/** Eyes of the soft set, smaller: [x, y] of each, `r` — the half-width of one; a light ball behind each when `ball` (an
+ *  eye on a stalk stands on the dark water) */
+function eyes(at: number[][], r: number, ball = '') {
+  const ry = n(r * 1.32);
+  const balls = ball ? at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${n(r * 1.75)}" fill="${ball}"/>`).join('') : '';
+  const e = at.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="${INK}"/><circle cx="${n(x + r * .38)}" cy="${n(y - ry * .4)}" r="${n(r * .36)}" fill="#fff"/>`).join('');
+  return `${balls}<g class="k-eyes"><g class="k-pup">${e}</g></g>`;
+}
+const smile = (d: string, w = 1) => `<path d="${d}" stroke="${INK}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+
+/** A creature over the 40 × 40 box: `f` — the fill of its body (the light gradient), `c` — the colour. */
+type Draw = (f: string, c: Hue) => string;
+const S_BODY: Record<SeaFace, Draw> = {
+  // a dome with four curling arms; its own trick — a cloud of ink (`s-ink`, drawn in the scene) and waving arms
+  seocto: (f, c) => `<g class="s-arms"><path d="M14.6 21.2c-2.6 1.6-4.4 3.6-4.8 6-.3 1.8 1.4 2.6 2.4 1.4M17.8 22.6c-.4 3-1.4 5.4-3 7-1 1.2.2 2.6 1.6 1.8M22.2 22.6c.4 3 1.4 5.4 3 7 1 1.2-.2 2.6-1.6 1.8M25.4 21.2c2.6 1.6 4.4 3.6 4.8 6 .3 1.8-1.4 2.6-2.4 1.4" stroke="${c.from}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M11.4 17.2c0-6 3.9-10.4 8.6-10.4s8.6 4.4 8.6 10.4c0 2.8-1.1 4.7-2.6 5.9H14c-1.5-1.2-2.6-3.1-2.6-5.9z" fill="${f}"/><g fill="${c.to}" opacity=".42"><circle cx="15.2" cy="11.8" r="1.2"/><circle cx="24.8" cy="12.6" r=".9"/><circle cx="20.4" cy="9.6" r=".75"/></g><ellipse cx="14.6" cy="12.6" rx="1.1" ry="2" transform="rotate(30 14.6 12.6)" fill="#fff" opacity=".42"/>${eyes([[17, 16.6], [23, 16.6]], 1.35)}${smile('M19 19.9q1 .8 2 0')}`,
+  // a big blunt head and the fluke up; its own trick — a spout (`s-spout`) and the fluke waving (`s-tail`)
+  sewhale: (f, c) => `<g class="s-tail"><path d="M27.4 22.6c1.8-1.8 2.8-3.8 3-6.2" stroke="${c.from}" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M30.4 16.8c-.6-2.2-2.4-3.6-4.6-3.6 1 1.6 2.6 2.8 4.6 3.6zM30.4 16.8c.6-2.2 2.4-3.6 4.6-3.6-.4 1.9-2 3.2-4.6 3.6z" fill="${f}" stroke="${f}" stroke-width="1.2" stroke-linejoin="round"/></g><path d="M6.6 22.2c0-5.2 4.4-8.6 10.6-8.6 5.4 0 9.2 2.8 11 6.6 1 2.2 1.2 4.4.2 6-1.4 2.4-4.6 3.2-9.6 3.2h-6.4c-3.6 0-5.8-2.8-5.8-7.2z" fill="${f}"/><path d="M7.4 25.4c1.2 2.6 3.2 3.8 6 3.8h6.4c4.6 0 7.6-.7 9-2.7-4.2 1-9.4 1.2-14.4.6-2.8-.4-5-1-7-1.7z" fill="${c.face}"/><g stroke="${c.to}" stroke-width=".8" stroke-linecap="round" opacity=".45"><path d="M11.6 27.2h5.6M12.6 28.5h5.2"/></g><ellipse cx="18.6" cy="16.4" rx="2.6" ry="1.1" transform="rotate(-8 18.6 16.4)" fill="#fff" opacity=".38"/>${eyes([[12.6, 21.4]], 1.3)}${smile('M8.4 24.4q2 1.4 4.6.8')}<g class="s-spout"><path d="M15.6 13.2c-.2-3-1.6-5.4-4-6.8M15.6 13.2c.2-3 1.6-5.4 4-6.8M15.6 13.2V4.8" stroke="${c.face}" stroke-width="1.5" fill="none" stroke-linecap="round"/><g fill="${c.face}"><circle cx="10.6" cy="7.4" r=".9"/><circle cx="20.6" cy="7.4" r=".9"/><circle cx="15.6" cy="3.6" r="1"/><circle cx="12.4" cy="4.6" r=".6"/><circle cx="18.8" cy="4.6" r=".6"/></g></g>`,
+  // a leaping arch, the beak up; its own trick — it leaps out of the water and dives back (`s-splash`)
+  sedolphin: (f, c) => `<g transform="translate(20 20) rotate(-24) scale(.94) translate(-20 -20)"><path d="M10.4 21.8C8.6 20.4 6.6 19.6 4.6 19.6c1 1.2 1.6 2.4 1.6 2.8 0 .6-.6 1.8-1.4 2.8 2-.2 4-1.2 5.6-2.4z" fill="${f}" stroke="${f}" stroke-width="1" stroke-linejoin="round"/><path d="M17.6 16.2c0-2.4-.8-3.8-2-4.8 3.4.4 5.8 2.2 6.8 4.5z" fill="${c.from}" stroke="${c.from}" stroke-width=".8" stroke-linejoin="round"/><path d="M8.8 21.8c3.2-4.4 8.2-6.4 13.6-6 3.8.3 6.2 1.6 7.4 3.4l2.8.8c.8.3.8 1.3 0 1.5l-2.6.7c-2.8 2.6-7.4 3.4-11.8 2.8-3.2-.4-6.2-1.6-8.4-2.6z" fill="${f}"/><path d="M29.8 22.4c-2.8 2.6-7.4 3.4-11.8 2.8-3-.4-5.6-1.4-7.6-2.4 3.6.4 7.6.6 11.6-.2 3-.6 5.6-.8 7.8-.2z" fill="${c.face}"/><path d="M21 24.4c-.4 2-1.6 3.2-3.4 3.8.8-1.6 1-2.6.8-3.6z" fill="${c.from}"/><ellipse cx="17.4" cy="17.2" rx="2.4" ry=".9" transform="rotate(-12 17.4 17.2)" fill="#fff" opacity=".4"/>${eyes([[27, 19.2]], 1.2)}${smile('M31.8 21.6l-1.6.3q-.8.1-1.4-.4', .9)}</g>`,
+  // a wide shell, claws up, eyes on stalks; its own trick — it scuttles sideways snapping its claws (`s-pinl`, `s-pinr`)
+  secrab: (f, c) => `<g stroke="${c.from}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 24.2l-3.4 1.2-1 2.2M11.8 26.2l-2.8 2.2-.4 2M13.6 27.6l-1.8 2.6v1.8M28.8 24.2l3.4 1.2 1 2.2M28.2 26.2l2.8 2.2.4 2M26.4 27.6l1.8 2.6v1.8"/><path d="M12.6 20.2c-2-1.2-3-3-2.8-5.2M27.4 20.2c2-1.2 3-3 2.8-5.2" stroke-width="2"/><path d="M17.4 17.4l-.6-3.6M22.6 17.4l.6-3.6" stroke-width="1.4"/></g><g class="s-pinl"><path d="M6.6 12.4c-.4-2.6.8-4.8 3-5.6.4 1.6.6 3 .2 4.4z" fill="${f}"/></g><path d="M12.8 11c.4 2.8-1 4.8-3.4 5-2.2.2-3.6-1.4-3.6-3.4 0-.6.2-1.2.4-1.6l3.6 1z" fill="${f}"/><g class="s-pinr"><path d="M33.4 12.4c.4-2.6-.8-4.8-3-5.6-.4 1.6-.6 3-.2 4.4z" fill="${f}"/></g><path d="M27.2 11c-.4 2.8 1 4.8 3.4 5 2.2.2 3.6-1.4 3.6-3.4 0-.6-.2-1.2-.4-1.6l-3.6 1z" fill="${f}"/><path d="M9.4 23.4c0-4.6 4.6-7 10.6-7s10.6 2.4 10.6 7c0 3.2-4.4 5.2-10.6 5.2S9.4 26.6 9.4 23.4z" fill="${f}"/><g fill="${c.to}" opacity=".4"><circle cx="14.4" cy="20.6" r=".8"/><circle cx="25.6" cy="20.6" r=".8"/><circle cx="20" cy="19.2" r=".7"/></g><ellipse cx="14.2" cy="19.6" rx="2" ry=".8" transform="rotate(-14 14.2 19.6)" fill="#fff" opacity=".42"/>${eyes([[16.6, 12.6], [23.4, 12.6]], 1.15, c.face)}${smile('M18.2 23.8q1.8 1.3 3.6 0')}`,
+  // a domed shell on flippers, the head out; its own trick — it tucks in and spins (`s-head`, `s-limb`, `s-shell`)
+  seturtle: (f, c) => `<g class="s-limb"><path d="M23.4 25c2.8.2 5.6 1.6 7.2 3.8-2.6.8-5.6 0-7.8-2zM15 25c-2.2.4-4.2 1.6-5.4 3.6 2.4.4 4.6-.4 6.2-2zM10.6 22.6l-3.4 1.2 3.4.6z" fill="${c.from}" stroke="${c.from}" stroke-width="1" stroke-linejoin="round"/></g><g class="s-head"><path d="M26.4 22c0-3 1.9-4.9 4.2-4.9 2.1 0 3.4 1.6 3.2 3.5-.2 1.9-1.9 2.9-4 2.9z" fill="${c.from}"/>${eyes([[30.8, 19.6]], 1.1)}${smile('M31.4 21.8q.9.6 1.8.2', .9)}</g><path d="M9 24c0-7 4.6-11.6 10.4-11.6S29.8 17 29.8 24z" fill="${f}"/><g stroke="${c.to}" stroke-width=".9" fill="none" stroke-linejoin="round" opacity=".5"><path d="M16.6 15.4h5.6l2 3.6-2 3.6h-5.6l-2-3.6zM14.6 19H9.8M24.2 19h5.2M16.6 15.4l-1.6-2.2M22.2 15.4l1.6-2.2M16.6 22.6l-.6 1.4M22.2 22.6l.6 1.4"/></g><path d="M8.2 24h22.4c0 1.3-1 2.2-2.3 2.2H10.5c-1.3 0-2.3-.9-2.3-2.2z" fill="${c.face}"/><ellipse cx="14" cy="16.4" rx="1.2" ry="2.2" transform="rotate(40 14 16.4)" fill="#fff" opacity=".42"/>`,
+  // a tall S with a curled tail and a long snout; its own trick — it bobs and curls its tail (`s-tail`, `s-fin`)
+  sehorse: (f, c) => `<g class="s-fin"><path d="M15.4 16.6c-2.8.4-4 2.4-3.6 4.8 1.2-.4 2.4-.6 3.4-.4z" fill="${c.from}"/></g><g class="s-tail"><path d="M20.4 25.2c-.2 3 1.2 5.8-.8 7.6-1.8 1.6-4.6.8-4.8-1.4-.2-1.8 1.4-2.8 2.6-2.2 1 .6.8 2-.2 2.2" stroke="${f}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M16.2 9.4c.4-2.6 2.8-4 5.2-3.4 1.4.4 2.2 1.6 2.4 2.8l4.6 1c.8.2.8 2 0 2.2l-5 .4c.2 1.4.8 2.6 1.6 4 1.4 2.6 1 6-1.2 8.2-1.4 1.4-2.2 2.4-2.4 3.4-.8-2.2-2.8-3.2-4.2-5-2-2.6-2.2-6-1.2-8.8.4-1.4.6-3.2.2-4.8z" fill="${f}"/><path d="M19.4 6.2l.4-2.4 1.2 2 1.4-1.6.2 2.6z" fill="${f}" stroke="${f}" stroke-width=".8" stroke-linejoin="round"/><g stroke="${c.to}" stroke-width=".8" stroke-linecap="round" opacity=".45"><path d="M21.8 15.2l2.4-.8M22.8 18l2.6-.2M22.6 21l2.2.6"/></g><ellipse cx="17.6" cy="16.4" rx=".9" ry="2.2" transform="rotate(10 17.6 16.4)" fill="#fff" opacity=".4"/>${eyes([[20.6, 9.4]], 1.1)}`,
+  // a long body under a tall fin, the tail a crescent; its own trick — it circles its water, fin up
+  seshark: (f, c) => `<path d="M15 17.8c2.8-2.2 5.6-5.8 7.8-10.4.2 3.6.6 7.2 1.6 10.6z" fill="${f}" stroke="${f}" stroke-width=".8" stroke-linejoin="round"/><path d="M5.4 22.2c2.2-3.2 7-4.8 13-4.8 5.4 0 9.6 1.4 12.6 3.4l4.4-5.4c-.2 2.6-1 5.2-2 6.6.8 1.4 1.4 3 1.4 4.6l-4-3.2c-3.6 2.2-8.4 3.2-13.4 3-5.4-.2-9.8-1.8-12-4.2z" fill="${f}"/><path d="M5.8 22.6c2.2 2 6.4 3.4 11.6 3.6 5 .2 9.6-.8 13.2-2.8-4.6.2-9 .2-13.2-.2-4.6-.4-8.4-.6-11.6-.6z" fill="${c.face}"/><path d="M17.4 25.6c1 2 2.8 3.4 5.2 3.8-.8-1.6-1.2-2.8-1.2-3.8z" fill="${c.from}"/><g stroke="${c.to}" stroke-width=".8" stroke-linecap="round" fill="none" opacity=".5"><path d="M13 20.4q.6 1.4 0 2.8M14.6 20.2q.6 1.4 0 2.8"/></g><ellipse cx="20" cy="19" rx="3.2" ry=".9" transform="rotate(-4 20 19)" fill="#fff" opacity=".38"/>${eyes([[10.2, 20.6]], 1.15)}${smile('M6.8 23.4q2.6 1.2 5 .1')}`,
+  // a spiky ball with a tail; its own trick — it blows up to twice its size and lets the air out (`s-puff`, `s-spikes`)
+  sepuffer: (f, c) => {
+    let sp = ''; const t = (v: number) => +v.toFixed(1);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + .2, ca = Math.cos(a), sa = Math.sin(a), x = 20.4 + 8.4 * ca, y = 20.4 + 8.4 * sa;
+      sp += `M${t(x - sa * .9)} ${t(y + ca * .9)}L${t(20.4 + 10.8 * ca)} ${t(20.4 + 10.8 * sa)}L${t(x + sa * .9)} ${t(y - ca * .9)}z`;
+    }
+    return `<g class="s-puff"><path d="M12.6 20.4l-4.4-3.6c-.6 2.4-.6 4.8 0 7.2z" fill="${c.from}" stroke="${c.from}" stroke-width="1" stroke-linejoin="round"/><g class="s-spikes"><path d="${sp}" fill="${c.from}" stroke="${c.from}" stroke-width=".6" stroke-linejoin="round"/></g><circle cx="20.4" cy="20.4" r="8.6" fill="${f}"/><path d="M12.4 22.4c1 3.6 4.2 6.2 8 6.2s7-2.6 8-6.2c-2.4 1-5.2 1.6-8 1.6s-5.6-.6-8-1.6z" fill="${c.face}"/><g fill="${c.to}" opacity=".42"><circle cx="16.6" cy="15.4" r=".8"/><circle cx="20" cy="13.8" r=".7"/><circle cx="14.6" cy="18.6" r=".7"/></g><path d="M17.8 21.2c-1.8 0-3.2 1-3.8 2.6 1.6.6 3.2.4 4.4-.6z" fill="${c.from}"/><ellipse cx="15.6" cy="15.6" rx="1.1" ry="2" transform="rotate(40 15.6 15.6)" fill="#fff" opacity=".42"/>${eyes([[21.4, 18.4], [25.6, 18.4]], 1.25)}<ellipse cx="28.2" cy="22" rx="1" ry="1.1" fill="none" stroke="${INK}" stroke-width=".9"/></g><g class="s-air" fill="none" stroke="${c.face}" stroke-width=".7"><circle cx="31.4" cy="21.4" r="1.3"/><circle cx="33.4" cy="18.2" r=".9"/><circle cx="32" cy="15.2" r="1.1"/></g>`;
+  },
+  // wide wings, two horns, a whip of a tail; its own trick — it flaps and loops (`s-wingl`, `s-wingr`)
+  semanta: (f, c) => `<path d="M20 26.2c.4 3 1.4 5.8 3.6 8" stroke="${c.from}" stroke-width="1.1" fill="none" stroke-linecap="round"/><g class="s-wingl"><path d="M17 14c-2.4.6-4.4 1.8-6.2 3-1.8 1.2-3.8 2-5.6 2.4 2.4 1.6 5.4 3 8.4 4.2 1.4.6 2.6 1.4 3.4 2.2z" fill="${f}" stroke="${f}" stroke-width="1" stroke-linejoin="round"/></g><g class="s-wingr"><path d="M23 14c2.4.6 4.4 1.8 6.2 3 1.8 1.2 3.8 2 5.6 2.4-2.4 1.6-5.4 3-8.4 4.2-1.4.6-2.6 1.4-3.4 2.2z" fill="${f}" stroke="${f}" stroke-width="1" stroke-linejoin="round"/></g><path d="M16.4 14.4c1-.9 2.2-1.4 3.6-1.4s2.6.5 3.6 1.4c1.2 1.2 1.8 3.4 1.6 5.6-.2 3-2.4 6.4-5.2 6.4s-5-3.4-5.2-6.4c-.2-2.2.4-4.4 1.6-5.6z" fill="${f}"/><path d="M16.6 14.2c-1.2-1.4-1.2-3.2-.2-4.2.4 1.2 1 2.2 1.8 3zM23.4 14.2c1.2-1.4 1.2-3.2.2-4.2-.4 1.2-1 2.2-1.8 3z" fill="${c.from}" stroke="${c.from}" stroke-width=".7" stroke-linejoin="round"/><path d="M18 21.4h4M18.2 22.8h3.6" stroke="${c.to}" stroke-width=".7" stroke-linecap="round" opacity=".45"/><ellipse cx="11.6" cy="18.6" rx="2.6" ry=".8" transform="rotate(-22 11.6 18.6)" fill="#fff" opacity=".36"/>${eyes([[17, 16.4], [23, 16.4]], 1.1)}${smile('M18.2 19q1.8 1 3.6 0')}`,
+};
+
+/** Where each scene keeps its bubbles (x, y, r), away from the creature, and where its passing bubble starts (x) */
+const S_BUBBLES: Record<SeaFace, number[][]> = {
+  seocto: [[31.2, 13.4, 1.2], [33.4, 19.4, .8], [8.4, 11.6, .9]], sewhale: [[31.6, 27.4, 1.1], [25.4, 8.6, .8], [8.6, 12.6, .9]],
+  sedolphin: [[9.2, 12.4, 1.1], [12.2, 8.4, .8], [31.4, 28.6, .9]], secrab: [[20, 7, 1], [33.6, 21.6, .8], [6.4, 19.6, .8]],
+  seturtle: [[31.4, 12.4, 1.1], [34.2, 17.6, .8], [8, 15.4, .8]], sehorse: [[30.4, 18.6, 1.1], [32.2, 24.4, .8], [9.6, 12.4, .9]],
+  seshark: [[31.6, 11.6, 1], [9.6, 13.2, .9], [27.4, 31.4, .8]], sepuffer: [[31.6, 11.4, 1.1], [9, 11.6, .8], [32.4, 29, .8]],
+  semanta: [[8.6, 12.4, 1], [31.4, 11.6, .8], [30, 30.6, .9]],
+};
+const S_PASS: Record<SeaFace, number> = { seocto: 31.6, sewhale: 9.6, sedolphin: 31, secrab: 33.4, seturtle: 33, sehorse: 30.6, seshark: 9, sepuffer: 32.2, semanta: 9.4 };
+
+/** The inner markup of a sea creature in its water. `small` — the drawing for 32 px and less: the ray and the bubbles are
+ *  gone and the creature is larger, so that the nine stay told apart at 20 px. */
+export function svgSea(face: string, c: Hue, id: string, small: boolean): string {
+  const ch = (face in S_BODY ? face : 'seocto') as SeaFace;
+  const defs = `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${mix(c.to, '#0b1424', .42)}"/><stop offset=".5" stop-color="${mix(c.to, '#070b16', .72)}"/><stop offset="1" stop-color="${mix(c.to, '#04060c', .88)}"/></linearGradient><clipPath id="${id}k"><circle cx="20" cy="20" r="19.5"/></clipPath><linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.face}" stop-opacity=".2"/><stop offset="1" stop-color="${c.face}" stop-opacity="0"/></linearGradient><linearGradient id="${id}f" x1="0" y1="8" x2="0" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${mix(c.face, c.from, .3)}"/><stop offset="1" stop-color="${c.from}"/></linearGradient></defs>`;
+  const bubbles = small ? '' : `<g fill="none" stroke="${c.hi}" stroke-width=".55" opacity=".6">${S_BUBBLES[ch].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`;
+  const ray = small ? '' : `<path d="M10.5-1h6.2L28 41h-9.6z" fill="url(#${id}r)"/><path d="M19.4-1h2.4l9.6 42h-3.6z" fill="url(#${id}r)" opacity=".6"/><path d="M-1 4.6q2.6-1.3 5.2 0t5.2 0 5.2 0 5.2 0 5.2 0 5.2 0 5.2 0 5.2 0" stroke="${c.face}" stroke-opacity=".16" stroke-width=".7" fill="none"/>`;
+  const water = `<circle cx="20" cy="20" r="19.5" fill="url(#${id}w)"/><g clip-path="url(#${id}k)">${ray}${bubbles}</g><circle cx="20" cy="20" r="19" fill="none" stroke="#fff" stroke-opacity=".12"/>`;
+  const art = S_BODY[ch](`url(#${id}f)`, c);
+  const body = small ? `<g transform="translate(20 20) scale(1.24) translate(-20 -20)">${art}</g>` : art;
+  // the scene's own layers of a trick: the octopus's cloud of ink (over its arms), the dolphin's splash (at the top edge)
+  const ink = ch === 'seocto' ? `<g class="s-ink"><g fill="none" stroke="${c.from}" stroke-opacity=".6" stroke-width="1.2"><circle cx="13" cy="26.4" r="4.6"/><circle cx="27" cy="26" r="4.2"/><circle cx="20" cy="30" r="5.8"/><circle cx="20" cy="23.4" r="5"/></g><g fill="${mix(c.to, D, .8)}"><circle cx="13" cy="26.4" r="4.6"/><circle cx="27" cy="26" r="4.2"/><circle cx="20" cy="30" r="5.8"/><circle cx="20" cy="23.4" r="5"/></g></g>` : '';
+  const splash = ch === 'sedolphin' ? `<g class="s-splash" fill="${c.face}"><path d="M16.4 2.6q1.4-2.8 2.2-4.4M23.6 2.6q-1.4-2.8-2.2-4.4M20 2.2v-4.6" stroke="${c.face}" stroke-width="1" stroke-linecap="round" fill="none"/><circle cx="14.6" cy="-.6" r=".7"/><circle cx="25.4" cy="-.6" r=".7"/></g>` : '';
+  const px = S_PASS[ch];
+  const pass = `<g class="s-pass" stroke="${c.face}" stroke-width=".6"><circle cx="${px}" cy="33.6" r="1.9" fill="${c.face}" fill-opacity=".14"/><circle cx="${n(px - .65)}" cy="32.9" r=".5" fill="#fff" stroke="none"/><circle cx="${n(px + 1.6)}" cy="37.4" r="1" fill="none"/></g>`;
+  // the dolphin is not clipped: its leap takes it out of the water and back
+  const creature = `<g class="k-body">${body}</g>`;
+  const inner = ch === 'sedolphin' ? `${creature}<g clip-path="url(#${id}k)">${pass}</g>${splash}` : `<g clip-path="url(#${id}k)">${creature}${ink}${pass}</g>`;
+  return `${defs}<g class="k-root">${water}${inner}</g>`;
+}

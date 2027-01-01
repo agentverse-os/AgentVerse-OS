@@ -52,67 +52,67 @@ route:
 schema: 1
 settings:
 - env: DISABLE_TELEMETRY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: disable telemetry
   options: null
   required: false
   type: text
 - env: PASSWORDLOWERCASE
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: passwordlowercase
   options: null
   required: false
   type: password
 - env: PASSWORDMAXCHAR
-  hint: 'по умолчанию: 250'
+  hint: 'default: 250'
   label: passwordmaxchar
   options: null
   required: false
   type: password
 - env: PASSWORDMINCHAR
-  hint: 'по умолчанию: 6'
+  hint: 'default: 6'
   label: passwordminchar
   options: null
   required: false
   type: password
 - env: PASSWORDNUMERIC
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: passwordnumeric
   options: null
   required: false
   type: password
 - env: PASSWORDREQUIREMENTS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: passwordrequirements
   options: null
   required: false
   type: password
 - env: PASSWORDSYMBOL
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: passwordsymbol
   options: null
   required: false
   type: password
 - env: PASSWORDUPPERCASE
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: passworduppercase
   options: null
   required: false
   type: password
 - env: SERVER_PORT
-  hint: 'по умолчанию: 3001'
+  hint: 'default: 3001'
   label: server port
   options: null
   required: false
   type: text
 - env: UID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: uid
   options: null
   required: false
   type: text
 - env: GID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: gid
   options: null
   required: false

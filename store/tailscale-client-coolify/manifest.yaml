@@ -35,19 +35,19 @@ route:
 schema: 1
 settings:
 - env: TS_HOSTNAME
-  hint: 'по умолчанию: coolify-ts'
+  hint: 'default: coolify-ts'
   label: ts hostname
   options: null
   required: false
   type: text
 - env: TS_STATE_DIR
-  hint: 'по умолчанию: /var/lib/tailscale'
+  hint: 'default: /var/lib/tailscale'
   label: ts state dir
   options: null
   required: false
   type: text
 - env: TS_USERSPACE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: ts userspace
   options: null
   required: false

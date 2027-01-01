@@ -66,13 +66,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: ente_db'
+  hint: 'default: ente_db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: ENTE_HTTP_USE_TLS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: ente http use tls
   options: null
   required: false
@@ -84,13 +84,13 @@ settings:
   required: false
   type: text
 - env: ENTE_INTERNAL_ADMIN
-  hint: 'по умолчанию: 1580559962386438'
+  hint: 'default: 1580559962386438'
   label: ente internal admin
   options: null
   required: false
   type: text
 - env: ENTE_INTERNAL_DISABLE_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: ente internal disable registration
   options: null
   required: false

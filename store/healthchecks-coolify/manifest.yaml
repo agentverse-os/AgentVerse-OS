@@ -44,61 +44,61 @@ route:
 schema: 1
 settings:
 - env: ALLOWED_HOSTS
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: allowed hosts
   options: null
   required: false
   type: text
 - env: REGISTRATION_OPEN
-  hint: 'по умолчанию: True'
+  hint: 'default: True'
   label: registration open
   options: null
   required: false
   type: text
 - env: DEBUG
-  hint: 'по умолчанию: False'
+  hint: 'default: False'
   label: debug
   options: null
   required: false
   type: text
 - env: DEFAULT_FROM_EMAIL
-  hint: 'по умолчанию: fixme-email-address-here'
+  hint: 'default: fixme-email-address-here'
   label: default from email
   options: null
   required: false
   type: text
 - env: EMAIL_HOST
-  hint: 'по умолчанию: my-smtp-server-here.com'
+  hint: 'default: my-smtp-server-here.com'
   label: email host
   options: null
   required: false
   type: text
 - env: EMAIL_PORT
-  hint: 'по умолчанию: 465'
+  hint: 'default: 465'
   label: email port
   options: null
   required: false
   type: text
 - env: EMAIL_HOST_USER
-  hint: 'по умолчанию: my_username'
+  hint: 'default: my_username'
   label: email host user
   options: null
   required: false
   type: text
 - env: EMAIL_HOST_PASSWORD
-  hint: 'по умолчанию: mypassword'
+  hint: 'default: mypassword'
   label: email host password
   options: null
   required: false
   type: password
 - env: EMAIL_USE_SSL
-  hint: 'по умолчанию: True'
+  hint: 'default: True'
   label: email use ssl
   options: null
   required: false
   type: text
 - env: EMAIL_USE_TLS
-  hint: 'по умолчанию: False'
+  hint: 'default: False'
   label: email use tls
   options: null
   required: false

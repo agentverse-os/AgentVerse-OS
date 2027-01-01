@@ -22,7 +22,7 @@ login:
   user: null
 name: lodestone-core
 notes:
-- 'порт 0→0 (lodestone-core) не публикуется: доступ только через edge/gate'
+- 'port 0→0 (lodestone-core) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

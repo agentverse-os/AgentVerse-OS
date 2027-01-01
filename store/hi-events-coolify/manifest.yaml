@@ -59,7 +59,7 @@ route:
 schema: 1
 settings:
 - env: VITE_APP_NAME
-  hint: 'по умолчанию: Hi.Events'
+  hint: 'default: Hi.Events'
   label: vite app name
   options: null
   required: false
@@ -71,13 +71,13 @@ settings:
   required: false
   type: password
 - env: POSTGRES_DB
-  hint: 'по умолчанию: hi-events'
+  hint: 'default: hi-events'
   label: postgres db
   options: null
   required: false
   type: text
 - env: MAIL_MAILER
-  hint: 'по умолчанию: log'
+  hint: 'default: log'
   label: mail mailer
   options: null
   required: false
@@ -89,7 +89,7 @@ settings:
   required: false
   type: text
 - env: MAIL_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: mail port
   options: null
   required: false
@@ -107,19 +107,19 @@ settings:
   required: false
   type: password
 - env: MAIL_ENCRYPTION
-  hint: 'по умолчанию: tls'
+  hint: 'default: tls'
   label: mail encryption
   options: null
   required: false
   type: text
 - env: MAIL_FROM_ADDRESS
-  hint: 'по умолчанию: noreply@example.com'
+  hint: 'default: noreply@example.com'
   label: mail from address
   options: null
   required: false
   type: text
 - env: MAIL_FROM_NAME
-  hint: 'по умолчанию: Hi.Events'
+  hint: 'default: Hi.Events'
   label: mail from name
   options: null
   required: false

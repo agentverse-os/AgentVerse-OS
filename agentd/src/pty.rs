@@ -1,6 +1,6 @@
-//! PTY daemon: terminals belong to agentd, not to a tab or the IDE (ADR-006, the Orca lesson). Clients attach
-//! and detach any number of times; the process lives until it exits on its own or is killed explicitly. Output
-//! is broadcast to every attached client; a new client first gets a bounded tail (scrollback) replayed.
+//! PTY daemon: terminals belong to agentd, not to a tab or the IDE. Clients attach and detach any number of
+//! times; the process lives until it exits on its own or is killed explicitly. Output is broadcast to every
+//! attached client; a new client first gets a bounded tail (scrollback) replayed.
 use anyhow::{Context, Result};
 use bytes::Bytes;
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
@@ -26,8 +26,7 @@ pub struct PtyOpts {
     /// Session card shell: the PTY belongs to the agent session and goes away with
     /// it
     pub session: Option<String>,
-    /// Terminal mode (as in CloudCLI): the agent's native TUI on the same conversation; one per
-    /// session
+    /// Terminal mode: the agent's native TUI on the same conversation; one per session
     pub tui: bool,
 }
 
@@ -72,13 +71,13 @@ impl PtySession {
     pub fn spawn(opts: PtyOpts) -> Result<Arc<Self>> {
         let pty = native_pty_system();
         let pair = pty.openpty(PtySize { rows: opts.rows, cols: opts.cols, pixel_width: 0, pixel_height: 0 }).context("openpty")?;
-        let (argv0, rest) = opts.cmd.split_first().context("пустая команда")?;
+        let (argv0, rest) = opts.cmd.split_first().context(said!("the command is empty"))?;
         let mut cmd = CommandBuilder::new(argv0);
         cmd.args(rest);
         cmd.cwd(&opts.cwd);
         cmd.env("TERM", "xterm-256color");
-        // ADR-008: owner's server — the login shell does not source ~/.cloudos/env.sh, so inject the gate keys here
-        // (a workspace gets them from /etc/profile.d and is left untouched); explicit opts.env still wins.
+        // Owner's server — the login shell does not source ~/.cloudos/env.sh, so inject the gate keys here (a
+        // workspace gets them from /etc/profile.d and is left untouched); explicit opts.env still wins.
         if crate::codex::env_file() != std::path::Path::new("/etc/cloudos/env.sh") {
             for (k, v) in crate::codex::workspace_env() {
                 cmd.env(k, v);
@@ -87,7 +86,7 @@ impl PtySession {
         for (k, v) in &opts.env {
             cmd.env(k, v);
         }
-        let child = pair.slave.spawn_command(cmd).with_context(|| format!("запуск {:?}", opts.cmd))?;
+        let child = pair.slave.spawn_command(cmd).with_context(|| said!("starting {:?}", opts.cmd))?;
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().context("reader")?;
         let writer = pair.master.take_writer().context("writer")?;
@@ -164,7 +163,7 @@ impl PtySession {
     /// group), SIGKILL after 5 s to whoever has not exited. This way the agent started inside the shell goes away
     /// too, not only the shell itself.
     pub fn kill(&self) -> Result<()> {
-        let pid = self.pid.context("нет pid")? as i32;
+        let pid = self.pid.context(said!("there is no pid"))? as i32;
         // SAFETY: plain kill(2); a negative pid means the whole
         // group.
         if unsafe { libc::kill(-pid, libc::SIGHUP) } != 0 {

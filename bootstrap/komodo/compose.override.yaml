@@ -7,9 +7,27 @@ services:
     ports: !override
       - "127.0.0.1:9120:9120"
   # Periphery reads the host /proc for its process stats. Under the docker-default AppArmor profile every read of a process
-  # confined by another profile (the Incus workspaces) is denied and audited: hundreds of events per second, 880 million
-  # in 40 days on the stand, a 3.3 GB host journal. Periphery already holds docker.sock (root-equivalent), so running it
+  # confined by another profile (the Incus workspaces) is denied and audited: hundreds of events per second, 880 million in
+  # 40 days on a live server, a 3.3 GB host journal. Periphery already holds docker.sock (root-equivalent), so running it
   # unconfined adds no privilege.
   periphery:
     security_opt:
       - apparmor:unconfined
+    # Periphery gets its own variables only. The upstream file hands it the whole compose.env — the panel's database
+    # password, its login-signing secret, the first admin password, the webhook secret — while Periphery holds the
+    # host's docker.sock and runs every stack's `docker compose`, which reads its environment. The values still come
+    # from compose.env (a bare name is filled from --env-file): one file to edit, nothing copied. A PERIPHERY_* variable
+    # added to compose.env later must be named here to reach the container (the core's test
+    # `a_fresh_install_hands_the_installers_agent_its_own_variables_only` holds the list to the template).
+    env_file: !override []
+    environment:
+      - PERIPHERY_CORE_ADDRESS
+      - PERIPHERY_CONNECT_AS
+      - PERIPHERY_CORE_PUBLIC_KEYS
+      - PERIPHERY_ROOT_DIRECTORY
+      - PERIPHERY_DISABLE_TERMINALS
+      - PERIPHERY_DISABLE_CONTAINER_TERMINALS
+      - PERIPHERY_INCLUDE_DISK_MOUNTS
+      - PERIPHERY_LOGGING_PRETTY
+      - PERIPHERY_PRETTY_STARTUP_CONFIG
+      - TZ

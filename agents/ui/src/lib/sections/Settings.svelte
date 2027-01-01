@@ -1,16 +1,18 @@
 <script module lang="ts">
-  type McpDraft = { name: string; transport: 'stdio' | 'http' | 'sse'; command: string; url: string; env: string; headers: string };
   type RulesDraft = { allow: string; deny: string; ask: string };
-  const mcpDrafts = new Map<string, McpDraft>();
   const rulesDrafts = new Map<string, RulesDraft>();
 </script>
 
 <script lang="ts">
   // Settings: agent accounts (the core), routes and defaults (the service), notifications (ntfy through the core), default
-  // permissions, appearance (the browser), voice (dictation, §4.7), about.
-  import { ui, data, actions, MODELS_FOR, MODES_FOR, modeLabel, hardReload } from '../state.svelte';
-  import { byProvider, byFamily, familyOf, familyRank, api, agents, type HostView, type AgentsSettings, type GateAuth, type GateTarget, type GateLogin, type GateStart , type ChatSettings, type McpServer, type McpList, type AccountLimits, type PushInfo, type PushPrefs, type LimitWindow, type TtsVoice, type McpHealthRow } from '../api';
+  // permissions, appearance (the browser), voice (dictation), about.
+  import { ui, data, actions, modelsFor, MODES_FOR, modeLabel, hardReload } from '../state.svelte';
+  import { byProvider, byFamily, familyOf, familyRank, api, agents, type HostView, type AgentsSettings, type GateAuth, type GateTarget, type GateLogin, type GateStart , type ChatSettings, type AccountLimits, type PushInfo, type PushPrefs, type LimitWindow, type TtsVoice, type Account, type LoginFailure, HttpError } from '../api';
+  import { LIMITS } from '../i18n/said';
   import { menu } from '../menu.svelte';
+  import { toDesktopMode } from '../mode';
+  import { talk } from '../talk.svelte';
+  import TalkSettings from '../TalkSettings.svelte';
   import { toast } from '../toast.svelte';
   import { t, fmt, locale } from '../i18n';
   import { untrack, onDestroy } from 'svelte';
@@ -18,8 +20,12 @@
   import { cacheCount } from '../chatCache';
   import Mic from '../Mic.svelte';
   import Appearance from '../Appearance.svelte';
-  // voice (docs/agents-ux.md §4.7): the dictation form — provider, model, language, keys (new values are entered anew, only the tail comes from the
-  // server)
+  // "MCP servers" and "Skills": each tab is a component of its own, with a page of a server or of a skill inside it
+  import McpServers from './McpServers.svelte';
+  import SkillsTab from './SkillsTab.svelte';
+  // "Sign-in and devices": the panel login's devices and sessions, the enable action
+  import LoginDevices from './LoginDevices.svelte';
+  // voice: the dictation form — provider, model, language, keys (new values are entered anew, only the tail comes from the server)
   type VProv = 'elevenlabs' | 'openai';
   const VOICE_LANGS: [string, string][] = [['ru', 'Русский'], ['en', 'English'], ['uk', 'Українська'], ['es', 'Español'], ['de', 'Deutsch'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português'], ['pl', 'Polski'], ['tr', 'Türkçe'], ['kk', 'Қазақша'], ['ja', '日本語'], ['zh', '中文']];
   const MODEL_HINT: Record<string, string> = { scribe_v2: 'voice.modelScribeV2', scribe_v1: 'voice.modelScribeV1', 'gpt-4o-mini-transcribe': 'voice.modelGpt4oMini', 'gpt-4o-transcribe': 'voice.modelGpt4o', 'gpt-4o-transcribe-diarize': 'voice.modelGpt4oDiarize', 'whisper-1': 'voice.modelWhisper' };
@@ -32,15 +38,13 @@
   let vLangSel = $state(''); let vLangCustom = $state('');
   let vSaving = $state(false); let vChecking = $state(false); let vCheck = $state<{ text: string; ok: boolean } | null>(null);
   let vSample = $state(''); let vSampleMs = $state(0);
-  // read-aloud (slice 64): model and voice per provider, the ElevenLabs voice list on request, a
-  // test
+  // read-aloud: model and voice per provider, the ElevenLabs voice list on request, a test
   let vTtsModel = $state<Record<VProv, string>>({ elevenlabs: '', openai: '' });
   let vTtsVoice = $state<Record<VProv, string>>({ elevenlabs: '', openai: '' });
   let vVoices = $state<TtsVoice[]>([]); let vVoicesBusy = $state(false); let vVoicesErr = $state('');
   let vSpeakBusy = $state(false);
   const vTtsModels = $derived(voice.settings?.tts?.models[vProvider] ?? []);
-  // text as you speak (slice 72): the toggle and the stream model per
-  // provider
+  // text as you speak: the toggle and the stream model per provider
   let vStream = $state(false);
   let vStreamModel = $state<Record<VProv, string>>({ elevenlabs: '', openai: '' });
   const vStreamModels = $derived(voice.settings?.stream_models?.[vProvider] ?? []);
@@ -52,22 +56,35 @@
     if (vSpeakBusy) return; vSpeakBusy = true;
     try { if (!(await saveVoice())) return; await voice.speak('settings-sample', t('voice.ttsSample')); } catch (e) { toast(msg(e), 'bad'); } finally { vSpeakBusy = false; }
   }
+  // the part that is chosen stands in the middle of the strip: on a phone and an unfolded Fold it shows five of the twelve, and the chosen one could be out of
+  // sight
+  let strip = $state<HTMLElement>();
+  $effect(() => {
+    void ui.settingsTab; const el = strip; if (!el) return;
+    untrack(() => {
+      const b = el.querySelector<HTMLElement>('[aria-current]'); if (!b || el.scrollWidth <= el.clientWidth) return;
+      const l = el.getBoundingClientRect(), r = b.getBoundingClientRect(); el.scrollLeft += r.left + r.width / 2 - l.left - l.width / 2;
+    });
+  });
   let vSeen: unknown = null;
   $effect(() => { if (ui.settingsTab === 'voice') untrack(() => voice.load(true)); });
-  // conversation cache on the device (§4.3.16): the number of
-  // entries in "About"
+  // conversation cache on the device: the number of entries in "About"
   let chatCacheN = $state(0);
-  // the address of "Agents" as a separate app (§9.8): on :443 — an install link, on its own port — a note
+  // One app, two modes: on the main address the Desktop lives next door at "/", and the app can switch to it. On the
+  // separate address of "Agents" (an install made before the two became one) there is no Desktop — a note says where the
+  // single app installs from.
   let agentsUrl = $state('');
-  // storage (§9.9): used/quota and whether it is
-  // persistent
+  let mainUrl = $state('');
+  let statusSettled = $state(false);
+  // storage: used/quota and whether it is persistent
   let storageUse = $state<{ used: number; quota: number } | null>(null);
+  /** A conversation by voice does not outlive this page: the owner is asked before the app becomes the Desktop */
+  async function leaveForDesktop() { if (talk.phase !== 'off') { if (!window.confirm(t('talk.leave'))) return; await talk.end(); } toDesktopMode(); }
   async function loadStorage() { try { const e = await navigator.storage?.estimate?.(); if (e) storageUse = { used: e.usage ?? 0, quota: e.quota ?? 0 }; if (navigator.storage?.persisted) data.storagePersisted = await navigator.storage.persisted(); } catch {} }
-  const fmtMb = (b: number) => b >= 1024 * 1024 * 1024 ? `${(b / 1024 / 1024 / 1024).toFixed(1)} ГБ` : `${Math.max(1, Math.round(b / 1024 / 1024))} МБ`;
+  const fmtMb = (b: number) => b >= 1024 * 1024 * 1024 ? t('af.gb', { n: (b / 1024 / 1024 / 1024).toFixed(1) }) : t('af.mb', { n: Math.max(1, Math.round(b / 1024 / 1024)) });
   const onSeparate = $derived.by(() => { try { return !!agentsUrl && new URL(agentsUrl).port === location.port; } catch { return false; } });
-  $effect(() => { if (ui.settingsTab === 'about') untrack(() => { cacheCount().then((n) => (chatCacheN = n)).catch(() => {}); api.status().then((st) => { agentsUrl = st.agents_url ?? ''; }).catch(() => {}); loadStorage(); }); });
-  async function copyInstallUrl() { try { await navigator.clipboard.writeText(agentsUrl); toast(t('set.installCopied'), 'info'); } catch (e) { toast(msg(e), 'bad'); } }
-  // push notifications to this device (§9.9): browser subscription ↔ server, event kinds, the device list, a test
+  $effect(() => { if (ui.settingsTab === 'about') untrack(() => { cacheCount().then((n) => (chatCacheN = n)).catch(() => {}); api.status().then((st) => { agentsUrl = st.agents_url ?? ''; mainUrl = st.edge_host ? `https://${st.edge_host}/` : ''; }).catch(() => {}).finally(() => { statusSettled = true; }); loadStorage(); }); });
+  // push notifications to this device: browser subscription ↔ server, event kinds, the device list, a test
   let pushInfo = $state<PushInfo | null>(null); let pushBusy = $state(false); let pushErr = $state(''); let pushMine = $state<string | null>(null);
   const pushSupported = typeof window !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
   let pushPerm = $state<string>(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
@@ -138,16 +155,21 @@
       vCheck = { text, ok: true };
     } catch (e) { vCheck = { text: msg(e), ok: false }; } finally { vChecking = false; }
   }
-  // subscription limits (docs/agents-ux.md §9.2): the provider windows under the account row; the core caches for
-  // 60 s, ⟳ — anew
+  // subscription limits: the provider windows under the account row; the core caches for 60 s, ⟳ — anew
   let limits = $state<Record<string, AccountLimits>>({});
   let limitsBusy = $state(false);
   async function loadLimits(refresh = false) {
     limitsBusy = true;
-    try { const r = await api.accountLimits(refresh); limits = Object.fromEntries(r.limits.map((l) => [l.account, l])); } catch (e) { toast(e instanceof Error ? e.message : String(e), 'bad'); } finally { limitsBusy = false; }
+    try {
+      const r = await api.accountLimits(refresh); limits = Object.fromEntries(r.limits.map((l) => [l.account, l]));
+      // a reading that went through may have cleared the marks of a sign-in: the list says which ones stand
+      if (r.limits.some((l) => !l.error && data.accounts.some((a) => a.id === l.account && (a.needs_login || a.login_unknown)))) await data.loadAccounts();
+    } catch (e) { toast(e instanceof Error ? e.message : String(e), 'bad'); } finally { limitsBusy = false; }
   }
   $effect(() => { if (ui.settingsTab === 'accounts' && data.accounts.some((a) => a.kind === 'subscription')) loadLimits(); });
-  const winLabel = (w: LimitWindow) => w.id === 'five_hour' ? t('lim.fiveHour') : w.id === 'seven_day' ? t('lim.sevenDay') : w.id === 'seven_day_opus' ? t('lim.sevenDayOpus') : w.id === 'seven_day_sonnet' ? t('lim.sevenDaySonnet') : w.window_mins === 300 ? t('lim.fiveHour') : w.window_mins === 10080 ? t('lim.sevenDay') : w.window_mins ? t('lim.hours', { n: Math.round(w.window_mins / 60) }) : w.id;
+  const winName = (w: LimitWindow) => w.id === 'five_hour' ? t('lim.fiveHour') : w.id === 'seven_day' ? t('lim.sevenDay') : w.id === 'seven_day_opus' ? t('lim.sevenDayOpus') : w.id === 'seven_day_sonnet' ? t('lim.sevenDaySonnet') : w.window_mins === 300 ? t('lim.fiveHour') : w.window_mins === 10080 ? t('lim.sevenDay') : w.window_mins ? t('lim.hours', { n: Math.round(w.window_mins / 60) }) : '';
+  // a window of its own (a Codex model's allowance, code review) is named first, the length after it
+  const winLabel = (w: LimitWindow) => { const n = winName(w); return w.label ? (n ? `${w.label} · ${n}` : w.label) : (n || w.id); };
   /** "reset in 1 h 20 min" / "reset Thu 09:00" from the core's RFC 3339 */
   function until(iso?: string | null): string {
     if (!iso) return ''; const ms = new Date(iso).getTime() - Date.now(); if (!isFinite(ms)) return '';
@@ -157,24 +179,50 @@
     const d = new Date(iso); return t('lim.resetAt', { when: `${fmt.date(d, { weekday: 'short' })} ${fmt.time(d)}` });
   }
   const lvl = (p: number) => (p >= 95 ? 'bad' : p >= 80 ? 'warn' : '');
-  // account cards (§9.3): an avatar per provider, kind, limit refresh for one account, re-sign-in on a revoked token
-  const avClass = (p: string) => (p === 'codex' || p === 'openai' ? 'codex' : p === 'claude' || p === 'anthropic' ? 'claude' : p === 'antigravity' ? 'antigravity' : 'shell');
-  const avIcon = (p: string) => (p === 'codex' || p === 'openai' ? 'codex' : p === 'claude' || p === 'anthropic' ? 'claude' : p === 'antigravity' ? 'antigravity' : 'key');
+  // account cards: an avatar per provider, kind, limit refresh for one account, re-sign-in on a revoked token
+  const avClass = (p: string) => (p === 'codex' || p === 'openai' ? 'codex' : p === 'claude' || p === 'anthropic' ? 'claude' : p === 'antigravity' ? 'antigravity' : p === 'deepseek' ? 'dsh' : 'shell');
+  const avIcon = (p: string) => (p === 'codex' || p === 'openai' ? 'codex' : p === 'claude' || p === 'anthropic' ? 'claude' : p === 'antigravity' ? 'antigravity' : p === 'deepseek' ? 'dsh' : 'key');
   const kindLabel = (k: string) => (k === 'subscription' ? t('set.kindSubscription') : k === 'proxy' ? t('set.kindProxy') : t('set.kindKey'));
   async function loadLimit(id: string) {
     limitsBusy = true;
-    try { const l = await api.accountLimit(id, true); limits = { ...limits, [id]: l }; } catch (e) { toast(e instanceof Error ? e.message : String(e), 'bad'); } finally { limitsBusy = false; }
+    try {
+      const l = await api.accountLimit(id, true); limits = { ...limits, [id]: l };
+      // the forced reading is also the check of the sign-in: the core sets or clears the marks of the account as it reads —
+      // the list is asked again so that the card shows them
+      const a = data.accounts.find((x) => x.id === id);
+      if (l.error || a?.needs_login || a?.login_unknown) await data.loadAccounts();
+    } catch (e) { toast(e instanceof Error ? e.message : String(e), 'bad'); } finally { limitsBusy = false; }
   }
+  // what the card says of its sign-in: the marks the core keeps on the account first, then the reading itself. A dead sign-in
+  // stays one while its access token goes on working to its end: readings that go through do not hide it. A doubt is over with
+  // a reading that went through after it (the core clears that mark then, the list may not know yet) `error` — the reading says
+  // the sign-in is dead (the core's "… — sign in again"); `other` — any other failure of the reading (a pause after a 429, a
+  // provider's 5xx, the network): its own text, no "sign in again", the card's ↻ retries
+  type LoginState = 'needs' | 'unknown' | 'handed' | 'shared' | 'error' | 'other' | 'ok' | 'wait';
+  const readAfter = (L: AccountLimits | undefined, at: string) => !!L && !L.error && new Date(L.fetched_at).getTime() >= new Date(at).getTime();
+  function loginState(a: Account, L: AccountLimits | undefined): LoginState {
+    if (a.needs_login) return 'needs';
+    if (a.login_unknown && !readAfter(L, a.login_unknown)) return 'unknown';
+    const why = L?.en ?? L?.error;
+    if (why && LIMITS.unknown.some((w) => why.startsWith(w))) return 'unknown';
+    if (why && LIMITS.handed.includes(why)) return 'handed';
+    if (why && LIMITS.shared.includes(why)) return 'shared';
+    if (why) return LIMITS.again.some((w) => why.includes(w)) ? 'error' : 'other';
+    return L ? 'ok' : 'wait';
+  }
+  const needsText = (a: Account) => a.needs_login?.reason === 'expired' ? t('acc.needsExpired') : a.needs_login?.reason === 'revoked' ? t('acc.needsRevoked') : (a.needs_login?.message || t('lim.revoked'));
+  const dupLabel = (id: string) => data.accounts.find((x) => x.id === id)?.label ?? id;
   function relogin(provider: string) {
-    login = { ...login, provider: provider === 'codex' || provider === 'openai' ? 'codex' : 'claude', way: 'link', url: undefined, pasted: '', error: undefined, imported: false, done: false };
+    // the sign-in form opens on the provider of the card: an Antigravity card used to open the Claude sign-in
+    login = { ...login, provider: provider === 'codex' || provider === 'openai' ? 'codex' : provider === 'antigravity' ? 'antigravity' : 'claude', way: 'link', url: undefined, pasted: '', error: undefined, imported: false, done: false, renewed: undefined, failure: undefined };
     form = 'login'; document.querySelector('.content')?.scrollTo({ top: 0, behavior: 'smooth' });
   }
   const updatedLabel = (iso: string) => { const ago = fmt.ago(Math.floor(new Date(iso).getTime() / 1000)); return ago === t('time.now') ? t('lim.updatedNow') : t('lim.updatedAgo', { ago }); };
   import Icon from '../Icon.svelte';
   import Term from '../Term.svelte';
   import Channels from '../Channels.svelte';
-  // owner's servers (ADR-008, docs/agents-ux.md §4.12): the list with the switch, the install command, removal with the
-  // wipe command for the server — the core keeps the records, agentd on the server is stopped by the switch
+  // owner's servers: the list with the switch, the install command, removal with the wipe command for the server — the
+  // core keeps the records, agentd on the server is stopped by the switch
   let hosts = $state<HostView[]>([]); let hostsLoaded = $state(false); let hostsError = $state(''); let hostBusy = $state('');
   let hostName = $state(''); let hostNote = $state(''); let hostInstall = $state<{ name: string; cmd: string } | null>(null); let hostUninstall = $state<{ name: string; cmd: string } | null>(null);
   async function loadHosts() { try { hosts = await api.hosts(); hostsError = ''; } catch (e) { hostsError = msg(e); } finally { hostsLoaded = true; } }
@@ -189,7 +237,7 @@
   async function hostCopy(text: string) { try { await navigator.clipboard.writeText(text); toast(t('hosts.copied'), 'info'); } catch (e) { toast(msg(e), 'bad'); } }
   const hostBehind = (h: HostView) => h.status === 'online' && !!h.agentd_version && h.agentd_version !== h.core_agentd_version;
   const hostStatus = (h: HostView) => h.disabled ? t('hosts.stDisabled') : h.status === 'online' ? t('hosts.stOnline') : h.status === 'offline' ? t('hosts.stOffline') : t('hosts.stWaiting');
-  // the price table by family (2026-10-26): "Gemini 3.8", "GPT 6", …; families of more than six rows start folded
+  // the price table by family: "Gemini 3.8", "GPT 6", …; families of more than six rows start folded
   let priceOpen = $state<Record<string, boolean>>({});
   const priceGroups = $derived.by(() => {
     const groups = new Map<string, { family: string; rows: [string, any][]; missing: number }>();
@@ -197,17 +245,20 @@
     const vendor = (f: string) => f.replace(/\s[\d.]+$/, '').replace(/ latest$/, '');
     return [...groups.values()].map(g => { g.rows.sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })); return g; }).sort((a, b) => vendor(a.family).localeCompare(vendor(b.family)) || familyRank(b.family) - familyRank(a.family) || a.family.localeCompare(b.family));
   });
-  const TABS = $derived<[string, string, string][]>([['accounts', 'key', t('set.accounts')], ['routes', 'globe', t('set.routes')], ['chat', 'zap', t('set.chat')], ['notify', 'bell', t('set.notify')], ['perm', 'shield', t('set.perm')], ['mcp', 'cpu', t('set.mcp')], ['look', 'sun', t('set.look')], ['voice', 'mic', t('set.voice')], ['browser', 'globe', t('browser.title')], ['hosts', 'server', t('hosts.title')], ['about', 'info', t('set.about')]] as const);
+  const TABS = $derived<[string, string, string][]>([['accounts', 'key', t('set.accounts')], ['routes', 'globe', t('set.routes')], ['chat', 'zap', t('set.chat')], ['notify', 'bell', t('set.notify')], ['perm', 'shield', t('set.perm')], ['mcp', 'cpu', t('set.mcp')], ['skills', 'book', t('skl.tab')], ['login', 'lock', t('lgn.tab')], ['look', 'sun', t('set.look')], ['voice', 'mic', t('set.voice')], ['browser', 'globe', t('browser.title')], ['hosts', 'server', t('hosts.title')], ['about', 'info', t('set.about')]] as const);
   let settings = $state<AgentsSettings | null>(null);
+  // the default models of the "Routes" tab are picked from what the proxy lists today (`modelsFor`), every gate together
+  $effect(() => { if (ui.settingsTab === 'routes') void data.loadGateCatalog(); });
   let settingsLoading = $state(false); let settingsError = $state('');
   let notify = $state<{ app: string | null; server: string | null; topic: string; user: string; password: string | null } | null>(null);
   let form = $state<'none' | 'import' | 'add' | 'login'>('none');
   // OAuth sign-in: a terminal in the workspace with a separate configuration directory; the link is opened on your device, the code is
-  // pasted into the terminal
-  let login = $state<{ provider: 'claude' | 'codex' | 'antigravity'; project: string; way: 'link' | 'code' | 'term'; callback?: string; pty?: string; dir?: string; done?: boolean; code?: number | null; imported?: boolean; busy?: boolean; error?: string; url?: string; state?: string; pasted: string; paste: string; agyUrl?: string; agyStatus?: string }>({ provider: 'claude', project: '', way: 'link', pasted: '', paste: '' });
-  // Antigravity (§9.11): the sign-in is Google OAuth in agy itself; the link is cut out of the terminal text (the TUI wraps it
-  // across lines), the core detects the sign-in (agy models under the sign-in directory) and imports the account itself — we poll
-  // the status
+  // pasted into the terminal `renewed` — the label of the card a sign-in renewed (it was the same account); `failure` — what the core
+  // said of a terminal sign-in that failed (the 422 of the import)
+  let login = $state<{ provider: 'claude' | 'codex' | 'antigravity'; project: string; way: 'link' | 'code' | 'term'; callback?: string; pty?: string; dir?: string; done?: boolean; code?: number | null; imported?: boolean; busy?: boolean; error?: string; url?: string; state?: string; pasted: string; paste: string; agyUrl?: string; agyStatus?: string; renewed?: string; failure?: LoginFailure }>({ provider: 'claude', project: '', way: 'link', pasted: '', paste: '' });
+  // Antigravity: the sign-in is Google OAuth in agy itself; the link is cut out of the terminal text (the TUI wraps it across
+  // lines), the core detects the sign-in (agy models under the sign-in directory) and imports the account itself — we poll the
+  // status
   let agyPoll: ReturnType<typeof setInterval> | undefined;
   function stopAgyPoll() { if (agyPoll) clearInterval(agyPoll); agyPoll = undefined; }
   $effect(() => { if (login.provider === 'antigravity' && login.way === 'code') login.way = 'link'; });
@@ -241,11 +292,11 @@
   async function getLink() {
     login = { ...login, busy: true, error: '' }; userCode = ''; accountLabel = '';
     try {
-      // "by link" — an OAuth link as in the proxy panel (sign in in the browser, then the localhost:<port>/… address from
+      // "by link" — an OAuth link as in the proxy's own panel (sign in in the browser, then the localhost:<port>/… address from
       // the address bar); "by code" — the Codex device-code / the Claude page code
       if (login.provider === 'antigravity' && login.way === 'term') { await startLogin(); return; }
-      // Antigravity by link (§9.11): agy's own link from the core's hidden terminal; the code from the Google page goes
-      // into the field below
+      // Antigravity by link: agy's own link from the core's hidden terminal; the code from the Google page goes into
+      // the field below
       const project = login.project || data.running[0]?.name;
       const prov = login.way === 'link' ? (login.provider === 'codex' ? 'codex-oauth' : login.provider === 'antigravity' ? 'antigravity' : 'claude-oauth') : login.provider;
       const r = await api.oauthStart(prov, login.provider === 'antigravity' ? project : undefined); login = { ...login, url: r.url, state: r.state, callback: r.callback ?? '', busy: false };
@@ -254,7 +305,7 @@
         const st = r.state; codexPoll = setInterval(async () => {
           try {
             const p = await api.oauthStatus(st);
-            if (p.status === 'ok') { stopCodexPoll(); accountLabel = p.account?.label ?? ''; login = { ...login, imported: true }; await data.loadAccounts(); toast(t('set.loginImported')); }
+            if (p.status === 'ok') { stopCodexPoll(); accountLabel = p.account?.label ?? ''; await signedIn(p.account, !!(p.renewed || p.account?.renewed)); }
             else if (p.status === 'error') { stopCodexPoll(); login = { ...login, error: p.error ?? t('set.loginFailed') }; }
           } catch {}
         }, Math.max(3, r.interval ?? 5) * 1000);
@@ -266,8 +317,18 @@
   async function finishLink() {
     const st = login.state, code = login.pasted.trim(); if (!st || !code) return;
     login = { ...login, busy: true, error: '' };
-    try { await api.oauthFinish({ state: st, code }); login = { ...login, imported: true, busy: false }; await data.loadAccounts(); toast(t('set.loginImported')); }
+    // the core decides which pending sign-in the pasted address belongs to (an earlier link of this page included) and says
+    // when it is outdated or from a sign-in started elsewhere — its words are shown as they come
+    try { const a = await api.oauthFinish({ state: st, code }); login = { ...login, busy: false }; await signedIn(a, !!a?.renewed); }
     catch (e) { login = { ...login, busy: false, error: e instanceof Error ? e.message : String(e) }; }
+  }
+  /** A sign-in became an account: a new card, or — the same account signed in again — the existing card renewed, its pool
+   *  flag and defaults untouched. */
+  async function signedIn(a: Account | null | undefined, renewed: boolean) {
+    const label = renewed ? (a?.label ?? '') : undefined;
+    login = { ...login, imported: true, error: '', failure: undefined, renewed: label };
+    await data.loadAccounts();
+    toast(label !== undefined ? t('acc.renewed', { label }) : t('set.loginImported'));
   }
   async function copyLink() { try { await navigator.clipboard.writeText(login.url ?? ''); toast(t('set.loginCopied'), 'info'); } catch {} }
   // pasting the code into the sign-in terminal (pasting into xterm on the phone is unreliable):
@@ -275,23 +336,57 @@
   async function pasteToTerm() { if (!login.pty || !login.paste.trim()) return; try { await api.ptyInput(login.project, login.pty, login.paste.trim() + '\r'); login = { ...login, paste: '' }; } catch (e) { login = { ...login, error: e instanceof Error ? e.message : String(e) }; } }
   async function startLogin() {
     const project = login.project || data.running[0]?.name; if (!project) { toast(t('set.loginNoWs'), 'bad'); return; }
-    login = { ...login, project, busy: true, error: '', done: false, imported: false };
+    login = { ...login, project, busy: true, error: '', done: false, imported: false, renewed: undefined, failure: undefined };
     try { const r = await api.accountLogin({ provider: login.provider, project }); login = { ...login, pty: r.pty, dir: r.dir, busy: false, agyUrl: undefined, agyStatus: login.provider === 'antigravity' ? 'waiting' : undefined }; if (login.provider === 'antigravity') startAgyPoll(); } catch (e) { login = { ...login, busy: false, error: e instanceof Error ? e.message : String(e) }; }
   }
-  async function finishLogin(code: number) {
+  async function finishLogin(code: number | null) {
     login = { ...login, done: true, code };
-    // Antigravity: the core imports on the fact of sign-in (it also kills the terminal) — no manual
-    // import
-    if (code === 0 && login.provider !== 'antigravity') await importLogin();
+    // Antigravity: the core imports on the fact of sign-in (it also kills the terminal) — no manual import. Claude and
+    // Codex: the import is asked on any exit — the terminal exits with the CLI's own code, and the core says what went
+    // wrong when it is not 0
+    if (login.provider !== 'antigravity') await importLogin();
   }
   async function importLogin() {
     if (!login.dir) return;
-    try { await api.accountImport({ provider: login.provider, project: login.project, dir: login.dir }); login = { ...login, imported: true, error: '' }; await data.loadAccounts(); toast(t('set.loginImported')); }
-    catch (e) { login = { ...login, error: e instanceof Error ? e.message : String(e) }; }
+    try { const a = await api.accountImport({ provider: login.provider, project: login.project, dir: login.dir, pty: login.pty }); await signedIn(a, !!a?.renewed); }
+    catch (e) {
+      const f = loginFailureOf(e);
+      // "Import the sign-in" pressed while the terminal still runs: the sign-in is not over, the file is simply not there
+      // yet — one line under the terminal, not the block of a failed sign-in (its "Retry" would end this terminal)
+      if (f && !login.done && f.missing) login = { ...login, failure: undefined, error: t('acc.notYet', { file: f.missing }) };
+      else login = f ? { ...login, failure: f, error: '' } : { ...login, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  /** The `login` of a 422 answer of the import, taken field by field: the tail is foreign text and is only ever shown as
+   *  text. */
+  function loginFailureOf(e: unknown): LoginFailure | undefined {
+    if (!(e instanceof HttpError) || e.status !== 422) return undefined;
+    const f = (e.body as { login?: Record<string, unknown> } | null)?.login;
+    if (!f || typeof f !== 'object') return undefined;
+    const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+    return { provider: str(f.provider) ?? login.provider, exit_code: typeof f.exit_code === 'number' ? f.exit_code : null, missing: str(f.missing), tail: Array.isArray(f.tail) ? f.tail.filter((l): l is string => typeof l === 'string') : [], version: str(f.version), message: str(f.message) ?? e.message };
+  }
+  const LOGIN_CMD: Record<string, [string, string]> = { claude: ['claude auth login', 'Claude Code'], codex: ['codex login --device-auth', 'Codex CLI'] };
+  function failTitle(f: LoginFailure): string {
+    const cmd = LOGIN_CMD[f.provider]?.[0] ?? f.provider;
+    if (f.missing && f.exit_code === 0) return t('acc.failNoFile', { cmd, file: f.missing });
+    if (f.missing) return t('acc.failMissing', { file: f.missing });
+    if (f.exit_code !== null) return t('acc.failExit', { cmd, code: f.exit_code });
+    return t('acc.failUnfinished', { cmd });
+  }
+  function failHint(f: LoginFailure): string {
+    const cli = LOGIN_CMD[f.provider]?.[1] ?? f.provider;
+    return f.version ? t('acc.failHintVer', { cli, version: f.version }) : t('acc.failHint', { cli });
+  }
+  /** "Retry": a new sign-in terminal for the same provider and workspace (a terminal still running is ended first). */
+  async function retryLogin() {
+    if (login.pty && !login.done) { try { await api.ptyKill(login.project, login.pty); } catch {} }
+    login = { ...login, pty: undefined, dir: undefined, code: undefined, done: false, failure: undefined, error: '', paste: '' };
+    await startLogin();
   }
   async function closeLogin() { stopCodexPoll(); stopAgyPoll(); if (login.pty && !login.done) { try { await api.ptyKill(login.project, login.pty); } catch {} } login = { provider: login.provider, project: login.project, way: login.way, pasted: '', paste: '' }; userCode = ''; form = 'none'; }
-  // providers through the gate (docs/agents-ux.md §9.1): sign-ins into the llm provider proxy via its Management API — device-code (link
-  // + code) or callback (a link, then the localhost:<port>/… address from the address bar is pasted back)
+  // providers through the gate: sign-ins into the LLM proxy via its Management API — device-code (link + code) or callback (a
+  // link, then the localhost:<port>/… address from the address bar is pasted back)
   let gate = $state<GateAuth | null>(null); let gateErr = $state('');
   let gl = $state<{ app: string; provider: string; title: string; url: string; state: string; flow: 'device' | 'callback' | 'code'; userCode: string; callback: string; paste: string; busy: boolean; error: string; done: boolean; sent: boolean } | null>(null);
   let gatePoll: ReturnType<typeof setInterval> | undefined;
@@ -299,28 +394,36 @@
   async function loadGate() { try { gate = await api.gateAuth(); gateErr = ''; } catch (e) { gateErr = msg(e); } }
   $effect(() => { if (ui.settingsTab === 'accounts' && !gate) loadGate(); });
   function gateLoginMenu(el: HTMLElement, tg: GateTarget) {
-    const plug = tg.plugins.filter(p => p.oauth && p.enabled && p.provider);
+    // a plugin may sign in several providers (`providers`), each its own entry
+    const plug = tg.plugins.filter(p => p.oauth && p.enabled && (p.providers?.length || p.provider)).flatMap(p => (p.providers?.length ? p.providers : [p.provider!]).map(pr => ({ p, pr })));
     menu.show(el, [
       { header: true, label: t('set.gateLoginHdr') },
       ...tg.providers.filter(p => !p.since).map(p => ({ icon: p.core ? 'key' : 'ext', label: p.title, hint: p.core ? t('set.gateCoreHint') : p.models, on: () => gateStart(tg, p.id, p.title) })),
-      ...(plug.length ? [{ sep: true }, ...plug.map(p => ({ icon: 'key', label: `${p.name ?? p.id} · ${t('set.gatePlugin')}`, on: () => gateStart(tg, p.provider!, p.name ?? p.id) }))] : []),
+      ...(plug.length ? [{ sep: true }, ...plug.map(({ p, pr }) => ({ icon: 'key', label: `${p.name ?? p.id}${(p.providers?.length ?? 0) > 1 ? ` · ${pr}` : ''} · ${t('set.gatePlugin')}`, on: () => gateStart(tg, pr, p.name ?? p.id) }))] : []),
       { sep: true },
       ...tg.providers.filter(p => p.since).map(p => ({ icon: 'key', label: `${p.title} · ${p.since}+`, hint: p.models, on: () => gateStart(tg, p.id, p.title) })),
     ]);
   }
   function gatePluginsMenu(el: HTMLElement, tg: GateTarget) {
     const items = tg.store.length ? tg.store.map(p => ({ icon: p.installed ? 'check' : 'download', label: `${p.name ?? p.id}${p.version ? ' · ' + p.version : ''}`, hint: p.installed ? t('set.gateInstalled') : p.description ?? undefined, disabled: p.installed, on: () => gateInstall(tg, p.id) })) : [{ label: t('set.gateStoreEmpty'), disabled: true }];
-    menu.show(el, [{ header: true, label: t('set.gatePluginsHdr') }, ...items, { sep: true }, { label: t('set.gateQwenNote'), disabled: true }]);
+    // with the proxy's switch of plugins off an installed plugin does not load: the menu says so before the list
+    const off = tg.plugins_enabled === false ? [{ label: t('acc.gatePluginsOff'), disabled: true }, { sep: true }] : [];
+    menu.show(el, [{ header: true, label: t('set.gatePluginsHdr') }, ...off, ...items, { sep: true }, { label: t('set.gateQwenNote'), disabled: true }]);
   }
+  /** The proxy keeps a started sign-in 30 minutes (cloudd gateauth.rs `PROXY_SIGN_IN_TTL_SECS`): the page waits no longer. */
+  const GATE_SIGN_IN_TTL_S = 1800;
+  // the sign-in whose status is polled: a callback may name another one (the address of an earlier link) — from then on that
+  let gateAt = { app: '', state: '', until: 0 };
   async function gateStart(tg: GateTarget, provider: string, title: string) {
     stopGatePoll(); gl = { app: tg.app, provider, title, url: '', state: '', flow: 'callback', userCode: '', callback: '', paste: '', busy: true, error: '', done: false, sent: false };
     try {
       const r: GateStart = await api.gateAuthStart(tg.app, provider);
       gl = { ...gl!, url: r.url, state: r.state, flow: r.flow, userCode: r.user_code ?? '', callback: r.callback ?? '', busy: false };
-      const app = tg.app, st = r.state;
+      gateAt = { app: tg.app, state: r.state, until: Date.now() + Math.min(r.expires_in || GATE_SIGN_IN_TTL_S, GATE_SIGN_IN_TTL_S) * 1000 };
       gatePoll = setInterval(async () => {
+        if (Date.now() > gateAt.until) { stopGatePoll(); gl = gl && !gl.done ? { ...gl, error: t('acc.gateExpired') } : gl; return; }
         try {
-          const p = await api.gateAuthStatus(app, st);
+          const p = await api.gateAuthStatus(gateAt.app, gateAt.state);
           if (p.status === 'ok') { stopGatePoll(); gl = gl ? { ...gl, done: true } : gl; toast(t('set.gateDone')); await loadGate(); }
           else if (p.status === 'error') { stopGatePoll(); gl = gl ? { ...gl, error: p.error ?? t('set.loginFailed') } : gl; }
         } catch {}
@@ -329,9 +432,36 @@
   }
   async function gateCallback() {
     if (!gl || !gl.paste.trim()) return; gl = { ...gl, busy: true, error: '' };
-    try { const r = await api.gateAuthCallback(gl.app, gl.state, gl.paste.trim()); if (r.done) { stopGatePoll(); gl = { ...gl, busy: false, sent: true, paste: '', done: true }; toast(t('set.gateDone')); await loadGate(); } else gl = { ...gl, busy: false, sent: true, paste: '' }; } catch (e) { gl = { ...gl, busy: false, error: msg(e) }; }
+    try {
+      const r = await api.gateAuthCallback(gl.app, gl.state, gl.paste.trim());
+      if (!gl) return;   // closed meanwhile
+      // the core names the sign-in the address belongs to: its status is polled, and "Cancel" drops that one
+      if (r.state && r.state !== gl.state) { gl = { ...gl, state: r.state }; if (gateAt.app === gl.app) gateAt = { ...gateAt, state: r.state }; }
+      if (r.done) { stopGatePoll(); gl = { ...gl, busy: false, sent: true, paste: '', done: true }; toast(t('set.gateDone')); await loadGate(); } else gl = { ...gl, busy: false, sent: true, paste: '' };
+    } catch (e) { gl = gl ? { ...gl, busy: false, error: msg(e) } : gl; }
   }
-  function gateCancel() { stopGatePoll(); gl = null; }
+  /** "Cancel" of a sign-in still pending: the proxy drops it too (a failure of that call changes nothing for the owner);
+   *  "Close" of a finished one only closes. */
+  function gateCancel() {
+    const g = gl; stopGatePoll(); gl = null;
+    if (g && !g.done && g.state) void api.gateAuthCancel(g.app, g.state).catch(() => {});
+  }
+  async function gatePluginsOn(tg: GateTarget) {
+    try { await api.gatePluginsGlobal(tg.app, true); toast(t('acc.gatePluginsOnDone')); await loadGate(); } catch (e) { toast(msg(e), 'bad'); }
+  }
+  /** What the row of a proxy sign-in says of its quotas: the windows (from the quota provider, or observed in the last
+   *  answers — `signals`), "no quotas" when the proxy has no quota source for it, nothing otherwise. */
+  function gateQuota(l: GateLogin): { windows: LimitWindow[]; signals: string | null } | 'none' | null {
+    const w = l.limits?.windows ?? [];
+    if (w.length) return { windows: w, signals: l.limits?.source === 'signals' ? signalsMark(l.limits.observed_at) : null };
+    return l.quota_supported === false && !l.limits ? 'none' : null;
+  }
+  function signalsMark(at?: string | null): string {
+    const d = at ? new Date(at) : null;
+    if (!d || !isFinite(d.getTime())) return t('acc.gateSignals');
+    const when = d.toDateString() === new Date().toDateString() ? fmt.time(d) : `${fmt.date(d, { day: 'numeric', month: 'short' })} ${fmt.time(d)}`;
+    return t('acc.gateSignalsAt', { when });
+  }
   async function gateDelete(tg: GateTarget, l: GateLogin) { if (!confirm(t('set.gateDeleteConfirm', { name: l.name }))) return; try { await api.gateLoginDelete(tg.app, l.name); toast(t('set.gateDeleted')); await loadGate(); } catch (e) { toast(msg(e), 'bad'); } }
   async function gateToggle(tg: GateTarget, l: GateLogin) { try { await api.gateLoginDisabled(tg.app, l.name, !l.disabled); await loadGate(); } catch (e) { toast(msg(e), 'bad'); } }
   async function gateInstall(tg: GateTarget, id: string) { if (!confirm(t('set.gateInstallConfirm', { id }))) return; try { toast(t('set.gateInstalling', { id }), 'info'); await api.gatePluginInstall(tg.app, id); toast(t('set.gateInstalledToast', { id })); await loadGate(); } catch (e) { toast(msg(e), 'bad'); } }
@@ -346,7 +476,7 @@
   $effect(() => { if (ui.settingsTab === 'chat' && !data.chatRoutes && !data.chatRoutesLoading && !data.chatRoutesError) untrack(() => data.loadChatRoutes()); });
   const chatRouteGroups = $derived(byProvider(data.chatRoutes?.routes.find(r => r.id === chatCfg.route)?.models ?? []));
   async function save(patch: Partial<AgentsSettings> | Record<string, unknown>) { try { await agents.saveSettings(patch as any); settings = await agents.settings(); toast(t('toast.saved')); } catch (e) { toast(msg(e), 'bad'); } }
-  // browser in the session (§4.9): per-workspace toggles, the same setting as the "⋯" menu item
+  // browser in the session: per-workspace toggles, the same setting as the "⋯" menu item
   let browserBusy = $state('');
   $effect(() => { if (ui.settingsTab === 'browser') untrack(() => { data.loadBrowser(true); if (!data.ws) data.loadWs(); }); });
   async function toggleBrowserPreview(project: string) {
@@ -363,8 +493,8 @@
     if (!port || port < 1 || port > 65535) return;
     try { await data.setBrowser(project, { port }); } catch (e) { toast(msg(e), 'bad'); }
   }
-  // prices (§9.6): synchronization with the public source; afterwards — fresh settings and a
-  // toast with the report
+  // prices: synchronization with the public source; afterwards — fresh settings and a toast
+  // with the report
   let pricesSyncing = $state(false);
   const sourceName = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, '').replace(/\.ai$|\.com$/, ''); } catch { return u; } };
   async function syncPrices() {
@@ -379,7 +509,7 @@
     try { await api.accountCreate({ provider: add.provider, kind: add.kind, label: add.label || add.provider, env } as any); form = 'none'; await data.loadAccounts(); toast(t('toast.saved')); } catch (e) { toast(msg(e), 'bad'); }
   }
   async function del(id: string, label: string) { if (!window.confirm(t('set.deleteConfirm', { label }))) return; try { await api.accountDelete(id); await data.loadAccounts(); } catch (e) { toast(msg(e), 'bad'); } }
-  /** Auto-switch pool (§9.7): a flag on the account card */
+  /** Auto-switch pool: a flag on the account card */
   async function setPool(a: { id: string; label: string }, pool: boolean) { try { await api.accountUpdate(a.id, { pool }); await data.loadAccounts(); toast(t(pool ? 'pool.on' : 'pool.off', { label: a.label })); } catch (e) { toast(msg(e), 'bad'); } }
   function blockedUntil(id: string): string { const iso = data.accountsBlocked[id]; if (!iso) return ''; const d = new Date(iso); if (!isFinite(d.getTime()) || d.getTime() <= Date.now()) return ''; return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
   const poolCount = $derived<Record<string, number>>(data.accounts.reduce((m, a) => { if (a.pool) m[a.provider] = (m[a.provider] ?? 0) + 1; return m; }, {} as Record<string, number>));
@@ -393,70 +523,9 @@
   async function loadPolicy() { if (policyLoading) return; policyLoading = true; policyError = ''; try { policy = await api.agentsPolicyGet(); } catch (e) { policyError = msg(e); } finally { policyLoading = false; } }
   async function setPolicy(bypass: boolean) {
     if (policyBusy || !policy) return; policyBusy = true; policyError = '';
-    try { const r = await api.agentsPolicyPut(bypass); policy = { bypass: r.bypass }; toast(t('set.policySaved', { n: r.applied.length })); } catch (e) { policyError = msg(e); } finally { policyBusy = false; }
+    try { const r = await api.agentsPolicyPut({ bypass }); policy = { bypass: r.bypass }; toast(t('set.policySaved', { n: r.applied.length })); } catch (e) { policyError = msg(e); } finally { policyBusy = false; }
   }
   $effect(() => { if (ui.settingsTab === 'perm') untrack(() => { if (!policy) loadPolicy(); }); });
-  // workspace MCP servers (slice 36): the agentd list, the add form, the rollout to the
-  // engines
-  let mcpWs = $state(''); let mcp = $state<McpList | null>(null); let mcpBusy = $state(false); let mcpLoading = $state(false); let mcpErr = $state(''); let mcpApplied = $state<Record<string, string> | null>(null); let mcpLoaded = $state(''); let mcpRequested = ''; let mcpSeq = 0;
-  const blankMcp = (): McpDraft => ({ name: '', transport: 'stdio', command: '', url: '', env: '', headers: '' });
-  let mcpForm = $state<McpDraft>(blankMcp());
-  function rememberMcp() { if (mcpWs) mcpDrafts.set(mcpWs, { ...mcpForm }); }
-  function changeMcp(ws: string) { if (mcpBusy) return; rememberMcp(); mcpWs = ws; mcpForm = { ...(mcpDrafts.get(ws) ?? blankMcp()) }; loadMcp(); }
-  const mcpReady = $derived(!!mcp && mcpLoaded === mcpWs && !mcpLoading && !mcpBusy);
-  async function loadMcp() {
-    const ws = mcpWs; if (!ws || mcpBusy) return;
-    const seq = ++mcpSeq; mcpRequested = ws; mcpLoading = true; mcpErr = ''; mcpApplied = null;
-    if (mcpLoaded !== ws) { mcp = null; mcpLoaded = ''; }
-    try { const r = await api.mcp(ws); if (seq !== mcpSeq || mcpWs !== ws) return; mcp = r; mcpLoaded = ws; }
-    catch (e) { if (seq === mcpSeq && mcpWs === ws) mcpErr = msg(e); }
-    finally { if (seq === mcpSeq) mcpLoading = false; }
-  }
-  $effect(() => {
-    if (ui.settingsTab !== 'mcp') return;
-    const requested = ui.mcpWs; const first = data.running[0]?.name; const saving = mcpBusy;
-    untrack(() => { if (saving) return; const want = requested || mcpWs || first || ''; if (requested) ui.mcpWs = null; if (want && want !== mcpRequested) changeMcp(want); });
-  });
-  const parseArgs = (line: string) => (line.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((a) => a.replace(/^["']|["']$/g, ''));
-  function kv(text: string, sep: string): Record<string, string> { const o: Record<string, string> = {}; for (const l of text.split('\n')) { const i = l.indexOf(sep); if (i > 0) o[l.slice(0, i).trim()] = l.slice(i + sep.length).trim(); } return o; }
-  async function saveMcp(servers: McpServer[]): Promise<boolean> {
-    if (!mcpReady) return false; const ws = mcpWs; const seq = ++mcpSeq;
-    mcpBusy = true; mcpErr = '';
-    try { const r = await api.mcpSave(ws, servers); if (seq === mcpSeq && mcpWs === ws) { mcp = { servers: r.servers, engines: r.engines }; mcpLoaded = ws; mcpApplied = r.applied; } toast(t('sx.savedTarget', { target: ws })); return true; }
-    catch (e) { if (seq === mcpSeq && mcpWs === ws) mcpErr = msg(e); return false; } finally { mcpBusy = false; }
-  }
-  async function addMcp() {
-    const f = mcpForm; const parts = parseArgs(f.command);
-    const srv: McpServer = { name: f.name.trim(), transport: f.transport, command: parts[0] ?? '', args: parts.slice(1), url: f.url.trim(), env: kv(f.env, '='), headers: kv(f.headers, ':') };
-    const snapshot = JSON.stringify(f); const ws = mcpWs;
-    const saved = await saveMcp([...(mcp?.servers ?? []).filter((x) => x.name !== srv.name), srv]);
-    if (saved && ws === mcpWs && snapshot === JSON.stringify(mcpForm)) { mcpForm = { ...blankMcp(), transport: f.transport }; mcpDrafts.delete(ws); }
-  }
-  const removeMcp = (name: string) => saveMcp((mcp?.servers ?? []).filter((x) => x.name !== name));
-  // server health (slice 70): by button — the CLI connects to each one, that takes seconds; after an OAuth
-  // sign-in — anew
-  let mcpHealth = $state<Record<string, McpHealthRow>>({}); let mcpHealthBusy = $state(false); let mcpHealthErr = $state(''); let mcpHealthWs = $state('');
-  async function checkMcpHealth(refresh = true) {
-    if (mcpHealthBusy) return; mcpHealthBusy = true; mcpHealthErr = ''; const ws = mcpWs;
-    try { const r = await api.mcpHealth(ws, refresh); if (ws === mcpWs) { mcpHealth = Object.fromEntries(r.servers.map((x) => [x.name, x])); mcpHealthWs = ws; } }
-    catch (e) { if (ws === mcpWs) mcpHealthErr = msg(e); } finally { mcpHealthBusy = false; }
-  }
-  const healthLabel = (h: McpHealthRow) => h.status === 'ok' ? t('mcph.ok') : h.status === 'auth' ? t('mcph.auth') : h.status === 'fail' ? t('mcph.fail') : h.detail;
-  // OAuth sign-in to an MCP server (slice 66): a workspace terminal with `claude mcp login <name> --no-browser` (Codex — `codex
-  // mcp login`), the link in the output, the address after sign-in is pasted into the same terminal
-  let mcpAuth = $state<{ name: string; engine: 'claude' | 'codex'; pty: string | null; paste: string; done: boolean; code: number | null; error: string } | null>(null);
-  async function mcpLogin(name: string, engine: 'claude' | 'codex' = 'claude', logout = false) {
-    const ws = mcpWs; if (mcpAuth?.pty && !mcpAuth.done) { try { await api.ptyKill(ws, mcpAuth.pty); } catch {} }
-    mcpAuth = { name, engine, pty: null, paste: '', done: false, code: null, error: '' };
-    // through a login shell: the CLIs live in ~/.npm-global/bin, which is not in the daemon's PATH; the server name is
-    // validated (letters, digits, -, _)
-    const safe = name.replace(/[^A-Za-z0-9_.-]/g, '');
-    const cmd = ['bash', '-lic', engine === 'codex' ? `codex mcp ${logout ? 'logout' : 'login'} ${safe}` : `claude mcp ${logout ? 'logout' : 'login'} ${safe}${logout ? '' : ' --no-browser'}`];
-    try { const p = await api.ptyCreate(ws, { cmd, title: `MCP · ${logout ? 'logout' : 'login'} ${name}` }); if (mcpAuth) mcpAuth = { ...mcpAuth, pty: p.id }; }
-    catch (e) { if (mcpAuth) mcpAuth = { ...mcpAuth, error: msg(e) }; }
-  }
-  async function mcpAuthPaste() { const a = mcpAuth; if (!a?.pty || !a.paste.trim()) return; try { await api.ptyInput(mcpWs, a.pty, a.paste.trim() + '\r'); mcpAuth = { ...a, paste: '' }; } catch (e) { mcpAuth = { ...a, error: msg(e) }; } }
-  async function mcpAuthClose() { const a = mcpAuth; mcpAuth = null; if (a?.pty && !a.done) { try { await api.ptyKill(mcpWs, a.pty); } catch {} } if (a?.done) void checkMcpHealth(true); }
   // Claude Code tool rules in the workspace settings (agentd perms.rs): the "user" scope (~/.claude/settings.json) or "project" (.claude/settings.local.json in home)
   let rules = $state<{ ws: string; scope: 'user' | 'project'; allow: string; deny: string; ask: string; path?: string; loaded?: string }>({ ws: '', scope: 'user', allow: '', deny: '', ask: '' });
   let rulesLoading = $state(false); let rulesBusy = $state(false); let rulesErr = $state(''); let rulesSeq = 0;
@@ -485,14 +554,14 @@
     finally { rulesBusy = false; }
   }
   $effect(() => { if (ui.settingsTab !== 'perm') return; const first = data.running[0]?.name; untrack(() => { if (!rules.ws && first) changeRules(first); }); });
-  onDestroy(() => { rememberMcp(); rememberRules(); });
+  onDestroy(() => { rememberRules(); });
 </script>
 
 <main class="main">
   <div class="top"><button class="icon ghost burger" aria-label={t('nav.sections')} onclick={() => (ui.popen = !ui.popen)}><Icon name="menu" /></button><div class="title"><h1>{t('set.title')}</h1></div></div>
   <div class="content">
     <div class="settings">
-      <div class="subnav" aria-label={t('set.title')}>{#each TABS as [k, i, l] (k)}<button class:active={ui.settingsTab === k} aria-current={ui.settingsTab === k ? 'page' : undefined} onclick={() => (ui.settingsTab = k)}><Icon name={i} size="s" /> {l}</button>{/each}</div>
+      <div class="subnav" bind:this={strip} aria-label={t('set.title')}>{#each TABS as [k, i, l] (k)}<button class:active={ui.settingsTab === k} aria-current={ui.settingsTab === k ? 'page' : undefined} onclick={() => (ui.settingsTab = k)}><Icon name={i} size="s" /> {l}</button>{/each}</div>
       <div style="min-width: 0">
         {#if settingsError}<div class="load-error" role="alert"><span>{settingsError}</span><button class="sm" disabled={settingsLoading} onclick={loadSettings}>{t('sx.retry')}</button></div>{/if}
         {#if ui.settingsTab === 'accounts'}
@@ -500,11 +569,11 @@
           {#if data.accountsLoading && !data.accounts.length}<p class="muted sm" role="status">{t('common.loading')}</p>{/if}
           <div class="page-h" style="margin-bottom: 12px"><div><h2>{t('set.accountsTitle')}</h2><p>{t('set.accountsHint')} {t('pool.hint')}</p></div><span class="sp"></span><button class="sm" onclick={() => (form = form === 'import' ? 'none' : 'import')}><Icon name="download" size="s" /> {t('set.import')}</button><button class="sm" onclick={() => { login = { provider: 'claude', project: data.running[0]?.name ?? '', way: 'link', pasted: '', paste: '' }; form = form === 'login' ? 'none' : 'login'; }}><Icon name="key" size="s" /> {t('set.login')}</button><button class="sm primary" onclick={() => (form = form === 'add' ? 'none' : 'add')}><Icon name="plus" size="s" /> {t('set.add')}</button></div>
           {#if form === 'import'}
-            <div class="card-s fs" style="margin-bottom: 14px"><h3>{t('set.importTitle')}</h3><div class="frm"><span>{t('set.importProvider')}</span><select class="sm" aria-label={t('set.importProvider')} bind:value={imp.provider}><option value="claude">Claude (~/.claude)</option><option value="codex">Codex (~/.codex/auth.json)</option><option value="gate">{t('set.gate')}</option></select><span>{t('set.importProject')}</span><select class="sm" aria-label={t('set.importProject')} bind:value={imp.project}>{#each data.projects as p (p.name)}<option value={p.name}>{p.name}</option>{/each}</select><span>{t('set.importLabel')}</span><input class="sm" aria-label={t('set.importLabel')} bind:value={imp.label} placeholder="Claude Max · charlie" /></div><div class="row"><button class="sm primary" onclick={doImport}>{t('set.importDo')}</button><button class="sm ghost" onclick={() => (form = 'none')}>{t('set.cancel')}</button></div></div>
+            <div class="card-s fs" style="margin-bottom: 14px"><h3>{t('set.importTitle')}</h3><div class="frm"><span>{t('set.importProvider')}</span><select class="sm" aria-label={t('set.importProvider')} bind:value={imp.provider}><option value="claude">Claude (~/.claude)</option><option value="codex">Codex (~/.codex/auth.json)</option><option value="gate">{t('set.gate')}</option></select><span>{t('set.importProject')}</span><select class="sm" aria-label={t('set.importProject')} bind:value={imp.project}>{#each data.projects as p (p.name)}<option value={p.name}>{p.name}</option>{/each}</select><span>{t('set.importLabel')}</span><input class="sm" aria-label={t('set.importLabel')} bind:value={imp.label} placeholder="Claude Max · personal" /></div><div class="row"><button class="sm primary" onclick={doImport}>{t('set.importDo')}</button><button class="sm ghost" onclick={() => (form = 'none')}>{t('set.cancel')}</button></div></div>
           {:else if form === 'login'}
             <div class="card-s fs" style="margin-bottom: 14px"><h3>{t('set.loginTitle')}</h3><p>{t('set.loginHint')}</p>
               {#if login.imported && login.way !== 'term'}
-                <div class="row" style="gap: 8px; margin-top: 6px; flex-wrap: wrap"><span class="ok-note"><Icon name="check" size="s" /> {t('set.loginImported')}</span><span class="sp"></span><button class="sm ghost" onclick={closeLogin}>{t('common.close')}</button><span class="muted sm" style="flex-basis: 100%">{t('set.loginUseHint')}</span></div>
+                <div class="row" style="gap: 8px; margin-top: 6px; flex-wrap: wrap"><span class="ok-note login-done"><Icon name="check" size="s" /> <span>{login.renewed !== undefined ? t('acc.renewed', { label: login.renewed }) : t('set.loginImported')}</span></span><span class="sp"></span><button class="sm ghost" onclick={closeLogin}>{t('common.close')}</button>{#if login.renewed === undefined}<span class="muted sm" style="flex-basis: 100%">{t('set.loginUseHint')}</span>{/if}</div>
               {:else if !login.pty && !(login.way !== 'term' && login.url)}
                 <div class="frm"><span>{t('set.importProvider')}</span><select class="sm" aria-label={t('set.importProvider')} bind:value={login.provider}><option value="claude">{t('set.optClaudeSub')}</option><option value="codex">{t('set.optCodexSub')}</option><option value="antigravity">{t('set.optAntigravitySub')}</option></select>
                   {#if login.provider === 'antigravity'}<span>{t('set.loginWay')}</span><span class="radios"><label><input type="radio" name="lw" value="link" bind:group={login.way} /> {t('set.loginByLink')}</label><label><input type="radio" name="lw" value="term" bind:group={login.way} /> {t('set.loginAgyWay')}</label></span>{:else}<span>{t('set.loginWay')}</span><span class="radios"><label><input type="radio" name="lw" value="link" bind:group={login.way} /> {t('set.loginByLink')}</label><label><input type="radio" name="lw" value="code" bind:group={login.way} /> {t('set.loginByCode')}</label><label><input type="radio" name="lw" value="term" bind:group={login.way} /> {t('set.loginByTerm')}</label></span>{/if}
@@ -513,19 +582,19 @@
                   {#if login.way !== 'term'}<button class="sm primary" disabled={login.busy} onclick={getLink}>{login.busy ? t('common.loading') : t('set.loginGetLink')}</button>
                   {:else}<button class="sm primary" disabled={login.busy || !data.running.length} onclick={startLogin}>{login.busy ? t('common.loading') : t('set.loginStart')}</button>{/if}
                   <button class="sm ghost" onclick={closeLogin}>{t('set.cancel')}</button></div>
-                {#if login.error}<div class="err" style="margin-top: 8px">{login.error}</div>{/if}
+                {#if login.error}<div class="err foreign" style="margin-top: 8px">{login.error}</div>{/if}
               {:else if login.way === 'link' && login.url && login.provider === 'antigravity'}
                 <p class="muted sm agy-link-hint">{t('set.loginAgyLinkHint')}</p>
                 <div class="row" style="gap: 8px; flex-wrap: wrap; margin-top: 6px"><a class="btn sm primary agy-login-link" href={login.url} target="_blank" rel="noopener"><Icon name="ext" size="s" /> {t('set.loginOpenGoogle')}</a><button class="sm" onclick={copyLink}><Icon name="copy" size="s" /> {t('set.copy')}</button></div>
                 <div class="frm" style="margin-top: 10px"><span>{t('set.loginAgyCode')}</span><input class="sm mono agy-code" placeholder={t('set.loginAgyCodePh')} aria-label={t('set.loginAgyCode')} bind:value={login.pasted} onkeydown={(e) => { if (e.key === 'Enter') finishLink(); }} /></div>
                 <div class="row" style="gap: 8px; margin-top: 10px; align-items: center"><button class="sm primary" disabled={login.busy || !login.pasted.trim()} onclick={finishLink}>{login.busy ? t('set.loginAgyWait') : t('set.loginFinish')}</button><button class="sm ghost" onclick={closeLogin}>{t('set.cancel')}</button></div>
-                {#if login.error}<div class="err" style="margin-top: 8px">{login.error}</div>{/if}
+                {#if login.error}<div class="err foreign" style="margin-top: 8px">{login.error}</div>{/if}
               {:else if login.way === 'link' && login.url}
                 <p class="muted sm">{t('set.gateCallbackHint', { url: login.callback || 'http://localhost:…' })}</p>
                 <div class="row" style="gap: 8px; flex-wrap: wrap; margin-top: 6px"><a class="btn sm primary" href={login.url} target="_blank" rel="noopener"><Icon name="ext" size="s" /> {t('set.loginOpen')}</a><button class="sm" onclick={copyLink}><Icon name="copy" size="s" /> {t('set.copy')}</button></div>
                 <div class="frm" style="margin-top: 10px"><span>{t('set.loginRedirect')}</span><input class="sm mono cbaddr" placeholder={(login.callback || 'http://localhost:…/…') + '?code=…&state=…'} aria-label={t('set.loginRedirect')} bind:value={login.pasted} onkeydown={(e) => { if (e.key === 'Enter') finishLink(); }} /></div>
                 <div class="row" style="gap: 8px; margin-top: 10px"><button class="sm primary" disabled={login.busy || !login.pasted.trim()} onclick={finishLink}>{login.busy ? t('common.loading') : t('set.loginFinish')}</button><button class="sm ghost" onclick={closeLogin}>{t('set.cancel')}</button></div>
-                {#if login.error}<div class="err" style="margin-top: 8px">{login.error}</div>{/if}
+                {#if login.error}<div class="err foreign" style="margin-top: 8px">{login.error}</div>{/if}
               {:else if login.way === 'code' && login.url && login.provider === 'codex'}
                 <p class="muted sm">{t('set.loginCodexHint')}</p>
                 <div class="row" style="gap: 8px; flex-wrap: wrap; margin-top: 6px"><a class="btn sm primary" href={login.url} target="_blank" rel="noopener"><Icon name="ext" size="s" /> {t('set.loginOpen')}</a><button class="sm" onclick={copyLink}><Icon name="copy" size="s" /> {t('set.copy')}</button></div>
@@ -533,31 +602,42 @@
                 <div class="row" style="gap: 8px; margin-top: 10px; align-items: center">
                   {#if login.imported}<span class="ok-note"><Icon name="check" size="s" /> {t('set.loginImported')}{accountLabel ? ` · ${accountLabel}` : ''}</span><span class="muted sm" style="flex-basis: 100%">{t('set.loginUseHint')}</span>{:else if !login.error}<span class="muted sm waiting">⏳ {t('set.loginDeviceWait')}</span>{/if}
                   <span class="sp"></span><button class="sm ghost" onclick={closeLogin}>{login.imported ? t('common.close') : t('set.cancel')}</button></div>
-                {#if login.error}<div class="err" style="margin-top: 8px">{login.error}</div>{/if}
+                {#if login.error}<div class="err foreign" style="margin-top: 8px">{login.error}</div>{/if}
               {:else if login.way === 'code' && login.url}
                 <p class="muted sm">{t('set.loginLinkHint')}</p>
                 <div class="row" style="gap: 8px; flex-wrap: wrap; margin-top: 6px"><a class="btn sm primary" href={login.url} target="_blank" rel="noopener"><Icon name="ext" size="s" /> {t('set.loginOpen')}</a><button class="sm" onclick={copyLink}><Icon name="copy" size="s" /> {t('set.copy')}</button></div>
                 <div class="frm" style="margin-top: 10px"><span>{t('set.loginCode')}</span><input class="sm mono" placeholder="xxxxxxxx#yyyyyyyy" aria-label={t('set.loginCode')} bind:value={login.pasted} onkeydown={(e) => { if (e.key === 'Enter') finishLink(); }} /></div>
                 <div class="row" style="gap: 8px; margin-top: 10px"><button class="sm primary" disabled={login.busy || !login.pasted.trim()} onclick={finishLink}>{login.busy ? t('common.loading') : t('set.loginFinish')}</button><button class="sm ghost" onclick={closeLogin}>{t('set.cancel')}</button></div>
-                {#if login.error}<div class="err" style="margin-top: 8px">{login.error}</div>{/if}
+                {#if login.error}<div class="err foreign" style="margin-top: 8px">{login.error}</div>{/if}
               {:else}
                 {#if login.provider === 'antigravity'}<p class="muted sm agy-login-hint">{t('set.loginAgyHint')}</p>
                   {#if login.agyUrl && !login.imported}<div class="row" style="gap: 8px; flex-wrap: wrap; margin-bottom: 8px"><a class="btn sm primary agy-login-link" href={login.agyUrl} target="_blank" rel="noopener"><Icon name="ext" size="s" /> {t('set.loginOpenGoogle')}</a><button class="sm" onclick={() => { try { navigator.clipboard.writeText(login.agyUrl ?? ''); toast(t('set.loginCopied'), 'info'); } catch {} }}><Icon name="copy" size="s" /> {t('set.copy')}</button></div>{/if}{/if}
+                {#if !(login.failure && login.done)}
                 <div class="login-term">{#key login.pty}<Term project={login.project} id={login.pty ?? ""} onexit={finishLogin} />{/key}</div>
                 {#if !login.done}<div class="row" style="gap: 8px; margin-top: 8px"><input class="sm mono" style="flex: 1" placeholder={login.provider === 'antigravity' ? t('set.loginAgyPaste') : t('set.loginPaste')} aria-label={login.provider === 'antigravity' ? t('set.loginAgyPaste') : t('set.loginPaste')} bind:value={login.paste} onkeydown={(e) => { if (e.key === 'Enter') pasteToTerm(); }} /><button class="sm" disabled={!login.paste.trim()} onclick={pasteToTerm}>{t('set.loginPasteDo')}</button></div>{/if}
                 <div class="row" style="gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center">
-                  {#if login.imported}<span class="ok-note"><Icon name="check" size="s" /> {t('set.loginImported')}</span>
+                  {#if login.imported}<span class="ok-note login-done"><Icon name="check" size="s" /> <span>{login.renewed !== undefined ? t('acc.renewed', { label: login.renewed }) : t('set.loginImported')}</span></span>
                   {:else if login.provider === 'antigravity' && !login.done}<span class="muted sm waiting agy-login-wait">⏳ {t('set.loginAgyWait')}</span>
                   {:else if login.done && login.provider === 'antigravity'}<span class="muted sm">{t('set.loginExited', { code: login.code ?? 0 })}</span>
                   {:else if login.done}<span class="muted sm">{t('set.loginExited', { code: login.code ?? 0 })}</span><button class="sm primary" onclick={importLogin}>{t('set.loginImport')}</button>
                   {:else}<span class="muted sm">{t('set.loginWaiting')}</span><button class="sm" onclick={importLogin}>{t('set.loginImport')}</button>{/if}
                   <span class="sp"></span><button class="sm ghost" onclick={closeLogin}>{login.imported ? t('common.close') : t('set.cancel')}</button>
                 </div>
-                {#if login.error}<div class="err" style="margin-top: 8px">{login.error}</div>{/if}
+                {/if}
+                <!-- a terminal sign-in that failed: what the core said, the terminal's last lines (masked by the core; foreign
+                     text — plain text, wrapped anywhere), the CLI's version and what to try -->
+                {#if login.failure}{@const f = login.failure}
+                  <div class="login-fail" role="alert">
+                    <div class="lf-title"><Icon name="x" size="s" /> <span>{failTitle(f)}</span></div>
+                    {#if f.tail.length}<div class="muted sm lf-label">{t('acc.failTail')}</div><div class="lf-tail">{#each f.tail as line, i (i)}<div>{line}</div>{/each}</div>{/if}
+                    <p class="muted sm lf-hint">{failHint(f)}</p>
+                    <div class="row" style="gap: 8px; flex-wrap: wrap"><span class="sp"></span><button class="sm primary lf-retry" disabled={login.busy} onclick={retryLogin}>{t('acc.retry')}</button><button class="sm ghost lf-close" onclick={closeLogin}>{t('common.close')}</button></div>
+                  </div>
+                {:else if login.error}<div class="err foreign" style="margin-top: 8px">{login.error}</div>{/if}
               {/if}
             </div>
           {:else if form === 'add'}
-            <div class="card-s fs" style="margin-bottom: 14px"><h3>{t('set.addTitle')}</h3><div class="frm"><span>{t('set.importProvider')}</span><select class="sm" aria-label={t('set.importProvider')} bind:value={add.provider}><option value="anthropic">Anthropic</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="claude">{t('set.optClaudeProxy')}</option><option value="codex">{t('set.optCodexProxy')}</option></select><span>{t('set.addKind')}</span><select class="sm" aria-label={t('set.addKind')} bind:value={add.kind}><option value="api_key">{t('set.optKey')}</option><option value="proxy">{t('set.optProxy')}</option></select><span>{t('set.addLabel')}</span><input class="sm" aria-label={t('set.addLabel')} bind:value={add.label} /><span>{t('set.addEnv')}</span><textarea rows="3" class="mono" aria-label={t('set.addEnv')} bind:value={add.env} placeholder="OPENAI_API_KEY=…&#10;OPENAI_BASE_URL=https://openrouter.ai/api/v1"></textarea></div><div class="row"><button class="sm primary" onclick={doAdd}>{t('set.add')}</button><button class="sm ghost" onclick={() => (form = 'none')}>{t('set.cancel')}</button></div></div>
+            <div class="card-s fs" style="margin-bottom: 14px"><h3>{t('set.addTitle')}</h3><div class="frm"><span>{t('set.importProvider')}</span><select class="sm" aria-label={t('set.importProvider')} bind:value={add.provider}><option value="anthropic">Anthropic</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="deepseek">DeepSeek</option><option value="claude">{t('set.optClaudeProxy')}</option><option value="codex">{t('set.optCodexProxy')}</option></select><span>{t('set.addKind')}</span><select class="sm" aria-label={t('set.addKind')} bind:value={add.kind}><option value="api_key">{t('set.optKey')}</option><option value="proxy">{t('set.optProxy')}</option></select><span>{t('set.addLabel')}</span><input class="sm" aria-label={t('set.addLabel')} bind:value={add.label} /><span>{t('set.addEnv')}</span><textarea rows="3" class="mono" aria-label={t('set.addEnv')} bind:value={add.env} placeholder={add.provider === 'deepseek' ? 'DEEPSEEK_API_KEY=…' : 'OPENAI_API_KEY=…\nOPENAI_BASE_URL=https://openrouter.ai/api/v1'}></textarea></div><div class="row"><button class="sm primary" onclick={doAdd}>{t('set.add')}</button><button class="sm ghost" onclick={() => (form = 'none')}>{t('set.cancel')}</button></div></div>
           {/if}
           <div class="acct-grid">
             {#each data.accounts as a (a.id)}
@@ -567,49 +647,61 @@
                 <div class="ah">
                   <span class="av {avClass(a.provider)}"><Icon name={avIcon(a.provider)} size="s" /></span>
                   <div class="ttl"><b class="ell">{a.label}</b>
-                    <div class="badges"><span class="chip">{kindLabel(a.kind)}</span>{#if L?.plan}<span class="chip plan">{L.plan}</span>{/if}{#if a.imported_from}<span class="chip muted">{t('set.fromWs', { ws: a.imported_from })}</span>{/if}</div>
+                    <div class="badges"><span class="chip">{kindLabel(a.kind)}</span>{#if L?.plan}<span class="chip plan">{L.plan}</span>{/if}{#if a.imported_from}<span class="chip muted">{t('set.fromWs', { ws: a.imported_from })}</span>{/if}{#if a.duplicate_of}<span class="muted xs dup-note">{t('acc.duplicate', { label: dupLabel(a.duplicate_of) })}</span>{/if}</div>
                   </div>
                   <div class="acts">
                     {#if a.kind === 'subscription'}<button class="icon xs ghost" title={t('lim.refresh')} disabled={limitsBusy} onclick={() => loadLimit(a.id)}><Icon name="refresh" size="s" /></button>{/if}
                     <button class="icon xs ghost danger" title={t('set.delete')} onclick={() => del(a.id, a.label)}><Icon name="trash" size="s" /></button>
                   </div>
                 </div>
-                {#if a.kind === 'subscription'}
-                  {#if L?.error}
+                {#if a.kind === 'subscription'}{@const st = loginState(a, L)}
+                  {#if st === 'needs'}
+                    <div class="lerr login-needs"><Icon name="alert" size="s" /> <span title={a.needs_login?.message ?? ''}>{needsText(a)}</span><button class="xs" onclick={() => relogin(a.provider)}>{t('lim.relogin')}</button></div>
+                  {:else if st === 'unknown'}
+                    <div class="lerr login-unknown"><Icon name="alert" size="s" /> <span title={L?.error ?? ''}>{t('acc.loginUnknown')}</span></div>
+                  {:else if st === 'handed'}
+                    <div class="muted xs login-handed">{t('acc.handed')}</div>
+                  {:else if st === 'shared'}
+                    <div class="muted xs login-handed">{t('acc.shared')}</div>
+                  {:else if st === 'other'}
+                    <div class="lerr login-other"><Icon name="alert" size="s" /> <span>{L?.error ?? ''}</span></div>
+                  {:else if L?.error}
                     <div class="lerr"><Icon name="alert" size="s" /> <span title={L.error}>{t('lim.revoked')}</span><button class="xs" onclick={() => relogin(a.provider)}>{t('lim.relogin')}</button></div>
                   {:else if L}
                     <div class="lims">
-                      {#each L.windows as w (w.id)}<div class="lrow {lvl(w.used_pct)}"><span class="lbl">{winLabel(w)}</span><span class="bar"><i style="width: {Math.min(100, Math.max(0, w.used_pct))}%"></i></span><span class="pct">{Math.round(w.used_pct)}%</span><span class="rst">{until(w.resets_at)}</span></div>{/each}
-                      {#if !L.windows.length}<span class="muted xs">{t('lim.none')}</span>{/if}
+                      {#each L.windows as w (w.id)}<div class="lrow {lvl(w.used_pct)}" class:named={!!w.label}><span class="lbl">{winLabel(w)}</span><span class="bar"><i style="width: {Math.min(100, Math.max(0, w.used_pct))}%"></i></span><span class="pct">{Math.round(w.used_pct)}%</span><span class="rst">{until(w.resets_at)}</span></div>{/each}
+                      {#if !L.windows.length}<span class="muted xs">{t(a.provider === 'antigravity' ? 'lim.noneAgy' : 'lim.none')}</span>{/if}
                     </div>
                   {:else}<div class="muted xs">{limitsBusy ? t('common.loading') : ''}</div>{/if}
                 {/if}
                 {#if blockedUntil(a.id)}<div class="lerr pool-blocked"><Icon name="alert" size="s" /> <span>{t('pool.blocked', { when: blockedUntil(a.id) })}</span></div>{/if}
                 <div class="af"><span>{t('set.defaultFor')}: {defs.length ? defs.join(', ') : '—'}</span>{#if a.env_keys.length || a.files.length}<code class="muted ell">{[...a.env_keys, ...a.files].join(', ')}</code>{/if}{#if L?.fetched_at}<span class="muted xs">{updatedLabel(L.fetched_at)}</span>{/if}
-                  <label class="pool-row" title={a.pool && (poolCount[a.provider] ?? 0) < 2 ? t('pool.single') : t('pool.hint')}><button class="switch xs pool-switch" role="switch" aria-checked={!!a.pool} aria-label={`${t('pool.switch')} · ${a.label}`} class:on={!!a.pool} onclick={() => setPool(a, !a.pool)}></button><span class="muted xs">{t('pool.switch')}</span></label>
+                  <label class="pool-row" title={a.pool && (poolCount[a.provider] ?? 0) < 2 ? t('pool.single') : t(a.provider === 'antigravity' ? 'pool.hintAgy' : 'pool.hint')}><button class="switch xs pool-switch" role="switch" aria-checked={!!a.pool} aria-label={`${t('pool.switch')} · ${a.label}`} class:on={!!a.pool} onclick={() => setPool(a, !a.pool)}></button><span class="muted xs">{t('pool.switch')}</span></label>
                 </div>
               </div>
             {/each}
             {#if !data.accounts.length}<div class="card-s muted sm" style="padding: 14px 16px; grid-column: 1 / -1">{t('set.noAccounts')}</div>{/if}
           </div>
           <div class="card-s fs gate" style="margin-top: 14px"><h3>{t('set.gateTitle')}</h3><p>{t('set.gateProvHint')}</p>
-            {#if gateErr}<div class="err">{gateErr}</div>{/if}
+            {#if gateErr}<div class="err foreign">{gateErr}</div>{/if}
             {#if gate && !gate.targets.length}<p class="muted sm">{t('set.gateNone')}</p>{/if}
             {#each gate?.targets ?? [] as tg (tg.app)}
               <div class="gtarget" data-app={tg.app}>
-                <div class="row" style="gap: 8px; flex-wrap: wrap; align-items: center"><b>{tg.title}</b>{#if !tg.managed}<span class="muted sm ghint">{t('set.gateNoKey')}</span>{:else if tg.reachable}<span class="dot ok"></span>{:else}<span class="err sm ghint">{tg.error ?? t('set.gateUnreachable')}</span>{/if}<span class="sp"></span>
-                  {#if tg.managed && tg.reachable}<button class="sm primary glogin" onclick={(e) => { e.stopPropagation(); gateLoginMenu(e.currentTarget as HTMLElement, tg); }}><Icon name="key" size="s" /> {t('set.gateLogin')} ▾</button><button class="sm gplugins" onclick={(e) => { e.stopPropagation(); gatePluginsMenu(e.currentTarget as HTMLElement, tg); }}><Icon name="download" size="s" /> {t('set.gatePlugins')} ▾</button>{/if}
+                <div class="row" style="gap: 8px; flex-wrap: wrap; align-items: center"><b>{tg.title}</b>{#if tg.managed && tg.reachable}<span class="dot ok"></span>{/if}{#if tg.version}<span class="muted sm gver">{tg.version}</span>{/if}{#if !tg.managed}<span class="muted sm ghint">{t('set.gateNoKey')}</span>{:else if tg.key_refused}<span class="err sm ghint foreign gkey-refused">{tg.error || t('acc.gateKeyRefused')}</span>{:else if !tg.reachable}<span class="err sm ghint foreign">{tg.error ?? t('set.gateUnreachable')}</span>{/if}<span class="sp"></span>
+                  <!-- a refused management key: the core does not call the proxy for a while — its menus stay, disabled -->
+                  {#if tg.managed && (tg.reachable || tg.key_refused)}<button class="sm primary glogin" disabled={!!tg.key_refused} onclick={(e) => { e.stopPropagation(); gateLoginMenu(e.currentTarget as HTMLElement, tg); }}><Icon name="key" size="s" /> {t('set.gateLogin')} ▾</button><button class="sm gplugins" disabled={!!tg.key_refused} onclick={(e) => { e.stopPropagation(); gatePluginsMenu(e.currentTarget as HTMLElement, tg); }}><Icon name="download" size="s" /> {t('set.gatePlugins')} ▾</button>{/if}
                   <button class="sm ghost" title={t('agents.refresh')} onclick={loadGate}>⟳</button></div>
-                {#each tg.logins as l (l.name)}
-                  <div class="glogin-row" class:off={l.disabled || l.unavailable}><span class="av {avClass(l.provider)}"><Icon name={avIcon(l.provider)} size="s" /></span>
+                {#each tg.logins as l (l.name)}{@const q = gateQuota(l)}
+                  <div class="glogin-row" class:off={l.disabled || l.unavailable} class:hasq={!!q}><span class="av {avClass(l.provider)}"><Icon name={avIcon(l.provider)} size="s" /></span>
                     <span class="gp">{l.provider}</span><span class="ell">{l.label ?? l.email ?? l.name}{#if l.plan || l.limits?.plan} <span class="chip plan">{l.plan ?? l.limits?.plan}</span>{/if}</span>
+                    <!-- quotas in the row, compactly: "5 h 12%  7 days 40%"; observed ones are marked as such -->
+                    {#if q === 'none'}<span class="gq muted">{t('acc.gateQuotaNone')}</span>
+                    {:else if q}<span class="gq">{#each q.windows as w (w.id)}<span class="gqw {lvl(w.used_pct)}" title={until(w.resets_at)}>{winLabel(w)} {Math.round(w.used_pct)}%</span>{/each}{#if q.signals}<span class="muted gq-sig" title={t('acc.gateSignalsHint')}>{q.signals}</span>{/if}</span>{/if}
                     <span class="pill" class:off={l.disabled} class:warn={!l.disabled && l.unavailable} title={l.status_message ?? ''}>{l.disabled ? t('set.gateOff') : l.unavailable ? (l.status_message ?? l.status ?? '') : (l.status ?? 'ok')}</span>
                     <span class="gacts"><button class="xs ghost" onclick={() => gateToggle(tg, l)}>{l.disabled ? t('set.gateEnable') : t('set.gateDisable')}</button><button class="icon xs ghost danger" title={t('set.gateDelete')} onclick={() => gateDelete(tg, l)}><Icon name="trash" size="s" /></button></span></div>
-                  {#if l.limits?.windows.length}
-                    <div class="lims glims">{#each l.limits.windows as w (w.id)}<div class="lrow {lvl(w.used_pct)}"><span class="lbl ell" title={w.id}>{winLabel(w)}</span><span class="bar"><i style="width: {Math.min(100, Math.max(0, w.used_pct))}%"></i></span><span class="pct">{Math.round(w.used_pct)}%</span><span class="rst">{until(w.resets_at)}</span></div>{/each}</div>
-                  {/if}
                 {/each}
                 {#if tg.managed && tg.reachable && !tg.logins.length}<div class="muted sm">{t('set.gateNoLogins')}</div>{/if}
+                {#if tg.plugins_enabled === false}<div class="row gplug-off" style="gap: 8px; flex-wrap: wrap"><span class="muted sm">{t('acc.gatePluginsOff')}</span><span class="sp"></span><button class="xs" onclick={() => gatePluginsOn(tg)}>{t('acc.gatePluginsOn')}</button></div>{/if}
                 {#if gl && gl.app === tg.app}
                   <div class="gflow">
                     <div class="row" style="gap: 8px; align-items: center"><b>{gl.title}</b><span class="sp"></span><button class="xs ghost" onclick={gateCancel}>{gl.done ? t('common.close') : t('set.cancel')}</button></div>
@@ -625,8 +717,8 @@
                         <p class="muted sm" style="margin: 8px 0 4px">{t('set.gateCallbackHint', { url: gl.callback || 'http://localhost:…' })}</p>
                         <div class="row" style="gap: 8px"><input class="sm mono" style="flex: 1" placeholder={gl.callback ? gl.callback + '?code=…&state=…' : 'http://localhost:…/…?code=…&state=…'} aria-label={t('set.loginCode')} bind:value={gl.paste} onkeydown={(e) => { if (e.key === 'Enter') gateCallback(); }} /><button class="sm primary" disabled={gl.busy || !gl.paste.trim()} onclick={gateCallback}>{t('set.gateFinish')}</button></div>
                       {/if}
-                      <div class="row" style="gap: 8px; margin-top: 8px; align-items: center">{#if gl.done}<span class="ok-note"><Icon name="check" size="s" /> {t('set.gateDone')}</span>{:else if gl.error}<span class="err sm">{gl.error}</span>{:else}<span class="muted sm waiting">⏳ {gl.sent ? t('set.gateSentWait') : gl.flow === 'device' ? t('set.loginDeviceWait') : gl.flow === 'code' ? t('set.gateCodeWait') : t('set.gateCallbackWait')}</span>{/if}</div>
-                    {:else if gl.error}<div class="err" style="margin-top: 6px">{gl.error}</div>{/if}
+                      <div class="row" style="gap: 8px; margin-top: 8px; align-items: center">{#if gl.done}<span class="ok-note"><Icon name="check" size="s" /> {t('set.gateDone')}</span>{:else if gl.error}<span class="err sm foreign">{gl.error}</span>{:else}<span class="muted sm waiting">⏳ {gl.sent ? t('set.gateSentWait') : gl.flow === 'device' ? t('set.loginDeviceWait') : gl.flow === 'code' ? t('set.gateCodeWait') : t('set.gateCallbackWait')}</span>{/if}</div>
+                    {:else if gl.error}<div class="err foreign" style="margin-top: 6px">{gl.error}</div>{/if}
                   </div>
                 {/if}
               </div>
@@ -655,7 +747,7 @@
           </div>
         {:else if ui.settingsTab === 'routes'}
           <div class="card-s fs"><h3>{t('set.routesTitle')}</h3><p>{t('set.routesHint')}</p>
-            {#if settings}<div class="frm"><span>Claude</span><select class="sm" aria-label="Claude" value={settings.defaults.claude ?? ''} onchange={(e) => save({ defaults: { ...settings!.defaults, claude: (e.target as HTMLSelectElement).value } })}><option value="">{t('agents.modelDefault')}</option>{#each MODELS_FOR.claude as x (x)}<option value={x}>{x}</option>{/each}</select><span>Codex</span><select class="sm" aria-label="Codex" value={settings.defaults.codex ?? ''} onchange={(e) => save({ defaults: { ...settings!.defaults, codex: (e.target as HTMLSelectElement).value } })}><option value="">{t('agents.modelDefault')}</option>{#each MODELS_FOR.codex as x (x)}<option value={x}>{x}</option>{/each}</select><span>gate</span><span class="muted sm">{t('set.gateHint')}</span></div>{/if}
+            {#if settings}<div class="frm"><span>Claude</span><select class="sm" aria-label="Claude" value={settings.defaults.claude ?? ''} onchange={(e) => save({ defaults: { ...settings!.defaults, claude: (e.target as HTMLSelectElement).value } })}><option value="">{t('agents.modelDefault')}</option>{#each modelsFor('claude', '', settings.defaults.claude) as x (x)}<option value={x}>{x}</option>{/each}</select><span>Codex</span><select class="sm" aria-label="Codex" value={settings.defaults.codex ?? ''} onchange={(e) => save({ defaults: { ...settings!.defaults, codex: (e.target as HTMLSelectElement).value } })}><option value="">{t('agents.modelDefault')}</option>{#each modelsFor('codex', '', settings.defaults.codex) as x (x)}<option value={x}>{x}</option>{/each}</select><span>gate</span><span class="muted sm">{t('set.gateHint')}</span></div>{/if}
           </div>
           {#if settings}<div class="card-s fs prices-card" style="margin-top: 14px"><div class="prices-head"><div><h3>{t('set.prices')}</h3><p>{t('set.pricesHint')}</p></div><button class="sm prices-sync" disabled={pricesSyncing} onclick={syncPrices}><Icon name="refresh" size="s" /> {pricesSyncing ? t('prices.syncing') : t('prices.sync')}</button></div>
             <p class="muted sm prices-synced">{settings.prices_sync ? t('prices.syncedAt', { source: sourceName(settings.prices_sync.source), when: fmt.date(settings.prices_sync.at * 1000, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), n: settings.prices_sync.models }) : t('prices.never')} · {t('prices.hint')}</p><div class="tbl prices"><div class="tw"><table><thead><tr><th>{t('models.model')}</th><th class="num">{t('set.colIn')}</th><th class="num">{t('set.colOut')}</th><th class="num">{t('set.colCacheR')}</th><th class="num">{t('set.colCacheW')}</th><th class="num">{t('set.colWindow')}</th></tr></thead><tbody>{#each priceGroups as g (g.family)}<tr class="pg-head" data-family={g.family}><td colspan="6"><button class="pg-toggle" aria-expanded={priceOpen[g.family] ?? g.rows.length <= 6} onclick={() => (priceOpen[g.family] = !(priceOpen[g.family] ?? g.rows.length <= 6))}><Icon name="chevD" size="s" /> <b>{g.family}</b> <span class="muted">· {g.rows.length}{#if g.missing}{' '}· {t('prices.noPriceN', { n: g.missing })}{/if}</span></button></td></tr>{#if priceOpen[g.family] ?? g.rows.length <= 6}{#each g.rows as [id, p] (id)}<tr class="pg-row"><td class="mono">{id}</td>{#if p.note}<td class="note" colspan="4">{p.note}</td>{:else}<td class="num" data-l={t('set.colIn')}>${p.input}</td><td class="num" data-l={t('set.colOut')}>${p.output}</td><td class="num" data-l={t('set.colCacheR')}>${p.cache_read}</td><td class="num" data-l={t('set.colCacheW')}>${p.cache_write}</td>{/if}<td class="num win" data-l={t('set.colWindow')}>{p.context ? (p.context >= 1e6 ? `${Math.round(p.context / 1e5) / 10}M` : `${Math.round(p.context / 1000)}k`) : '—'}</td></tr>{/each}{/if}{/each}</tbody></table></div></div></div>{/if}
@@ -676,9 +768,12 @@
               {#if pushErr}<p class="sm bad push-err" role="alert">{pushErr}</p>{/if}
               {#if pushInfo}
                 <fieldset class="frm push-prefs" style="margin-top: 12px"><legend>{t('push.kinds')}</legend>
-                  {#each [['permission', t('push.kindPermission')], ['done', t('push.kindDone')], ['error', t('push.kindError')], ['limit', t('push.kindLimit')], ['memory', t('push.kindMemory')]] as [k, l] (k)}
+                  {#each [['permission', t('push.kindPermission')], ['done', t('push.kindDone')], ['error', t(data.knows('bot_inbox') === true ? 'push.kindErrorInbox' : 'push.kindError')], ['limit', t(data.knows('bot_inbox') === true ? 'push.kindLimitStood' : 'push.kindLimit')], ['memory', t('push.kindMemory')], ...(typeof pushInfo.prefs.server === 'boolean' ? [['server', t('push.kindServer')]] : []), ...(typeof pushInfo.prefs.bot_notify === 'boolean' ? [['bot_notify', t('rq.push.kind')]] : [])] as [k, l] (k)}
                     <span></span><label class="row" style="gap: 8px"><input type="checkbox" class="push-pref" data-kind={k} checked={pushInfo.prefs[k as keyof PushPrefs]} onchange={(e) => setPushPref(k as keyof PushPrefs, e.currentTarget.checked)} /> {l}</label>
                   {/each}
+                  <!-- "the bot calls you", only where the service keeps the switch (`bot_notify`); a failure of a job of the bot is pushed by the switch of
+                       the errors — said next to it -->
+                  {#if typeof pushInfo.prefs.bot_notify === 'boolean'}<span></span><p class="sm muted push-bot-hint" data-push-bot-hint>{t('rq.push.hint')}</p>{/if}
                 </fieldset>
                 <div class="push-devices" style="margin-top: 12px">
                   <p class="muted sm">{t('push.devices', { n: pushInfo.count })}</p>
@@ -695,42 +790,11 @@
           </div>
           <Channels />
         {:else if ui.settingsTab === 'mcp'}
-          <div class="card-s fs mcp"><h3>{t('mcp.title')}</h3><p>{t('mcp.hint')}</p>
-            <div class="frm"><label for="mcp-workspace">{t('rt.workspace')}</label><select id="mcp-workspace" class="sm" value={mcpWs} disabled={mcpBusy || !data.running.length} onchange={(e) => changeMcp(e.currentTarget.value)}>{#each data.running as p (p.name)}<option value={p.name}>{p.name}</option>{/each}</select></div>
-            {#if mcpWs}<p class="save-target">{t('sx.target', { target: mcpWs })}</p>{:else}<p class="muted sm">{t('sx.noWorkspace')}</p>{/if}
-            {#if mcpLoading}<p class="muted sm" role="status">{t('common.loading')}</p>{/if}
-            {#if mcpErr}<div class="load-error" role="alert"><span>{mcpErr}</span><button class="sm" disabled={mcpLoading || mcpBusy} onclick={loadMcp}>{t('sx.retry')}</button></div>{/if}
-            {#if mcp && mcpLoaded === mcpWs}
-              {#if mcp.servers.length}<div class="row mcp-health-bar" style="gap: 8px; margin: 4px 0 6px; flex-wrap: wrap; align-items: center"><button class="xs mcp-health-check" disabled={mcpHealthBusy || !mcpReady} onclick={() => checkMcpHealth(true)}><Icon name="refresh" size="s" /> {mcpHealthBusy ? t('mcph.checking') : t('mcph.check')}</button><span class="muted xs">{t('mcph.hint')}</span>{#if mcpHealthErr}<span class="sm bad" role="alert">{mcpHealthErr}</span>{/if}</div>{/if}
-              <div class="mcp-list">
-                {#each mcp.servers as s_ (s_.name)}<div class="mcp-row" data-mcp={s_.name}><span class="mono"><b>{s_.name}</b> <span class="muted">· {s_.transport}</span></span><span class="muted ell mono">{s_.transport === 'stdio' ? [s_.command, ...s_.args].join(' ') : s_.url}</span>{#if mcpHealthWs === mcpWs && mcpHealth[s_.name]}<span class="chip mcp-health {mcpHealth[s_.name].status}" title={mcpHealth[s_.name].detail}>{healthLabel(mcpHealth[s_.name])}</span>{/if}{#if s_.transport !== 'stdio'}<button class="xs mcp-login" aria-label={`${t('mcpa.login')} · ${s_.name}`} disabled={!mcpReady} onclick={() => mcpLogin(s_.name, 'claude')}><Icon name="key" size="s" /> {t('mcpa.login')}</button>{/if}<button class="xs ghost" aria-label={t('sx.removeMcp', { name: s_.name })} disabled={!mcpReady} onclick={() => removeMcp(s_.name)}>{t('mcp.remove')}</button></div>{:else}<div class="muted sm">{t('mcp.empty')}</div>{/each}
-              </div>
-              {#if mcpAuth}
-                <div class="card-s mcp-auth" style="margin-top: 10px">
-                  <div class="row" style="gap: 8px; align-items: center; flex-wrap: wrap"><b>{t('mcpa.title', { name: mcpAuth.name })}</b><span class="seg"><button class:active={mcpAuth.engine === 'claude'} onclick={() => mcpLogin(mcpAuth!.name, 'claude')}>Claude Code</button><button class:active={mcpAuth.engine === 'codex'} onclick={() => mcpLogin(mcpAuth!.name, 'codex')}>Codex</button></span><span class="sp"></span><button class="xs ghost" onclick={() => mcpLogin(mcpAuth!.name, mcpAuth!.engine, true)}>{t('mcpa.logout')}</button><button class="xs ghost" onclick={mcpAuthClose}>{t('mcpa.close')}</button></div>
-                  <p class="muted sm" style="margin: 6px 0">{t('mcpa.hint')}</p>
-                  {#if mcpAuth.error}<div class="err">{t('mcpa.failed', { e: mcpAuth.error })}</div>{/if}
-                  {#if mcpAuth.pty}<div class="login-term">{#key mcpAuth.pty}<Term project={mcpWs} id={mcpAuth.pty} onexit={(code) => { if (mcpAuth) mcpAuth = { ...mcpAuth, done: true, code }; }} />{/key}</div>{:else if !mcpAuth.error}<p class="muted sm">{t('mcpa.starting')}</p>{/if}
-                  {#if mcpAuth.pty && !mcpAuth.done}<div class="row" style="gap: 8px; margin-top: 8px"><input class="sm mono mcp-auth-paste" style="flex: 1" placeholder={t('mcpa.paste')} aria-label={t('mcpa.paste')} bind:value={mcpAuth.paste} onkeydown={(e) => { if (e.key === 'Enter') mcpAuthPaste(); }} /><button class="sm" disabled={!mcpAuth.paste.trim()} onclick={mcpAuthPaste}>{t('mcpa.pasteDo')}</button></div>{/if}
-                  {#if mcpAuth.done}<p class="muted sm" style="margin-top: 8px">{t('mcpa.done', { code: mcpAuth.code ?? 0 })}</p>{/if}
-                </div>
-              {/if}
-              <div class="frm mcp-form">
-                <label for="mcp-name">{t('mcp.name')}</label><input id="mcp-name" class="sm mono name" disabled={!mcpReady} bind:value={mcpForm.name} placeholder="context7" />
-                <label for="mcp-transport">{t('mcp.transport')}</label><select id="mcp-transport" class="sm transport" disabled={!mcpReady} bind:value={mcpForm.transport}><option value="stdio">stdio</option><option value="http">http</option><option value="sse">sse</option></select>
-                {#if mcpForm.transport === 'stdio'}
-                  <label for="mcp-command">{t('mcp.command')}</label><input id="mcp-command" class="sm mono command" disabled={!mcpReady} bind:value={mcpForm.command} placeholder="npx -y @modelcontextprotocol/server-everything" />
-                  <label for="mcp-env">{t('mcp.env')}</label><textarea id="mcp-env" class="mono env" rows="2" disabled={!mcpReady} bind:value={mcpForm.env} placeholder="API_KEY=…"></textarea>
-                {:else}
-                  <label for="mcp-url">{t('mcp.url')}</label><input id="mcp-url" class="sm mono url" disabled={!mcpReady} bind:value={mcpForm.url} placeholder="https://mcp.example.com/mcp" />
-                  <label for="mcp-headers">{t('mcp.headers')}</label><textarea id="mcp-headers" class="mono headers" rows="2" disabled={!mcpReady} bind:value={mcpForm.headers} placeholder="Authorization: Bearer …"></textarea>
-                {/if}
-                <span></span><span class="inl"><button class="sm primary add" disabled={!mcpReady || !mcpForm.name.trim() || (mcpForm.transport === 'stdio' ? !mcpForm.command.trim() : !mcpForm.url.trim())} onclick={addMcp}>{mcpBusy ? t('sx.saving') : t('mcp.add')}</button></span>
-              </div>
-              <p class="muted sm engines">{t('mcp.engines', { c: mcp.engines.claude ?? '—', x: mcp.engines.codex ?? '—', g: mcp.engines.gemini ?? '—' })}{#if mcpApplied}{' '}· {Object.entries(mcpApplied).map(([k, v]) => `${k}: ${v}`).join(' · ')}{/if}</p>
-              <p class="muted xs">{t('mcp.newSessions')}</p>
-            {/if}
-          </div>
+          <McpServers />
+        {:else if ui.settingsTab === 'skills'}
+          <SkillsTab />
+        {:else if ui.settingsTab === 'login'}
+          <LoginDevices />
         {:else if ui.settingsTab === 'perm'}
           <div class="card-s fs"><h3>{t('set.policyTitle')}</h3><p>{t('set.policyHint')}</p>
             <div class="frm"><span>{t('set.policyBypass')}</span><span class="row" style="gap: 10px"><button class="switch" aria-label={t('set.policyBypass')} class:on={policy?.bypass} aria-pressed={!!policy?.bypass} disabled={!policy || policyBusy || policyLoading} onclick={() => setPolicy(!policy?.bypass)}></button><span class="muted sm">{policy ? (policy.bypass ? t('set.policyOn') : t('set.policyOff')) : policyError ? t('sx.settingsFailed') : t('common.loading')}</span></span></div>
@@ -753,7 +817,7 @@
           </div>
           <div class="card-s fs"><h3>{t('set.permTitle')}</h3><p>{t('set.permHint')}</p>
             {#if settings}<div class="frm"><span>{t('set.cacheClaude')}</span><select class="sm" aria-label={t('set.cacheClaude')} value={perm.cache_claude ?? 'auto'} onchange={(e) => save({ defaults: { ...settings!.defaults, cache_claude: (e.target as HTMLSelectElement).value } })}><option value="auto">auto</option><option value="5m">5m</option><option value="1h">1h</option></select><span class="muted xs" style="grid-column: 1 / -1">{t('set.cacheClaudeHint')}</span></div>
-            <div class="frm"><span>{t('set.permClaude')}</span><select class="sm" aria-label={t('set.permClaude')} value={perm.perm_claude ?? 'default'} onchange={(e) => save({ defaults: { ...settings!.defaults, perm_claude: (e.target as HTMLSelectElement).value } })}>{#each MODES_FOR.claude as x (x)}<option value={x}>{modeLabel(x)}</option>{/each}</select><span>{t('set.permCodex')}</span><select class="sm" aria-label={t('set.permCodex')} value={perm.perm_codex ?? 'on-request'} onchange={(e) => save({ defaults: { ...settings!.defaults, perm_codex: (e.target as HTMLSelectElement).value } })}>{#each MODES_FOR.codex as x (x)}<option value={x}>{modeLabel(x)}</option>{/each}</select><span>{t('set.permGemini')}</span><select class="sm" aria-label={t('set.permGemini')} value={perm.perm_gemini ?? 'default'} onchange={(e) => save({ defaults: { ...settings!.defaults, perm_gemini: (e.target as HTMLSelectElement).value } })}>{#each MODES_FOR.gemini as x (x)}<option value={x}>{modeLabel(x)}</option>{/each}</select></div>{/if}
+            <div class="frm"><span>{t('set.permClaude')}</span><select class="sm" aria-label={t('set.permClaude')} value={perm.perm_claude ?? 'default'} onchange={(e) => save({ defaults: { ...settings!.defaults, perm_claude: (e.target as HTMLSelectElement).value } })}>{#each MODES_FOR.claude as x (x)}<option value={x}>{modeLabel(x)}</option>{/each}</select><span>{t('set.permCodex')}</span><select class="sm" aria-label={t('set.permCodex')} value={perm.perm_codex ?? 'on-request'} onchange={(e) => save({ defaults: { ...settings!.defaults, perm_codex: (e.target as HTMLSelectElement).value } })}>{#each MODES_FOR.codex as x (x)}<option value={x}>{modeLabel(x)}</option>{/each}</select></div>{/if}
           </div>
         {:else if ui.settingsTab === 'look'}
           <Appearance />
@@ -783,16 +847,17 @@
             {#if hostsLoaded && !hosts.length}<p class="muted sm">{t('hosts.none')}</p>{/if}
             {#each hosts as h (h.name)}
               <div class="host-row" data-host={h.name} class:off={h.disabled}>
-                <div class="row" style="gap: 8px; flex-wrap: wrap; align-items: center;">
+                <div class="row host-line" style="gap: 8px; flex-wrap: wrap; align-items: center;">
                   <button class="switch host-switch" class:on={!h.disabled} aria-pressed={!h.disabled} aria-label={t('hosts.switch')} title={h.disabled ? t('hosts.switchOnHint') : t('hosts.switchOffHint')} disabled={!!hostBusy || !h.addr} onclick={() => hostToggle(h)}></button>
                   <b class="mono">{h.name}</b>
                   {#if h.addr}<span class="muted sm mono">{h.addr}:{h.port}</span>{/if}
                   <span class="badge {h.disabled ? '' : h.status === 'online' ? 'ok' : h.status === 'offline' ? 'bad' : ''}">{hostStatus(h)}</span>
                   {#if hostBehind(h)}<span class="badge warn">{t('hosts.behind')}</span><button class="sm" disabled={!!hostBusy} onclick={() => hostUpdate(h)}>{t('hosts.updateAgentd')}</button>{/if}
-                  <span class="sp"></span>
-                  <button class="sm" disabled={!!hostBusy || !h.addr || h.disabled} onclick={() => hostProbe(h)}>{t('hosts.probe')}</button>
-                  <button class="sm" disabled={!!hostBusy} onclick={() => hostCode(h)}>{t('hosts.code')}</button>
-                  <button class="sm danger" disabled={!!hostBusy} onclick={() => hostRemove(h)}>{t('hosts.remove')}</button>
+                  <span class="host-acts">
+                    <button class="sm" disabled={!!hostBusy || !h.addr || h.disabled} onclick={() => hostProbe(h)}>{t('hosts.probe')}</button>
+                    <button class="sm" disabled={!!hostBusy} onclick={() => hostCode(h)}>{t('hosts.code')}</button>
+                    <button class="sm danger" disabled={!!hostBusy} onclick={() => hostRemove(h)}>{t('hosts.remove')}</button>
+                  </span>
                 </div>
                 <div class="muted xs" style="margin-top: 4px;">
                   {#if h.addr}{h.os} {h.arch} · {h.user}@{h.hostname || h.addr} · {h.llm ? t('hosts.llm', { provider: h.llm }) : t('hosts.llmNone')}{#if h.llm_url}{' '}· {h.llm_url}{/if}{:else}{t('hosts.notInstalled')}{/if}
@@ -822,6 +887,7 @@
             <p class="muted xs" style="margin-top: 6px;">{t('hosts.addHint')}</p>
           </div>
         {:else if ui.settingsTab === 'voice'}
+          <TalkSettings />
           <div class="card-s fs voice" style="max-width: 760px">
             <h3>{t('voice.title')}</h3>
             <p class="muted sm">{t('voice.intro')}</p>
@@ -910,21 +976,32 @@
             {/if}
           </div>
         {:else}
-          <div class="card-s fs"><h3>{t('set.aboutTitle')}</h3><div class="frm"><span>{t('set.service')}</span><span>cloudos-agents {data.health?.version ?? '—'}</span><span>{t('set.core')}</span><span>cloudd {data.health?.cloudd_version ?? (data.health?.cloudd ? 'ok' : t('api.offline'))}</span><span>agentd</span><span>{data.running.filter(p => p.reachable).length} {t('set.of')} {data.running.length} {t('set.aboutWs')}</span><span>{t('hub.events')}</span><span class="hub-state">{data.hubLive ? t('hub.live') : t('hub.poll')}{#if data.health?.hub_subscriptions != null}{' '}· {t('hub.subs', { n: data.health.hub_subscriptions })}{/if}</span><span>{t('set.docs')}</span><span><a href="https://github.com/" target="_blank" rel="noopener">docs/agents-ux.md</a> · ADR-006</span></div></div>
-          <div class="card-s fs" style="margin-top: 14px"><h3>{t('set.uiTitle')}</h3><p>{t('set.uiHint')}</p>
+          <div class="card-s fs"><h3>{t('set.aboutTitle')}</h3><div class="frm"><span>{t('set.service')}</span><span>cloudos-agents {data.health?.version ?? '—'}</span><span>{t('set.core')}</span><span>cloudd {data.health?.cloudd_version ?? (data.health?.cloudd ? 'ok' : t('api.offline'))}</span><span>agentd</span><span>{data.running.filter(p => p.reachable).length} {t('set.of')} {data.running.length} {t('set.aboutWs')}</span><span>{t('hub.events')}</span><span class="hub-state">{data.hubLive ? t('hub.live') : t('hub.poll')}{#if data.health?.hub_subscriptions != null}{' '}· {t('hub.subs', { n: data.health.hub_subscriptions })}{/if}</span><span>{t('set.docs')}</span><span><a href="https://github.com/agentverse-os/AgentVerse-OS" target="_blank" rel="noopener">agentverse-os/AgentVerse-OS</a></span></div></div>
+          <div class="card-s fs" style="margin-top: 14px"><h3>{t('set.uiTitle')}</h3>
+            <!-- one app, two modes: the Desktop instead of "Agents"; the choice is remembered on this device -->
+            {#if statusSettled}
+              <div class="app-mode">
+                <div class="row" style="gap: 6px 10px; flex-wrap: wrap; align-items: center"><b>{t('set.modeTitle')}</b><span class="muted sm">{t('set.modeNow')}</span>
+                  {#if !onSeparate}<button class="sm mode-desktop" onclick={leaveForDesktop}><Icon name="monitor" size="s" /> {t('set.modeDesktop')}</button>{/if}</div>
+                {#if onSeparate}<p class="muted sm mode-legacy">{t('set.installSeparateHere')}{#if mainUrl}{' '}{t('set.modeLegacy')} <a class="mono mode-url" href={mainUrl}>{mainUrl}</a>{/if}</p>
+                {:else}<p class="muted sm mode-hint">{t('set.modeHint')}</p>{/if}
+              </div>
+            {/if}
+            <p>{t('set.uiHint')}</p>
             <p class="muted sm chat-cache-line">{t('set.chatCache', { n: chatCacheN })} · {t('set.chatCacheHint')}</p>
             {#if storageUse}<p class="muted sm storage-line">{t('set.storage', { used: fmtMb(storageUse.used), quota: fmtMb(storageUse.quota) })} · {data.storagePersisted ? t('set.storagePersistent') : t('set.storageBestEffort')}{#if data.storagePersisted === false || data.storagePersisted === null} <button class="xs ghost storage-persist" onclick={() => data.persistStorage().then(loadStorage)}>{t('set.storageAsk')}</button>{/if}</p>{/if}
             <div class="frm"><span>{t('set.uiBuild')}</span><span class="mono">{data.uiBuild() || '—'}{#if data.uiServerBuild && data.uiServerBuild !== data.uiBuild()}{' '}· <span style="color: var(--warn)">{t('set.uiServer', { b: data.uiServerBuild })}</span>{/if}</span></div>
             <div class="row" style="gap: 8px; margin-top: 8px; flex-wrap: wrap"><button class="sm primary reset-cache" onclick={hardReload}><Icon name="refresh" size="s" /> {t('set.resetCache')}</button><button class="sm ghost" onclick={() => data.checkUiFresh().then(() => toast(data.uiStale ? t('upd.banner') : t('set.uiFresh')))}>{t('set.uiCheck')}</button></div>
             <!-- install to the home screen: a button when the browser gave beforeinstallprompt; otherwise a per-platform
-                 hint -->
-            <div class="install" style="margin-top: 14px">
-              {#if data.installed}<p class="muted sm"><Icon name="check" size="s" /> {t('set.installDone')}</p>
-              {:else if data.installPrompt}<button class="sm primary install-btn" onclick={async () => { const p = data.installPrompt!; try { await p.prompt(); } catch {} }}><Icon name="download" size="s" /> {t('set.install')}</button><p class="muted sm" style="margin-top: 6px">{t('set.installHint')}</p>
-              {:else}<p class="muted sm install-hint">{t('set.installManual')}</p>{/if}
-              {#if agentsUrl && !onSeparate}<p class="muted sm install-separate" style="margin-top: 6px"><Icon name="download" size="s" /> {t('set.installSeparate')} <a class="install-url mono" href={agentsUrl}>{agentsUrl}</a> <button type="button" class="xs ghost install-copy" onclick={copyInstallUrl}>{t('set.installCopy')}</button><br><span>{t('set.installSeparateHint')}</span></p>
-              {:else if onSeparate}<p class="muted sm install-separate-here"><Icon name="check" size="s" /> {t('set.installSeparateHere')}</p>{/if}
-            </div>
+                 hint. The separate address offers no install any more: the one app installs from the main address, the
+                 line above says where -->
+            {#if !onSeparate || data.installed}
+              <div class="install" style="margin-top: 14px">
+                {#if data.installed}<p class="muted sm"><Icon name="check" size="s" /> {t('set.installDone')}</p>
+                {:else if data.installPrompt}<button class="sm primary install-btn" onclick={async () => { const p = data.installPrompt!; try { await p.prompt(); } catch {} }}><Icon name="download" size="s" /> {t('set.install')}</button><p class="muted sm" style="margin-top: 6px">{t('set.installHint')}</p>
+                {:else}<p class="muted sm install-hint">{t('set.installManual')}</p>{/if}
+              </div>
+            {/if}
           </div>
         {/if}
       </div>
@@ -933,6 +1010,10 @@
 </main>
 
 <style>
+  /* one app, two modes: the switch stands first in the card; the address on the separate install wraps anywhere */
+  .app-mode { margin: 2px 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .app-mode p { margin: 6px 0 0; }
+  .app-mode .mode-url { overflow-wrap: anywhere; }
   fieldset.frm { border: 0; padding: 0; min-width: 0; margin: 0 0 14px; }
   .prices-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; } .prices-head > div { flex: 1 1 240px; min-width: 0; } .prices-head .prices-sync { flex: none; }
   .prices-synced { margin: 2px 0 8px; overflow-wrap: anywhere; }
@@ -940,6 +1021,8 @@
   .pg-toggle[aria-expanded="false"] :global(svg) { transform: rotate(-90deg); } .pg-toggle :global(svg) { transition: transform var(--dur); color: var(--fg-3); }
   .voice-ready { color: var(--fg-3); } .voice-ready.ok { color: var(--ok); }
   .browser-tbl .browser-port { width: 92px; }
+  /* (its last column, "Agent browser", stood past the edge of a phone) */
+  @media (max-width: 599px) { .browser-tbl th { white-space: normal; vertical-align: bottom; line-height: 1.3; } .browser-tbl :is(th, td) { padding-inline: 5px; } .browser-tbl td.mono { white-space: normal; overflow-wrap: anywhere; } .browser-tbl .browser-port { width: 62px; padding-inline: 6px; } }
   .voice-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .voice-check-result { flex: 1 1 100%; overflow-wrap: anywhere; } .voice-check-result.ok { color: var(--ok); } .voice-check-result.bad { color: var(--bad); }
   .voice .keyrow .link, .voice-key-state .link { background: none; border: 0; padding: 0; height: auto; min-height: 0 !important; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
@@ -952,7 +1035,9 @@
   .frm > label { color: var(--fg-2); }
   .opts { display: flex; flex-wrap: wrap; gap: 6px; }
   @media (pointer: coarse) { .settings button:not(.switch), .settings select, .settings input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; } .settings .radios label { min-height: 44px; } }
-  @media (max-width: 599px) { .settings :global(.page-h) { flex-wrap: wrap; gap: 8px; } .settings :global(.page-h > div) { flex: 1 1 100%; } .frm > label { margin-top: 4px; } }
+  @media (max-width: 599px) { .settings :global(.page-h) { flex-wrap: wrap; gap: 8px; } .settings :global(.page-h > div) { flex: 1 1 100%; } .frm > label { margin-top: 4px; }
+    /* (the spacer sent two buttons to the right and left the third at the left of the next line: both lines start at the left edge) */
+    .settings :global(.page-h > .sp) { display: none; } }
   .devcode { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .devcode .code { font-size: 22px; letter-spacing: .12em; padding: 6px 14px; border: 1px dashed var(--line-1); border-radius: var(--r-2); background: var(--bg-3); }
   .gate .gtarget { border-top: 1px solid var(--line-2); padding: 10px 0 4px; }
@@ -960,13 +1045,37 @@
   .glogin-row { display: grid; grid-template-columns: 24px 90px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; }
   .glogin-row.off { opacity: .6; }
   .glogin-row .gp { font-family: var(--mono); font-size: 12px; color: var(--fg-2); }
-  .glogin-row .pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; background: rgb(var(--ok-rgb, 80 200 120) / .15); color: var(--ok); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-  .glogin-row .pill.off { background: var(--bg-4); color: var(--fg-3); } .glogin-row .pill.warn { background: rgb(242 184 75 / .15); color: var(--warn); }
+  .glogin-row .pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; background: rgb(var(--ok-rgb, 80 200 120) / .15); color: var(--ok-text); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  .glogin-row .pill.off { background: var(--bg-4); color: var(--fg-3); } .glogin-row .pill.warn { background: rgb(242 184 75 / .15); color: var(--warn-text); }
   .glogin-row .gacts { display: inline-flex; gap: 4px; align-items: center; }
-  .glims { padding: 0 0 6px 32px; }
-  @media (max-width: 599px) { .glogin-row { grid-template-columns: 24px minmax(0, 1fr) auto; } .glogin-row .gp { display: none; } .glogin-row .av { grid-column: 1; grid-row: 1; } .glogin-row .ell { grid-column: 2; grid-row: 1; } .glogin-row .pill { grid-column: 2; grid-row: 2; justify-self: start; max-width: 100%; } .glogin-row .gacts { grid-column: 3; grid-row: 1 / 3; } .glims { padding-left: 0; } .gate .gtarget .ghint { flex: 1 1 160px; min-width: 0; } .gate .gtarget .row > b { overflow-wrap: anywhere; } }
+  /* the quotas of a proxy sign-in in its row, compactly — between the name and the state on a wide screen, a line of
+     their own under the state on a phone; a window's own name (a model's allowance) wraps anywhere */
+  @media (min-width: 600px) { .glogin-row.hasq { grid-template-columns: 24px 90px minmax(0, 1fr) auto auto auto; } }
+  .glogin-row .gq { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px 10px; max-width: 26em; min-width: 0; overflow-wrap: anywhere; font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .glogin-row .gqw { min-width: 0; } .glogin-row .gqw.warn { color: var(--warn-text); } .glogin-row .gqw.bad { color: var(--bad-text); }
+  .glogin-row .gq-sig { font-size: 11px; }
+  .gtarget .gver { font-variant-numeric: tabular-nums; }
+  .gplug-off { padding: 5px 0; }
+  @media (max-width: 599px) { .glogin-row { grid-template-columns: 24px minmax(0, 1fr) auto; } .glogin-row .gp { display: none; } .glogin-row .av { grid-column: 1; grid-row: 1; } .glogin-row .ell { grid-column: 2; grid-row: 1; } .glogin-row .pill { grid-column: 2; grid-row: 2; justify-self: start; max-width: 100%; } .glogin-row .gacts { grid-column: 3; grid-row: 1 / 3; } .glogin-row .gq { grid-column: 2 / -1; grid-row: 3; justify-content: flex-start; max-width: none; } .gate .gtarget .ghint { flex: 1 1 160px; min-width: 0; } .gate .gtarget .row > b { overflow-wrap: anywhere; } }
+  /* a window with a name of its own in an account card: the name on a line of its own above the bar */
+  .acct-card .lrow.named .lbl { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; } .acct-card .lrow.named .bar { grid-column: 1 / 3; }
+  /* (on a phone the share stands beside the name, which leaves it its place) */
+  @media (max-width: 599px) { .acct-card .lrow.named .lbl { grid-column: 1; } }
   .gflow { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line-1); border-radius: var(--r-2); background: var(--bg-2); }
   .login-term { height: 360px; margin-top: 10px; }
   .ok-note { color: var(--ok); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
   .err { color: var(--bad); font-size: 12.5px; }
+  /* the notice of a sign-in (a renewed card is named), the note of a pair of cards, a failed terminal sign-in — foreign
+     text (labels, the terminal's lines) wraps anywhere and never widens the page */
+  .ok-note.login-done { min-width: 0; align-items: flex-start; } .ok-note.login-done > span { min-width: 0; overflow-wrap: anywhere; } .ok-note.login-done :global(svg) { flex: none; margin-top: 2px; }
+  .acct-card .badges .dup-note { align-self: center; min-width: 0; overflow-wrap: anywhere; }
+  /* a state line keeps its text beside the mark and wraps it there; the button follows where there is room */
+  .acct-card .lerr:is(.login-needs, .login-unknown, .login-other) > span { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; } .acct-card .lerr:is(.login-needs, .login-unknown, .login-other) :global(svg) { flex: none; }
+  .login-fail { margin-top: 10px; display: grid; gap: 6px; min-width: 0; }
+  .login-fail .lf-title { display: flex; gap: 6px; align-items: flex-start; color: var(--bad); font-size: 13px; min-width: 0; }
+  .login-fail .lf-title > span { min-width: 0; overflow-wrap: anywhere; } .login-fail .lf-title :global(svg) { flex: none; margin-top: 2px; }
+  .login-fail .lf-tail { font-family: var(--mono); font-size: 12px; line-height: 1.45; padding: 8px 10px; background: var(--bg-3); border: 1px solid var(--line-2); border-radius: var(--r-1); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; max-height: 240px; overflow-y: auto; }
+  .login-fail .lf-hint { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+  /* a service's own words (errors) wrap anywhere */
+  .err.foreign { overflow-wrap: anywhere; min-width: 0; }
 </style>

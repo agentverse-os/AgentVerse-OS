@@ -31,7 +31,7 @@ login:
   user: null
 name: autobase-coolify
 notes:
-- 'autobase-api: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'autobase-api: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null
@@ -42,13 +42,13 @@ route:
 schema: 1
 settings:
 - env: PG_CONSOLE_LOGGER_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: pg console logger level
   options: null
   required: false
   type: text
 - env: CORS_ORIGIN
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: cors origin
   options: null
   required: false

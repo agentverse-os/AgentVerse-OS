@@ -3,8 +3,10 @@
 # Run after 04-zfs/zfs-layout.sh (/var/lib/docker and tank/workspaces are needed).
 #
 #   sudo ./install-host.sh all
-#   sudo ./install-host.sh docker | incus | tailscale | firewall | verify
+#   sudo ./install-host.sh docker | incus | tailscale | firewall | modules | access | verify
 set -euo pipefail
+# the texts in the language of the terminal (bootstrap/i18n.sh)
+. "$(cd "$(dirname "$0")/.." && pwd)/i18n.sh"
 
 INCUS_CHANNEL="${INCUS_CHANNEL:-lts-7.0}"     # check the current channel name at https://pkgs.zabbly.com/incus/
 POOL="${POOL:-tank}"
@@ -19,7 +21,7 @@ install_docker() {
   apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-compose-plugin
   install -m 0644 "$(dirname "$0")/docker-daemon.json" /etc/docker/daemon.json
   systemctl restart docker
-  docker info --format 'Docker {{.ServerVersion}} · storage {{.Driver}} · data-root {{.DockerRootDir}} · iptables backend: см. docker info | grep -i firewall'
+  docker info --format "$(T 'Docker {{.ServerVersion}} · storage {{.Driver}} · data-root {{.DockerRootDir}} · iptables backend: see docker info | grep -i firewall')"
 }
 
 install_incus() {
@@ -47,7 +49,7 @@ EOF
     if command -v zfs >/dev/null 2>&1 && zfs list "${POOL}/workspaces" >/dev/null 2>&1; then
       storage=$'  driver: zfs\n  config:\n    source: '"${POOL}"$'/workspaces\n    volume.zfs.block_mode: "true"'
     else
-      echo "нет dataset ${POOL}/workspaces — пул Incus default на драйвере dir (без снапшотов ZFS для workspaces)"
+      echo "$(T 'no dataset %s/workspaces — the Incus pool default is on the dir driver (no ZFS snapshots of the workspaces)' "${POOL}")"
       storage=$'  driver: dir'
     fi
     incus admin init --preseed <<EOF
@@ -78,9 +80,9 @@ PORT="41641"
 FLAGS=""
 TS_PERMIT_CERT_UID=""
 EOF
-  echo "дальше: sudo tailscale up --hostname=<box>  (в админке tailnet: MagicDNS и HTTPS Certificates → Enable HTTPS)"
-  echo "если на хосте ещё работает другой VPN из диапазона 100.64.0.0/10 (NetBird): sudo tailscale up --hostname=<box> --netfilter-mode=off,"
-  echo "иначе правило ts-input DROP отрежет доступ по нему (Tailscale CGNAT interoperability)"
+  echo "$(T 'next: sudo tailscale up --hostname=<box>  (in the admin console of the tailnet: MagicDNS and HTTPS Certificates → Enable HTTPS)')"
+  echo "$(T 'if the host runs another VPN of the range 100.64.0.0/10 too (NetBird): sudo tailscale up --hostname=<box> --netfilter-mode=off,')"
+  echo "$(T 'or the rule ts-input DROP cuts the access through it off (Tailscale CGNAT interoperability)')"
 }
 
 configure_sysctl() {
@@ -116,7 +118,21 @@ install can /bin/false
 install n_hdlc /bin/false
 EOF
   local m; for m in sctp dccp tipc rds appletalk ax25 netrom rose x25 atm can n_hdlc; do
-    if grep -q "^$m " /proc/modules 2>/dev/null; then modprobe -r "$m" 2>/dev/null || echo "модуль $m уже загружен и занят — исчезнет после перезагрузки"; fi
+    if grep -q "^$m " /proc/modules 2>/dev/null; then modprobe -r "$m" 2>/dev/null || echo "$(T 'the module %s is loaded and in use — it goes after a reboot' "$m")"; fi
+  done
+}
+
+configure_access() {
+  # The way into the host must survive the host running out of memory: once a workspace took everything, sshd and
+  # tailscaled had their code evicted with everybody else's, and only a reset was left. `MemoryMin` keeps this much of a
+  # unit's memory out of reclaim; the same amount is reserved on the parent slice, otherwise the kernel does not honour
+  # it. `set-property` applies at once and persists (/etc/systemd/system.control). The core protects itself (it locks
+  # its own memory at start).
+  local u
+  systemctl set-property system.slice MemoryMin=256M
+  for u in ssh.service sshd.service tailscaled.service; do
+    systemctl cat "$u" >/dev/null 2>&1 || continue
+    case "$u" in tailscaled.service) systemctl set-property "$u" MemoryMin=128M ;; *) systemctl set-property "$u" MemoryMin=64M ;; esac
   done
 }
 
@@ -141,8 +157,8 @@ WantedBy=multi-user.target
 EOF
   # Docker after Incus: the project gates live on macvlan networks whose parents are the Incus bridges (net-*). When
   # Docker starts first, the bridges do not exist yet, the macvlan driver does not load those networks and the gates
-  # stay down after a boot (the stand, 2026-11-04: three projects without their LLM route). cloudd repairs such gates
-  # itself (Service::ensure_gate_running), the start order removes the cause.
+  # stay down after a boot (seen on a live server: three projects without their LLM route). cloudd repairs such
+  # gates itself (Service::ensure_gate_running), the start order removes the cause.
   mkdir -p /etc/systemd/system/docker.service.d
   printf '[Unit]\nAfter=incus.service\nWants=incus.service\n' > /etc/systemd/system/docker.service.d/10-after-incus.conf
   systemctl daemon-reload
@@ -153,8 +169,8 @@ verify() {
   echo "== docker";  docker run --rm alpine:3.20 sh -c 'wget -qO- https://1.1.1.1 >/dev/null && echo "PASS docker egress"' || echo "FAIL docker egress"
   echo "== incus";   incus storage list; incus network list
   echo "== firewall"; iptables -S DOCKER-USER 2>/dev/null | head -5 || nft list chain ip filter DOCKER-USER 2>/dev/null | head
-  echo "== tailscale"; tailscale status --self --peers=false 2>/dev/null || echo "tailscale не поднят: sudo tailscale up"
-  echo "Проверка Incus egress делается в 02-networking/spike-net.sh (после создания сети проекта)."
+  echo "== tailscale"; tailscale status --self --peers=false 2>/dev/null || echo "$(T 'tailscale is not up: sudo tailscale up')"
+  echo "$(T 'The way out of Incus is checked once the network of a project is made.')"
 }
 
 case "${1:-all}" in
@@ -163,8 +179,9 @@ case "${1:-all}" in
   tailscale) install_tailscale ;;
   firewall)  configure_sysctl; configure_modules; configure_firewall ;;
   modules)   configure_modules ;;
+  access)    configure_access ;;
   verify)    verify ;;
-  all)       apt-get update -q; apt-get install -y -q curl ca-certificates gnupg zfsutils-linux
-             install_docker; install_incus; configure_sysctl; configure_modules; configure_firewall; install_tailscale; verify ;;
-  *) echo "usage: $0 {all|docker|incus|tailscale|firewall|modules|verify}"; exit 1 ;;
+  all)       apt-get update -q; apt-get install -y -q curl ca-certificates gnupg zfsutils-linux nftables
+             install_docker; install_incus; configure_sysctl; configure_modules; configure_firewall; install_tailscale; configure_access; verify ;;
+  *) echo "usage: $0 {all|docker|incus|tailscale|firewall|modules|access|verify}"; exit 1 ;;
 esac

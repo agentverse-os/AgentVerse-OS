@@ -42,7 +42,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DATABASE
-  hint: 'по умолчанию: redmine-db'
+  hint: 'default: redmine-db'
   label: postgres database
   options: null
   required: false

@@ -35,13 +35,13 @@ route:
 schema: 1
 settings:
 - env: DISABLE_LOGO
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable logo
   options: null
   required: false
   type: text
 - env: DISABLE_STORAGE_MANAGEMENT
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable storage management
   options: null
   required: false

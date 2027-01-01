@@ -27,9 +27,9 @@ login:
   user: admin
 name: frigate-umbrel
 notes:
-- 'порт 8554:8554 (web) не публикуется: доступ только через edge/gate'
-- 'порт 8555:8555/tcp (web) не публикуется: доступ только через edge/gate'
-- 'порт 8555:8555/udp (web) не публикуется: доступ только через edge/gate'
+- 'port 8554:8554 (web) is not published: access only through edge/gate'
+- 'port 8555:8555/tcp (web) is not published: access only through edge/gate'
+- 'port 8555:8555/udp (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

@@ -1,6 +1,6 @@
-//! Model routes for the simple chat (docs/agents-ux.md §6.1): llm provider gate apps (local and external) and accounts with a
-//! key (OpenRouter, OpenAI, Anthropic via an OpenAI-compatible address, a custom address like Ollama). Keys stay in the
-//! core: the "Agents" service sees only the route id, the model list and the streaming `chat/completions` proxy.
+//! Model routes for the simple chat: llm gate apps (local and external) and accounts with a key (OpenRouter, OpenAI,
+//! Anthropic via an OpenAI-compatible address, a custom address like Ollama). Keys stay in the core: the "Agents" service
+//! sees only the route id, the model list and the streaming `chat/completions` proxy.
 use crate::service::Service;
 use anyhow::{anyhow, bail, Result};
 use serde::Serialize;
@@ -57,7 +57,7 @@ impl Service {
     }
 
     pub async fn llm_route(&self, id: &str) -> Result<LlmRoute> {
-        self.llm_routes().await?.into_iter().find(|r| r.id == id).ok_or_else(|| anyhow!("маршрут не найден: {id}"))
+        self.llm_routes().await?.into_iter().find(|r| r.id == id).ok_or_else(|| anyhow!(said!("route not found: {id}")))
     }
 
     /// Route models: `GET <base>/models` → {id, name, context, price_in, price_out} (prices — OpenRouter, $ per 1M tokens;
@@ -67,7 +67,7 @@ impl Service {
         // gate: real ids (in the Anthropic list the proxy masks non-Claude models) and groups by account
         // channels
         if let Some(app) = r.id.strip_prefix("gate:") {
-            let t = self.gate_targets().await?.into_iter().map(|(t, _)| t).find(|t| t.app == app).ok_or_else(|| anyhow!("gate {app} не найден"))?;
+            let t = self.gate_targets().await?.into_iter().map(|(t, _)| t).find(|t| t.app == app).ok_or_else(|| anyhow!(said!("gate {app} not found")))?;
             let list: Vec<Value> = self.gate_model_list(&t).await.into_iter().map(|m| json!({ "id": m.get("id"), "name": m.get("name").and_then(|n| n.as_str()).or_else(|| m.get("id").and_then(|i| i.as_str())),
                 "context": m.get("context"), "price_in": Value::Null, "price_out": Value::Null, "vision": Value::Null, "tools": Value::Null,
                 "provider": m.get("provider"), "provider_title": m.get("provider_title"), "vendor": m.get("owned_by"), "kind": m.get("kind"), "family": m.get("family") })).collect();
@@ -76,8 +76,8 @@ impl Service {
         let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build()?;
         let mut req = http.get(format!("{}/models", r.base)).header("Accept", "application/json").header("anthropic-version", "2023-06-01");
         if let Some(k) = &r.key { req = req.bearer_auth(k).header("x-api-key", k); }
-        let resp = req.send().await.map_err(|e| anyhow!("маршрут {}: {e}", r.title))?;
-        if !resp.status().is_success() { bail!("маршрут {}: /models {}", r.title, resp.status()); }
+        let resp = req.send().await.map_err(|e| anyhow!(said!("route {}: {e}", r.title)))?;
+        if !resp.status().is_success() { bail!(said!("route {}: /models {}", r.title, resp.status())); }
         let v: Value = resp.json().await?;
         let per_m = |x: Option<&Value>| x.and_then(|p| p.as_str().and_then(|s| s.parse::<f64>().ok()).or_else(|| p.as_f64())).map(|p| p * 1_000_000.0);
         let mut list: Vec<Value> = v.get("data").and_then(|d| d.as_array()).cloned().unwrap_or_default().iter().filter_map(|m| {
@@ -104,19 +104,18 @@ impl Service {
         let http = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(15)).timeout(std::time::Duration::from_secs(600)).build()?;
         let mut req = http.post(format!("{}/chat/completions", r.base)).header("Accept", "text/event-stream, application/json").header("HTTP-Referer", "https://agentverse.local").header("X-Title", "AgentVerse OS").json(body);
         if let Some(k) = &r.key { req = req.bearer_auth(k).header("x-api-key", k); }
-        req.send().await.map_err(|e| anyhow!("маршрут {}: {e}", r.title))
+        req.send().await.map_err(|e| anyhow!(said!("route {}: {e}", r.title)))
     }
 
-    /// Image generation on a route (slice 37): the route's `/images/generations`, the key stays in the core; the provider answer
-    /// as is.
+    /// Image generation on a route: the route's `/images/generations`, the key stays in the core; the provider answer as is.
     pub async fn llm_images(&self, id: &str, body: &Value) -> Result<Value> {
         let r = self.llm_route(id).await?;
         let http = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(15)).timeout(std::time::Duration::from_secs(300)).build()?;
         let mut req = http.post(format!("{}/images/generations", r.base)).header("HTTP-Referer", "https://agentverse.local").header("X-Title", "AgentVerse OS").json(body);
         if let Some(k) = &r.key { req = req.bearer_auth(k).header("x-api-key", k); }
-        let resp = req.send().await.map_err(|e| anyhow!("маршрут {}: {e}", r.title))?;
+        let resp = req.send().await.map_err(|e| anyhow!(said!("route {}: {e}", r.title)))?;
         let status = resp.status(); let text = resp.text().await.unwrap_or_default();
-        if !status.is_success() { anyhow::bail!("маршрут {}: {} {}", r.title, status.as_u16(), text.chars().take(300).collect::<String>()) }
+        if !status.is_success() { anyhow::bail!(said!("route {}: {} {}", r.title, status.as_u16(), text.chars().take(300).collect::<String>())) }
         Ok(serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({ "raw": text })))
     }
 }

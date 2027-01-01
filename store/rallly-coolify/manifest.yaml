@@ -50,7 +50,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: rallly'
+  hint: 'default: rallly'
   label: postgres db
   options: null
   required: false
@@ -62,7 +62,7 @@ settings:
   required: false
   type: text
 - env: REGISTRATION_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: registration enabled
   options: null
   required: false
@@ -86,7 +86,7 @@ settings:
   required: false
   type: text
 - env: SMTP_SECURE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: smtp secure
   options: null
   required: false
@@ -104,7 +104,7 @@ settings:
   required: false
   type: text
 - env: SMTP_TLS_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: smtp tls enabled
   options: null
   required: false

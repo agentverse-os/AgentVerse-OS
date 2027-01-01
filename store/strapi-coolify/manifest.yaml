@@ -52,13 +52,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: strapi'
+  hint: 'default: strapi'
   label: postgresql database
   options: null
   required: false
   type: text
 - env: STRAPI_TELEMETRY_DISABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: strapi telemetry disabled
   options: null
   required: false
@@ -70,31 +70,31 @@ settings:
   required: false
   type: text
 - env: NODE_ENV
-  hint: 'по умолчанию: development'
+  hint: 'default: development'
   label: node env
   options: null
   required: false
   type: text
 - env: BROWSER
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: browser
   options: null
   required: false
   type: text
 - env: STRAPI_PLUGIN_I18N_INIT_LOCALE_CODE
-  hint: 'по умолчанию: en'
+  hint: 'default: en'
   label: strapi plugin i18n init locale code
   options: null
   required: false
   type: text
 - env: STRAPI_ENFORCE_SOURCEMAPS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: strapi enforce sourcemaps
   options: null
   required: false
   type: text
 - env: FAST_REFRESH
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: fast refresh
   options: null
   required: false

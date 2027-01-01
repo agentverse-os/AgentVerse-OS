@@ -1,9 +1,8 @@
-//! Moving a session between workspaces (ADR-006, "Chat" section → "promote to a project"): export is a tar with a manifest
-//! (Meta), our `events.jsonl` journal, the provider journal (Claude Code transcript or Codex rollout) and the conversation
-//! directory files; import is the same record (same id and provider id) under a new cwd: the provider journal is rewritten for
-//! the new directory (Claude looks up the transcript by directory), files land at the same absolute path, links in the history
-//! stay valid. The conversation directory travels only if it is under home and is not home itself (`/home/coder/chats/<id8>`, not
-//! `/home/coder`).
+//! Moving a session between workspaces ("Chat" section → "promote to a project"): export is a tar with a manifest (Meta), our
+//! `events.jsonl` journal, the provider journal (Claude Code transcript or Codex rollout) and the conversation directory files;
+//! import is the same record (same id and provider id) under a new cwd: the provider journal is rewritten for the new directory
+//! (Claude looks up the transcript by directory), files land at the same absolute path, links in the history stay valid. The
+//! conversation directory travels only if it is under home and is not home itself (`/home/coder/chats/<id8>`, not `/home/coder`).
 use crate::session::{claude_transcript, Manager, Meta};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
@@ -37,9 +36,9 @@ fn transcript_rel(agent: &str, path: &Path) -> String {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// What an archive may bring (ADR-010). It is built by the agentd of another workspace out of files that any code of that
-// workspace can rewrite, and it lands here on the owner's click — so it carries the conversation, not the right to choose
-// where files are written or what the agent process is started with.
+// What an archive may bring. It is built by the agentd of another workspace out of files that any code of that workspace
+// can rewrite, and it lands here on the owner's click — so it carries the conversation, not the right to choose where
+// files are written or what the agent process is started with.
 
 /// A name used as a file or directory name: letters, digits, `.`, `_`, `-`; not a dot name.
 fn safe_name(s: &str, max: usize) -> bool {
@@ -85,16 +84,20 @@ fn safe_env(env: &HashMap<String, String>, home: &str) -> HashMap<String, String
 /// The record of an imported session with everything the archive must not decide removed. Errors — names that would become
 /// paths.
 fn sanitize_meta(mut meta: Meta, home: &str) -> Result<Meta> {
-    if !safe_name(&meta.id, 64) || meta.id.len() < 8 { bail!("архив беседы: неверный идентификатор сессии"); }
-    if let Some(p) = &meta.provider_session_id { if !safe_name(p, 128) { bail!("архив беседы: неверный идентификатор беседы у провайдера"); } }
-    if !safe_name(&meta.agent, 32) { bail!("архив беседы: неверное имя движка"); }
+    if !safe_name(&meta.id, 64) || meta.id.len() < 8 { bail!(said!("chat archive: invalid chat id")); }
+    if let Some(p) = &meta.provider_session_id { if !safe_name(p, 128) { bail!(said!("chat archive: invalid id of the conversation at the provider")); } }
+    if !safe_name(&meta.agent, 32) { bail!(said!("chat archive: the name of the engine is not valid")); }
     meta.env = safe_env(&meta.env, home);
     meta.unset.retain(|k| !k.is_empty() && k.len() <= 64 && k.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'));
+    // a moved session keeps its bot tag (the manifest carries the whole record): a bot's chat stays under the bot's
+    // restrictions, a worker stays its bot's. A tag that could not be honoured — an engine it does not run on, a malformed
+    // id — is dropped
+    if meta.bot.as_ref().map(|b| crate::bots::check_tag(b, &meta.agent).is_err()).unwrap_or(false) { meta.bot = None; }
     Ok(meta)
 }
 
 async fn run(cmd: &str, args: &[String]) -> Result<()> {
-    let out = tokio::process::Command::new(cmd).args(args).output().await.with_context(|| format!("запуск {cmd}"))?;
+    let out = tokio::process::Command::new(cmd).args(args).output().await.with_context(|| said!("starting {cmd}"))?;
     if !out.status.success() { bail!("{cmd}: {}", String::from_utf8_lossy(&out.stderr).trim()); }
     Ok(())
 }
@@ -102,18 +105,24 @@ async fn run(cmd: &str, args: &[String]) -> Result<()> {
 /// Archive of a finished session. A live session is stopped by the
 /// caller.
 pub async fn export(m: &Manager, id: &str) -> Result<Vec<u8>> {
-    let s = m.get(id).ok_or_else(|| anyhow!("нет сессии {id}"))?;
-    if s.alive() { bail!("сессия ещё запущена"); }
-    let meta = s.meta.lock().unwrap().clone();
+    let s = m.get(id).ok_or_else(|| anyhow!(said!("there is no chat {id}")))?;
+    if s.alive() { bail!(said!("the chat is still running")); }
+    // (messages that wait — for the end of a usage limit, for the owner's word after his stop — do not travel: another workspace's archive is not to put words into the
+    // owner's mouth here. And the record they lie in is deleted once the chat has gone)
+    let waits = s.queue_len();
+    if waits > 0 { bail!(said!("messages are waiting in the chat's queue ({waits}), the move will not take them: send them or remove them from the queue")); }
+    let mut meta = s.meta.lock().unwrap().clone();
+    // (the engines the chat has left, and the one it is to go to — with their sign-ins — stay with it here)
+    meta.engine = crate::enginemove::Engines::of_a_copy(meta.engine.take().and_then(|e| e.owed));
     let home = home();
     let stage = std::env::temp_dir().join(format!("agentd-export-{id}"));
     let _ = std::fs::remove_dir_all(&stage);
     std::fs::create_dir_all(&stage)?;
     let mut manifest = json!({ "version": 1, "meta": meta, "home": home });
     let mut names = vec!["manifest.json".to_string(), "events.jsonl".to_string()];
-    std::fs::copy(s.dir().join("events.jsonl"), stage.join("events.jsonl")).context("журнал сессии")?;
+    std::fs::copy(s.dir().join("events.jsonl"), stage.join("events.jsonl")).context(said!("the chat's journal"))?;
     if let Some(t) = s.transcript_path().filter(|p| p.is_file()) {
-        std::fs::copy(&t, stage.join("transcript.jsonl")).context("журнал провайдера")?;
+        std::fs::copy(&t, stage.join("transcript.jsonl")).context(said!("the provider's journal"))?;
         names.push("transcript.jsonl".into());
         manifest["transcript"] = json!({ "rel": transcript_rel(&meta.agent, &t) });
         // Claude may keep an <id>/ directory with large tool results next to the transcript
@@ -138,9 +147,9 @@ pub async fn export(m: &Manager, id: &str) -> Result<Vec<u8>> {
     let res = run("tar", &args).await;
     let _ = std::fs::remove_dir_all(&stage);
     res?;
-    let data = std::fs::read(&out).context("чтение архива")?;
+    let data = std::fs::read(&out).context(said!("reading the archive"))?;
     let _ = std::fs::remove_file(&out);
-    if data.len() > MAX_ARCHIVE { bail!("архив беседы больше {} МБ — это уже проект, а не чат", MAX_ARCHIVE / 1024 / 1024); }
+    if data.len() > MAX_ARCHIVE { bail!(said!("the chat archive is larger than {} MB — that is a project, not a chat", MAX_ARCHIVE / 1024 / 1024)); }
     Ok(data)
 }
 
@@ -150,7 +159,7 @@ pub async fn import(m: &Manager, data: &[u8], cwd: Option<String>) -> Result<Str
     let home = home();
     let new_cwd = cwd.filter(|c| !c.trim().is_empty()).unwrap_or_else(|| home.clone());
     if !Path::new(&new_cwd).is_dir() {
-        if Path::new(&new_cwd).starts_with(&home) { std::fs::create_dir_all(&new_cwd).with_context(|| format!("каталог {new_cwd}"))?; } else { bail!("каталог {new_cwd} не существует"); }
+        if Path::new(&new_cwd).starts_with(&home) { std::fs::create_dir_all(&new_cwd).with_context(|| said!("directory {new_cwd}"))?; } else { bail!(said!("the directory {new_cwd} does not exist")); }
     }
     let tag = uuid::Uuid::new_v4().to_string();
     let tar = std::env::temp_dir().join(format!("agentd-import-{tag}.tar"));
@@ -165,10 +174,10 @@ pub async fn import(m: &Manager, data: &[u8], cwd: Option<String>) -> Result<Str
 
 async fn import_inner(m: &Manager, tar: &Path, stage: &Path, new_cwd: &str, home: &str) -> Result<String> {
     run("tar", &["-xf".into(), tar.to_string_lossy().into_owned(), "-C".into(), stage.to_string_lossy().into_owned()]).await?;
-    let manifest: Value = serde_json::from_slice(&std::fs::read(stage.join("manifest.json")).context("в архиве нет manifest.json")?)?;
-    let meta: Meta = serde_json::from_value(manifest.get("meta").cloned().unwrap_or(Value::Null)).context("манифест без meta")?;
+    let manifest: Value = serde_json::from_slice(&std::fs::read(stage.join("manifest.json")).context(said!("the archive has no manifest.json"))?)?;
+    let meta: Meta = serde_json::from_value(manifest.get("meta").cloned().unwrap_or(Value::Null)).context(said!("the manifest has no meta"))?;
     let mut meta = sanitize_meta(meta, home)?;
-    if m.get(&meta.id).is_some() { bail!("сессия {} уже есть в этом workspace", &meta.id[..8]); }
+    if m.get(&meta.id).is_some() { bail!(said!("the chat {} already exists in this workspace", &meta.id[..8])); }
     let old_cwd = meta.cwd.clone();
     let env = crate::codex::effective_env(&meta);
     let pid = meta.provider_session_id.clone().unwrap_or_else(|| meta.id.clone());
@@ -188,7 +197,7 @@ async fn import_inner(m: &Manager, tar: &Path, stage: &Path, new_cwd: &str, home
             claude_transcript(&cfg, new_cwd, &pid)
         };
         if let Some(p) = dst.parent() { std::fs::create_dir_all(p)?; }
-        std::fs::write(&dst, text).with_context(|| format!("запись {}", dst.display()))?;
+        std::fs::write(&dst, text).with_context(|| said!("writing {}", dst.display()))?;
         let side = stage.join("transcript-side");
         if side.is_dir() {
             let side_dst = dst.with_extension("");
@@ -201,18 +210,18 @@ async fn import_inner(m: &Manager, tar: &Path, stage: &Path, new_cwd: &str, home
     // conversation files — at the previous
     // path
     if let Some(files) = manifest.get("files").and_then(|f| f.as_str()) {
-        let Some(rel) = safe_files_dir(files, home) else { bail!("архив беседы: каталог файлов {files} нельзя воссоздать здесь — он должен лежать в домашнем каталоге и не в скрытой папке"); };
+        let Some(rel) = safe_files_dir(files, home) else { bail!(said!("chat archive: the files directory {files} cannot be recreated here — it must lie in the home directory and not in a hidden folder")); };
         let src = stage.join(&rel);
         if src.is_dir() {
             let dst = PathBuf::from("/").join(&rel);
-            if dst.exists() { bail!("каталог {} уже существует здесь", dst.display()); }
+            if dst.exists() { bail!(said!("the directory {} already exists here", dst.display())); }
             if let Some(p) = dst.parent() { std::fs::create_dir_all(p)?; }
             run("mv", &[src.to_string_lossy().into_owned(), dst.to_string_lossy().into_owned()]).await?;
         }
     }
     meta.cwd = new_cwd.to_string();
-    let events = std::fs::read(stage.join("events.jsonl")).unwrap_or_default();
-    let s = m.import(meta, &events)?;
+    let s = m.import(meta, &stage.join("events.jsonl"))?;
+    { let s = s.clone(); let _ = tokio::task::spawn_blocking(move || crate::retell::file_anew(&s)).await; }
     Ok(s.id())
 }
 
@@ -236,7 +245,7 @@ mod tests {
         // the files directory: inside the home, not the home, not a dot directory of it
         let h = "/home/coder";
         assert_eq!(safe_files_dir("/home/coder/chats/ab12", h), Some(PathBuf::from("home/coder/chats/ab12")));
-        assert_eq!(safe_files_dir("/home/coder/proj/.worktrees/feat", h), Some(PathBuf::from("home/coder/proj/.worktrees/feat")), "скрытая папка глубже первого уровня — обычный каталог проекта");
+        assert_eq!(safe_files_dir("/home/coder/proj/.worktrees/feat", h), Some(PathBuf::from("home/coder/proj/.worktrees/feat")), "a hidden folder below the first level is an ordinary directory of the project");
         for bad in ["/home/coder", "/home/coder/.ssh", "/home/coder/.config/systemd/user", "/home/coder/.claude/x", "/home/coder/chats/../.ssh", "/etc/cron.d", "/home/other/x", "home/coder/x", ""] {
             assert_eq!(safe_files_dir(bad, h), None, "{bad}");
         }
@@ -252,7 +261,7 @@ mod tests {
         ].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         let mut kept: Vec<String> = safe_env(&env, "/home/coder").into_keys().collect();
         kept.sort();
-        assert_eq!(kept, vec!["ANTHROPIC_API_KEY", "CODEX_HOME", "GEMINI_API_KEY", "OPENAI_BASE_URL"], "ключи и адреса аккаунта остаются, каталог настроек — только каталог аккаунта этого workspace'а");
+        assert_eq!(kept, vec!["ANTHROPIC_API_KEY", "CODEX_HOME", "GEMINI_API_KEY", "OPENAI_BASE_URL"], "the keys and the addresses of the account stay, the settings directory is that of this workspace's account alone");
         let meta = |id: &str, pid: Option<&str>| -> Meta { serde_json::from_value(json!({ "id": id, "agent": "claude", "cwd": "/x", "title": "t", "created_at": 0, "provider_session_id": pid, "env": env, "unset": ["ANTHROPIC_BASE_URL", "bad name"] })).unwrap() };
         let m = sanitize_meta(meta("c7dbb11a-ada7-4835-a694-d8bdb0634f82", Some("a9f05c23-1d02")), "/home/coder").unwrap();
         assert_eq!(m.env.len(), 4);
@@ -264,8 +273,49 @@ mod tests {
     }
 
     #[test]
+    fn a_moved_session_keeps_its_bot_tag() {
+        let meta = |agent: &str, bot: serde_json::Value| -> Meta { serde_json::from_value(json!({ "id": "c7dbb11a-ada7-4835-a694-d8bdb0634f82", "agent": agent, "cwd": "/x", "title": "t", "created_at": 0, "provider_session_id": null, "bot": bot })).unwrap() };
+        let chat = json!({ "id": "a1b2c3d4e5f6", "kind": "chat" });
+        let worker = json!({ "id": "a1b2c3d4e5f6", "kind": "worker", "by": "c0000000-0000-4000-8000-0000000000c1", "task": "ledger-keyset" });
+        // what export writes into the manifest is the record with its tag; what import takes from it keeps the tag
+        let manifest = json!({ "version": 1, "meta": meta("claude", worker.clone()) });
+        let back: Meta = serde_json::from_value(manifest["meta"].clone()).unwrap();
+        assert_eq!(serde_json::to_value(sanitize_meta(back, "/home/coder").unwrap().bot).unwrap(), worker);
+        assert_eq!(serde_json::to_value(sanitize_meta(meta("claude", chat.clone()), "/home/coder").unwrap().bot).unwrap(), chat);
+        // a tag that cannot be honoured here goes; the session itself comes. A bot's chat runs on any engine of the catalog
+        // , and so do its workers
+        assert_eq!(serde_json::to_value(sanitize_meta(meta("codex", chat.clone()), "/home/coder").unwrap().bot).unwrap(), chat);
+        assert_eq!(serde_json::to_value(sanitize_meta(meta("codex", worker.clone()), "/home/coder").unwrap().bot).unwrap(), worker);
+        assert!(sanitize_meta(meta("gemini", worker), "/home/coder").unwrap().bot.is_none());
+        assert!(sanitize_meta(meta("gemini", chat), "/home/coder").unwrap().bot.is_none());
+        assert!(sanitize_meta(meta("claude", json!({ "id": "../../etc", "kind": "chat" })), "/home/coder").unwrap().bot.is_none());
+        assert!(sanitize_meta(meta("claude", serde_json::Value::Null), "/home/coder").unwrap().bot.is_none());
+    }
+
+    #[test]
     fn rel_keeps_codex_date_tree() {
         assert_eq!(transcript_rel("codex", Path::new("/home/coder/.codex/sessions/2026/09/28/rollout-1-abc.jsonl")), "sessions/2026/09/28/rollout-1-abc.jsonl");
         assert_eq!(transcript_rel("claude", Path::new("/home/coder/.claude/projects/-home-coder/abc.jsonl")), "abc.jsonl");
+    }
+
+    /// A chat whose queue waits for the usage limit stands at rest for hours with messages in it. The archive does not carry them — a workspace is not to put words
+    /// into the owner's mouth in another —, and the record they lie in is deleted once the chat has moved: it is not moved while something waits, and the owner is told
+    /// why.
+    #[tokio::test]
+    async fn a_chat_is_not_moved_away_from_what_waits_in_its_queue() {
+        let root = crate::botmem::tests::tmp();
+        let (sessions, id) = (root.join("sessions"), "5f0c0f7e-0000-4000-8000-000000000181");
+        std::fs::create_dir_all(sessions.join(id)).unwrap();
+        std::fs::create_dir_all(root.join("orbit")).unwrap();
+        std::fs::write(sessions.join(id).join("meta.json"), json!({ "id": id, "agent": "claude", "cwd": root.join("orbit"), "title": "Its own", "created_at": 1_790_000_000u64, "provider_session_id": null }).to_string()).unwrap();
+        std::fs::write(sessions.join(id).join("events.jsonl"), "").unwrap();
+        let m = Manager::open(sessions).unwrap();
+        let s = m.get(id).unwrap();
+        for t in ["then check the links", "and describe it"] { s.queue_push(json!([{ "type": "text", "text": t }])); }
+        assert_eq!(export(&m, id).await.map(|a| a.len()).map_err(|e| e.to_string()), Err("messages are waiting in the chat's queue (2), the move will not take them: send them or remove them from the queue".to_string()));
+        assert_eq!(s.queue_len(), 2);
+        assert_eq!(s.queue_clear().unwrap(), 2);
+        assert!(export(&m, id).await.unwrap().len() > 1000);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

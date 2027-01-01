@@ -48,31 +48,31 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: prefect'
+  hint: 'default: prefect'
   label: postgres db
   options: null
   required: false
   type: text
 - env: PREFECT_EXPERIMENTAL_WARN
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: prefect experimental warn
   options: null
   required: false
   type: text
 - env: PREFECT_EXPERIMENTAL_ENABLE_SCHEDULE_CONCURRENCY
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: prefect experimental enable schedule concurrency
   options: null
   required: false
   type: text
 - env: PREFECT_RUNNER_SERVER_ENABLE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: prefect runner server enable
   options: null
   required: false
   type: text
 - env: DEFAULT_POOL_NAME
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: default pool name
   options: null
   required: false

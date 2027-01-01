@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# AgentVerse OS update package (docs/updates.md): dist/agentverse-os-<version>-<arch>.tar.gz and dist/stable.json (the channel manifest). Inside the package: manifest.json (version, build, binary sha256), cloudd (with the
-# embedded Desktop), store/ — hand-written manifests (origin: manual) and recommended.yaml, bootstrap/ (the installer, update.sh, component composes) and templates/ (the Coder template) — the package is self-sufficient for
-# an install on a clean machine: tar xzf agentverse-os-*.tar.gz -C agentverse && sudo agentverse/bootstrap/install.sh. The core accepts the package through Desktop → Updates (file upload) or downloads it itself from the
-# channel address: put the tar.gz and stable.json on any static hosting and set the stable.json URL in Updates.
+# AgentVerse OS update package: dist/agentverse-os-<version>-<arch>.tar.gz and dist/stable.json (the channel manifest). Inside the package: manifest.json
+# (version, build, binary sha256), cloudd (with the embedded Desktop), store/ — hand-written manifests (origin: manual) and recommended.yaml, bootstrap/ (the
+# installer, update.sh, component composes) and templates/ (the Coder template) — the package is self-sufficient for an install on a clean machine: tar xzf
+# agentverse-os-*.tar.gz -C agentverse && sudo agentverse/bootstrap/install.sh. The core accepts the package through Desktop → Updates (file upload) or downloads
+# it itself from the channel address: put the tar.gz and stable.json on any static hosting and set the stable.json URL in Updates.
 #
 #   scripts/release.sh                                   # build Desktop and cloudd, pack
 #   scripts/release.sh --no-build                        # only pack the already built cloudd/target/release/cloudd
@@ -11,7 +12,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD=1; NOTES=""; URL_BASE=""
 while [[ $# -gt 0 ]]; do case "$1" in
-  --no-build) BUILD=0 ;; --notes) NOTES="$2"; shift ;; --url-base) URL_BASE="${2%/}"; shift ;; *) echo "неизвестный аргумент $1"; exit 1 ;;
+  --no-build) BUILD=0 ;; --notes) NOTES="$2"; shift ;; --url-base) URL_BASE="${2%/}"; shift ;; *) echo "unknown argument $1"; exit 1 ;;
 esac; shift; done
 VERSION="$(grep -m1 '^version' "$ROOT/cloudd/Cargo.toml" | cut -d'"' -f2)"
 BUILD_ID="$(date -u +%Y%m%d)-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo nogit)"
@@ -23,19 +24,20 @@ if [[ $BUILD -eq 1 ]]; then
   # /src and strip the symbols; a RUSTFLAGS change rebuilds the dependencies, so the first release after this takes longer than usual.
   export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$ROOT=/src"
   export CARGO_PROFILE_RELEASE_STRIP=true
-  (cd "$ROOT/desktop" && npm run build >/dev/null) && echo "Desktop собран"
+  (cd "$ROOT/desktop" && npm run build >/dev/null) && echo "Desktop is built"
   # agentd before cloudd: cloudd embeds its binary (build.rs). An error in any build stops the release — otherwise an old binary would go into
   # the package.
-  (cd "$ROOT/agentd" && cargo build --release >/tmp/agentd-build.log 2>&1 || { grep -E "^error" -A8 /tmp/agentd-build.log; echo "сборка agentd не удалась"; exit 1; }) && echo "agentd собран" || exit 1
-  # the static build for owner's servers (ADR-008): any x86_64 Linux regardless of its glibc; `rustup target add x86_64-unknown-linux-musl` once
-  (cd "$ROOT/agentd" && cargo build --release --target x86_64-unknown-linux-musl >/tmp/agentd-musl-build.log 2>&1 || { grep -E "^error" -A8 /tmp/agentd-musl-build.log; echo "сборка agentd под musl не удалась (rustup target add x86_64-unknown-linux-musl?)"; exit 1; }) && echo "agentd (musl) собран"
-  # the "Agents" service (ADR-006, stage 2): the agents/ui web app → embedded into cloudos-agents → embedded into
-  # cloudd
-  (cd "$ROOT/agents/ui" && npm run build >/tmp/agents-ui-build.log 2>&1 || { tail -20 /tmp/agents-ui-build.log; echo "сборка agents/ui не удалась"; exit 1; }) && echo "agents/ui собран" || exit 1
-  (cd "$ROOT/agents" && cargo build --release >/tmp/agents-build.log 2>&1 || { grep -E "^error" -A8 /tmp/agents-build.log; echo "сборка cloudos-agents не удалась"; exit 1; }) && echo "cloudos-agents собран" || exit 1
-  (cd "$ROOT/cloudd" && CLOUDD_BUILD="$BUILD_ID" cargo build --release >/tmp/cloudd-build.log 2>&1 || { grep -E "^error" -A8 /tmp/cloudd-build.log; echo "сборка cloudd не удалась"; exit 1; }) && echo "cloudd собран ($BUILD_ID)" || exit 1
+  (cd "$ROOT/agentd" && cargo build --release >/tmp/agentd-build.log 2>&1 || { grep -E "^error" -A8 /tmp/agentd-build.log; echo "agentd was not built"; exit 1; }) && echo "agentd is built" || exit 1
+  # the static build for owner's servers: any x86_64 Linux regardless of its glibc; `rustup target add x86_64-unknown-linux-musl` once
+  (cd "$ROOT/agentd" && cargo build --release --target x86_64-unknown-linux-musl >/tmp/agentd-musl-build.log 2>&1 || { grep -E "^error" -A8 /tmp/agentd-musl-build.log; echo "agentd for musl was not built (rustup target add x86_64-unknown-linux-musl?)"; exit 1; }) && echo "agentd (musl) is built"
+  # the "Agents" service: the agents/ui web app → embedded into cloudos-agents → embedded into cloudd. The app's
+  # build starts with its WebAssembly modules: `npm run build` runs scripts/wasm.mjs, which builds ../wasm with
+  # cargo; `rustup target add wasm32-unknown-unknown` once
+  (cd "$ROOT/agents/ui" && npm run build >/tmp/agents-ui-build.log 2>&1 || { tail -20 /tmp/agents-ui-build.log; echo "agents/ui was not built"; exit 1; }) && echo "agents/ui is built" || exit 1
+  (cd "$ROOT/agents" && cargo build --release >/tmp/agents-build.log 2>&1 || { grep -E "^error" -A8 /tmp/agents-build.log; echo "cloudos-agents was not built"; exit 1; }) && echo "cloudos-agents is built" || exit 1
+  (cd "$ROOT/cloudd" && CLOUDD_BUILD="$BUILD_ID" cargo build --release >/tmp/cloudd-build.log 2>&1 || { grep -E "^error" -A8 /tmp/cloudd-build.log; echo "cloudd was not built"; exit 1; }) && echo "cloudd is built ($BUILD_ID)" || exit 1
 fi
-[[ -x "$ROOT/cloudd/target/release/cloudd" ]] || { echo "нет cloudd/target/release/cloudd"; exit 1; }
+[[ -x "$ROOT/cloudd/target/release/cloudd" ]] || { echo "no cloudd/target/release/cloudd"; exit 1; }
 rm -rf "$PKG"; mkdir -p "$PKG/store"
 cp "$ROOT/cloudd/target/release/cloudd" "$PKG/cloudd"; chmod 0755 "$PKG/cloudd"
 n=0
@@ -68,4 +70,4 @@ json.dump({"version": ver, "published": datetime.datetime.now(datetime.timezone.
            "assets": {f"{arch}-unknown-linux-gnu": {"url": url, "sha256": sha, "size": int(size)}}}, open(p, "w"), ensure_ascii=False, indent=1)
 PY
 rm -rf "$PKG"
-echo "пакет: $DIST/$FILE ($((SIZE / 1048576)) МБ, sha256 $SHA_PKG), манифестов Store: $n; канал: $DIST/stable.json"
+echo "package: $DIST/$FILE ($((SIZE / 1048576)) MB, sha256 $SHA_PKG), Store manifests: $n; channel: $DIST/stable.json"

@@ -112,7 +112,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: formbricks'
+  hint: 'default: formbricks'
   label: postgresql database
   options: null
   required: false
@@ -124,73 +124,73 @@ settings:
   required: false
   type: password
 - env: MAIL_FROM
-  hint: 'по умолчанию: test@example.com'
+  hint: 'default: test@example.com'
   label: mail from
   options: null
   required: false
   type: text
 - env: MAIL_FROM_NAME
-  hint: 'по умолчанию: Formbricks'
+  hint: 'default: Formbricks'
   label: mail from name
   options: null
   required: false
   type: text
 - env: SMTP_HOST
-  hint: 'по умолчанию: test.example.com'
+  hint: 'default: test.example.com'
   label: smtp host
   options: null
   required: false
   type: text
 - env: SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: smtp port
   options: null
   required: false
   type: text
 - env: SMTP_USER
-  hint: 'по умолчанию: test'
+  hint: 'default: test'
   label: smtp user
   options: null
   required: false
   type: text
 - env: SMTP_PASSWORD
-  hint: 'по умолчанию: test'
+  hint: 'default: test'
   label: smtp password
   options: null
   required: false
   type: password
 - env: SMTP_SECURE_ENABLED
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: smtp secure enabled
   options: null
   required: false
   type: text
 - env: SMTP_REJECT_UNAUTHORIZED_TLS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: smtp reject unauthorized tls
   options: null
   required: false
   type: text
 - env: EMAIL_VERIFICATION_DISABLED
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: email verification disabled
   options: null
   required: false
   type: text
 - env: PASSWORD_RESET_DISABLED
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: password reset disabled
   options: null
   required: false
   type: password
 - env: EMAIL_AUTH_DISABLED
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: email auth disabled
   options: null
   required: false
   type: text
 - env: INVITE_DISABLED
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: invite disabled
   options: null
   required: false
@@ -346,13 +346,13 @@ settings:
   required: false
   type: text
 - env: RATE_LIMITING_DISABLED
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: rate limiting disabled
   options: null
   required: false
   type: text
 - env: TELEMETRY_DISABLED
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: telemetry disabled
   options: null
   required: false
@@ -370,7 +370,7 @@ settings:
   required: false
   type: text
 - env: CUBEJS_DB_QUERY_TIMEOUT
-  hint: 'по умолчанию: 60s'
+  hint: 'default: 60s'
   label: cubejs db query timeout
   options: null
   required: false
@@ -424,13 +424,13 @@ settings:
   required: false
   type: text
 - env: AUTHZED_DATABASE_NAME
-  hint: 'по умолчанию: spicedb'
+  hint: 'default: spicedb'
   label: authzed database name
   options: null
   required: false
   type: text
 - env: AUTHZED_DATABASE_USERNAME
-  hint: 'по умолчанию: spicedb'
+  hint: 'default: spicedb'
   label: authzed database username
   options: null
   required: false

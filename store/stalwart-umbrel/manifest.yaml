@@ -30,15 +30,15 @@ login:
   user: admin
 name: stalwart-umbrel
 notes:
-- 'порт 10443:443 (server) не публикуется: доступ только через edge/gate'
-- 'порт 10025:25 (server) не публикуется: доступ только через edge/gate'
-- 'порт 10465:465 (server) не публикуется: доступ только через edge/gate'
-- 'порт 10587:587 (server) не публикуется: доступ только через edge/gate'
-- 'порт 10143:143 (server) не публикуется: доступ только через edge/gate'
-- 'порт 10993:993 (server) не публикуется: доступ только через edge/gate'
-- 'порт 14190:4190 (server) не публикуется: доступ только через edge/gate'
-- 'порт 10110:110 (server) не публикуется: доступ только через edge/gate'
-- 'порт 10995:995 (server) не публикуется: доступ только через edge/gate'
+- 'port 10443:443 (server) is not published: access only through edge/gate'
+- 'port 10025:25 (server) is not published: access only through edge/gate'
+- 'port 10465:465 (server) is not published: access only through edge/gate'
+- 'port 10587:587 (server) is not published: access only through edge/gate'
+- 'port 10143:143 (server) is not published: access only through edge/gate'
+- 'port 10993:993 (server) is not published: access only through edge/gate'
+- 'port 14190:4190 (server) is not published: access only through edge/gate'
+- 'port 10110:110 (server) is not published: access only through edge/gate'
+- 'port 10995:995 (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

@@ -40,19 +40,19 @@ route:
 schema: 1
 settings:
 - env: VAULTWARDEN_DB_URL
-  hint: 'по умолчанию: sqlite:///data/db.sqlite3'
+  hint: 'default: sqlite:///data/db.sqlite3'
   label: vaultwarden db url
   options: null
   required: false
   type: text
 - env: SIGNUP_ALLOWED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: signup allowed
   options: null
   required: false
   type: text
 - env: PUSH_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: push enabled
   options: null
   required: false

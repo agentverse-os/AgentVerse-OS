@@ -37,7 +37,7 @@ login:
   user: null
 name: gitlab-coolify
 notes:
-- 'порт 2222:22 (gitlab) не публикуется: доступ только через edge/gate'
+- 'port 2222:22 (gitlab) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -48,19 +48,19 @@ route:
 schema: 1
 settings:
 - env: GITLAB_TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: gitlab timezone
   options: null
   required: false
   type: text
 - env: GITLAB_SMTP_ENABLE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: gitlab smtp enable
   options: null
   required: false
   type: text
 - env: GITLAB_SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: gitlab smtp port
   options: null
   required: false
@@ -84,13 +84,13 @@ settings:
   required: false
   type: text
 - env: GITLAB_STARTTLS_AUTO
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: gitlab starttls auto
   options: null
   required: false
   type: text
 - env: GITLAB_SMTP_TLS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: gitlab smtp tls
   options: null
   required: false

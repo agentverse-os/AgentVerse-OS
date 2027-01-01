@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Session card renderings (ADR-006): Chat | Shell | Files | Git over one workspace session. Shell is a PTY in the session
-  // cwd bound to it (`session` on the PTY, removed with the session); Files and Git — the agentd API; the tab is remembered
-  // per session. For a "bare" terminal (kind = pty) the tabs are Shell | Files | Git.
+  // Session card renderings: Chat | Shell | Files | Git over one workspace session. Shell is a PTY in the session cwd bound
+  // to it (`session` on the PTY, removed with the session); Files and Git — the agentd API; the tab is remembered per
+  // session. For a "bare" terminal (kind = pty) the tabs are Shell | Files | Git.
   import { api, type PtyInfo } from './api';
   import Chat from './Chat.svelte';
   import Term from './Term.svelte';

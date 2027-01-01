@@ -1,8 +1,11 @@
-// Voice (docs/agents-ux.md §4.7): dictation settings from the server (without keys), push-to-talk recording via
-// MediaRecorder, recognition on the service and text insertion at the cursor position. The button — Mic.svelte, the
-// settings tab — Settings.svelte.
+// Voice: dictation settings from the server (without keys), push-to-talk recording via MediaRecorder, recognition
+// on the service and text insertion at the cursor position. The button — Mic.svelte, the settings tab —
+// Settings.svelte.
 import { agents, type VoiceSettings, type VoicePatch, type VoiceResult } from './api';
+import { t as say } from './i18n';
+import { COMMANDS, LATIN, NEW_IN, PLEASE, TEXT_SAID } from './i18n/said';
 import { msg } from './state.svelte';
+import { audioWasm, audioWasmOutcome, vadOn } from './audioWasm';
 
 class Voice {
   settings = $state<VoiceSettings | null>(null);
@@ -21,8 +24,7 @@ class Voice {
     try { this.settings = await agents.voice(); this.error = ''; this.loaded = true; this.failedAt = 0; } catch (e) { this.error = msg(e); this.failedAt = Date.now(); } finally { this.loading = false; }
   }
   async save(patch: VoicePatch) { this.settings = await agents.voicePut(patch); this.loaded = true; return this.settings; }
-  /** Read-aloud (slice 64): which text is playing now (message key) and whether loading is in progress; one player
-   *  per app */
+  /** Read-aloud: which text is playing now (message key) and whether loading is in progress; one player per app */
   speaking = $state<string | null>(null);
   speakLoading = $state<string | null>(null);
   private audio: HTMLAudioElement | null = null;
@@ -35,13 +37,13 @@ class Voice {
     const r = this.resolvePlay; this.resolvePlay = null; r?.();
     this.mediaSession(false);
   }
-  /** Media Session (§9.9): while read-aloud is playing it can be stopped from the lock screen and the
+  /** Media Session: while read-aloud is playing it can be stopped from the lock screen and the
    *  headphones */
   private mediaSession(on: boolean) {
     try {
       const ms = navigator.mediaSession; if (!ms) return;
       if (on) {
-        ms.metadata = new MediaMetadata({ title: 'Читаю ответ', artist: 'AgentVerse Agents', artwork: [{ src: '/agents/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/agents/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+        ms.metadata = new MediaMetadata({ title: say('own.reading'), artist: 'AgentVerse Agents', artwork: [{ src: '/agents/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/agents/icon-512.png', sizes: '512x512', type: 'image/png' }] });
         ms.playbackState = 'playing';
         for (const a of ['pause', 'stop'] as const) { try { ms.setActionHandler(a, () => this.clearQueue()); } catch {} }
         try { ms.setActionHandler('play', null); } catch {}
@@ -74,9 +76,8 @@ class Voice {
       void this.playBlob(key, blob);   // the promise resolves when playback starts; the end — via `speaking`
     } catch (e) { this.stop(); throw e; }
   }
-  /** Read-aloud as the answer goes (§4.7, slice 68): sentences are queued as they appear, the next one loads while the
-   * current one plays; `auto` — the toggle in the composer's "Options" menu, stored in
-   * the browser */
+  /** Read-aloud as the answer goes: sentences are queued as they appear, the next one loads while the current one
+   * plays; `auto` — the toggle in the composer's "Options" menu, stored in the browser */
   auto = $state<boolean>((() => { try { return localStorage.getItem('agents.autoSpeak') === '1'; } catch { return false; } })());
   setAuto(v: boolean) { this.auto = v; try { localStorage.setItem('agents.autoSpeak', v ? '1' : '0'); } catch {} if (!v) this.clearQueue(); }
   reading = $state(false);
@@ -84,7 +85,12 @@ class Voice {
   private queue: { key: string; text: string; blob?: Promise<Blob> }[] = [];
   private seen = new Set<string>();
   private pumping = false;
+  /** A conversation by voice goes on (talk.svelte.ts): nothing is read aloud over it, and nothing is dictated — it hears that too */
+  held = $state(false);
+  /** How many dictation buttons are recording or recognizing now (Mic.svelte): what is said into them is about to come into a field */
+  dictates = $state(0);
   enqueue(key: string, text: string) {
+    if (this.held) return;
     if (this.seen.has(key)) return; this.seen.add(key); if (this.seen.size > 1000) this.seen.clear();
     this.queue.push({ key, text }); void this.pump();
   }
@@ -106,7 +112,7 @@ class Voice {
   }
 }
 
-/** Answer text without markdown for "Share" and the like (§9.9): code blocks stay as text, links — "text (address)" */
+/** Answer text without markdown for "Share" and the like: code blocks stay as text, links — "text (address)" */
 export function plainText(md: string): string {
   return md
     .replace(/```[\w-]*\n?([\s\S]*?)```/g, (_m, code: string) => code.trimEnd())
@@ -124,7 +130,7 @@ export function plainText(md: string): string {
  * flush) */
 export function sentencesFrom(text: string, from: number): { chunks: string[]; end: number } {
   const chunks: string[] = []; let i = from; let start = from; let fence = (text.slice(0, from).match(/```/g) || []).length % 2 === 1;
-  const push = (a: number, b: number) => { const t = text.slice(a, b).replace(/```[\s\S]*?```/g, ' (код) ').trim(); if (!fence && /[\p{L}\p{N}]{3,}/u.test(t)) chunks.push(t); };
+  const push = (a: number, b: number) => { const t = text.slice(a, b).replace(/```[\s\S]*?```/g, ` ${say('own.code')} `).trim(); if (!fence && /[\p{L}\p{N}]{3,}/u.test(t)) chunks.push(t); };
   while (i < text.length) {
     if (text.startsWith('```', i)) { if (!fence) push(start, i); fence = !fence; i += 3; start = i; continue; }
     const c = text[i];
@@ -165,6 +171,77 @@ export async function micDenialHint(e: unknown): Promise<'blocked' | 'system' | 
   return 'other';
 }
 
+/** What the speech detector of audio.wasm made of a take: 'none' — it heard (almost) all of the take and no speech in
+ *  it, so the take is not sent to the paid recognition; 'speech'; `null` — it cannot say, and the take goes as before.
+ *  The doubt always falls on the side of sending. */
+export type Heard = 'speech' | 'none' | null;
+/** The detector's frame: 256 samples at 16 kHz. */
+const FRAME_MS = 16;
+/** Less than this much that is not silence is an empty take; the shortest word is about twice as long. */
+const MIN_SPEECH_MS = 120;
+/** The start of a take the detector may miss — its audio context comes up only after the recording has begun — and
+ *  still judge the take. As long as the threshold above: a word that is not heard at all is not shorter than both. */
+const MAX_UNHEARD_MS = 120;
+/** How long the end of a batch take waits for the listener's counters once the recorder has finished; without them in
+ *  time the take is sent as before. */
+const EAR_WAIT_MS = 250;
+/** The detector's counters (`stats()` of wasm/audio/src/lib.rs) against the length of the take, ms. */
+export function heardIn(st: ArrayLike<number> | null, takeMs: number): Heard {
+  if (!st || st.length < 8 || st[7] !== 1) return null;
+  const frames = st[0], speech = st[1], zero = st[4];
+  if (!frames || takeMs - frames * FRAME_MS > MAX_UNHEARD_MS) return null;
+  // digital zero is no microphone signal at all — a muted device, one being switched, a synthetic source: not judged
+  if (zero * 2 > frames) return null;
+  return speech * FRAME_MS < MIN_SPEECH_MS ? 'none' : 'speech';
+}
+
+/** A light listener next to MediaRecorder for batch dictation: the dictation worklet with the detector alone. It is
+ *  brought up after the recording has started and never stands in its way: whatever fails leaves it without counters,
+ *  and a take without counters is sent as before. It starts no timer and is closed with the recording. */
+class Ear {
+  /** the counters of the whole take, once the worklet has answered `answer()` */
+  stats: ArrayLike<number> | null = null;
+  private ctx: AudioContext | null = null;
+  private node: AudioWorkletNode | null = null;
+  private src: MediaStreamAudioSourceNode | null = null;
+  private closed = false;
+  private failed = false;
+  private replied: (() => void) | null = null;
+  constructor(stream: MediaStream, wasm: ArrayBuffer) { void this.open(stream, wasm).catch(() => this.close()); }
+  private async open(stream: MediaStream, wasm: ArrayBuffer) {
+    const ctx = new AudioContext(); this.ctx = ctx;
+    await ctx.audioWorklet.addModule(workletModule());
+    if (this.closed) return;
+    const node = new AudioWorkletNode(ctx, 'pcm-capture', { numberOfInputs: 1, numberOfOutputs: 0, processorOptions: { listen: true, wasm } });
+    node.port.onmessage = (e) => { const d = e.data as { st?: ArrayLike<number> | null; up?: boolean } | null; if (d && typeof d === 'object' && 'up' in d) { this.stats = d.up ? d.st ?? null : null; audioWasmOutcome(!!d.up); this.replied?.(); } };
+    node.onprocessorerror = () => { this.failed = true; this.replied?.(); };
+    this.node = node; this.src = ctx.createMediaStreamSource(stream); this.src.connect(node);
+    if (ctx.state === 'suspended') await ctx.resume();
+  }
+  /** The end of the take: the worklet's counters. A running worklet answers within a block or two of the audio thread —
+   *  as a rule before the recorder has finished, not always. Settles on the answer, the processor failing, the context
+   *  leaving "running" or the ear being closed; an ear not (yet) running is not waited for. The caller bounds the wait
+   *  (`EAR_WAIT_MS`). */
+  answer(): Promise<void> {
+    const node = this.node, ctx = this.ctx;
+    if (!node || !ctx || ctx.state !== 'running' || this.failed || this.closed) return Promise.resolve();
+    return new Promise<void>((res) => {
+      const end = () => { this.replied = null; ctx.removeEventListener('statechange', moved); res(); };
+      const moved = () => { if (ctx.state !== 'running') end(); };
+      this.replied = end; ctx.addEventListener('statechange', moved);
+      try { node.port.postMessage('stop'); } catch { end(); }
+    });
+  }
+  close() {
+    this.closed = true; this.replied?.();
+    try { this.src?.disconnect(); } catch {}
+    try { this.node?.disconnect(); } catch {}
+    const c = this.ctx; this.ctx = null; this.node = null; this.src = null;
+    if (c) c.close().catch(() => {});
+  }
+}
+const trimPauses = () => { try { return localStorage.getItem('agents.voice.trim') === '1'; } catch { return false; } };
+
 /** One recording: the microphone is taken for the recording and released right after (the browser indicator
  *  goes off). */
 export class Recorder {
@@ -173,16 +250,24 @@ export class Recorder {
   private rec: MediaRecorder | null = null;
   private chunks: Blob[] = [];
   private cancelled = false;
+  private ear: Ear | null = null;
   /** The microphone is already obtained (the permission
    *  request passed) */
   micReady = false;
   mime = '';
+  /** When MediaRecorder started (performance.now()): the take the detector's counters are held against */
+  t0 = 0;
+  /** What the detector heard in the take, once `stop()` has resolved */
+  heard: Heard = null;
   async start(): Promise<void> {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     // the button was released while the browser was asking for permission: access is granted and remembered, and the tracks are released right away
     // — otherwise the microphone stays "on" until a reload
     if (this.cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
     this.stream = stream; this.micReady = true; this.owned = true; this.begin();
+    // the detector listens only with the empty-take skip switched on, once the recording runs, with the module at hand
+    const wasm = vadOn ? audioWasm() : null;
+    if (wasm && typeof AudioWorkletNode !== 'undefined' && typeof AudioContext !== 'undefined') this.ear = new Ear(stream, wasm);
   }
   /** Record a foreign stream (streaming dictation): the tracks are released by the
    *  stream owner */
@@ -193,7 +278,7 @@ export class Recorder {
     this.rec = new MediaRecorder(this.stream, this.mime ? { mimeType: this.mime } : undefined);
     this.chunks = [];
     this.rec.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data); };
-    this.rec.start(250);
+    this.rec.start(250); this.t0 = performance.now();
   }
   /** Stop and collect the recording; an empty Blob if the recording never
    *  started */
@@ -201,28 +286,49 @@ export class Recorder {
     return new Promise((res) => {
       const r = this.rec;
       if (!r) { this.release(); res(new Blob()); return; }
-      const done = () => { const type = this.mime || r.mimeType || 'audio/webm'; const b = new Blob(this.chunks, { type: type.split(';')[0] }); this.release(); res(b); };
+      // the ear is asked before the recorder stops; once the recorder has finished, its answer is waited for
+      // `EAR_WAIT_MS` at most — later, the take is "unknown" and is sent as before
+      const takeMs = performance.now() - this.t0; const ear = this.ear; const heard = ear ? ear.answer() : null;
+      const done = async () => {
+        const type = this.mime || r.mimeType || 'audio/webm'; const b = new Blob(this.chunks, { type: type.split(';')[0] });
+        if (heard) { let bound: ReturnType<typeof setTimeout> | undefined; await Promise.race([heard, new Promise<void>((ok) => { bound = setTimeout(ok, EAR_WAIT_MS); })]); clearTimeout(bound); }
+        this.heard = heardIn(ear?.stats ?? null, takeMs); this.release(); res(b);
+      };
       if (r.state === 'inactive') { done(); return; }
       r.onstop = done;
       try { r.stop(); } catch { done(); }
     });
   }
   cancel() { this.cancelled = true; try { if (this.rec && this.rec.state !== 'inactive') { this.rec.onstop = null; this.rec.stop(); } } catch {} this.release(); }
-  private release() { if (this.owned) this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; this.rec = null; this.chunks = []; }
+  private release() { this.ear?.close(); this.ear = null; if (this.owned) this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; this.rec = null; this.chunks = []; }
 }
 
 export const transcribe = (audio: Blob, lang = ''): Promise<VoiceResult> => agents.voiceTranscribe(audio, lang);
 
-/** Streaming recognition (§4.7, slice 72): an AudioWorklet cuts the microphone into PCM16 chunks of the needed rate and
- *  sends them over WebSocket
+/** Streaming recognition: an AudioWorklet cuts the microphone into PCM16 chunks of the needed rate and sends them over
+ *  WebSocket
  * to the service, which holds the connection to the provider; interim text arrives as you speak. A MediaRecorder always
  * records in parallel — if the stream did not come up or broke without a result, the same recording goes as a batch to
  * /transcribe. */
 export const canStream = () => canRecord() && typeof AudioWorkletNode !== 'undefined' && typeof AudioContext !== 'undefined' && typeof WebSocket !== 'undefined';
+// With audio.wasm (wasm/audio/src/lib.rs) the worklet resamples through the module's filter and runs its speech detector;
+// `listen` — the detector alone, for batch dictation, nothing is cut. The module is compiled here, in the audio thread,
+// from the bytes the page passed. Without them, or if the module does not come up or traps, the linear path below goes on
+// exactly as before. With the module, every chunk carries the detector's counters, and on "stop" a last message says
+// whether the module ran the whole recording.
 const WORKLET_SRC = `class PcmCapture extends AudioWorkletProcessor {
-  constructor(o) { super(); const p = o.processorOptions || {}; this.target = p.targetRate || 16000; this.chunk = Math.round(this.target * (p.chunkMs || 100) / 1000); this.ratio = sampleRate / this.target; this.pos = 0; this.last = 0; this.out = new Int16Array(this.chunk); this.n = 0; this.stopped = false; this.port.onmessage = (e) => { if (e.data === 'stop') { this.flush(); this.stopped = true; } }; }
-  flush() { if (!this.n) return; const b = this.out.slice(0, this.n).buffer; this.port.postMessage(b, [b]); this.out = new Int16Array(this.chunk); this.n = 0; }
+  constructor(o) { super(); const p = o.processorOptions || {}; this.target = p.targetRate || 16000; this.chunk = Math.round(this.target * (p.chunkMs || 100) / 1000); this.ratio = sampleRate / this.target; this.pos = 0; this.last = 0; this.out = new Int16Array(this.chunk); this.n = 0; this.stopped = false;
+    this.listen = !!p.listen; this.given = !!p.wasm; this.x = null;
+    if (p.wasm) { try { const x = new WebAssembly.Instance(new WebAssembly.Module(p.wasm), {}).exports; if (x.init(sampleRate, this.listen ? 0 : this.target, p.trim ? 1 : 0) === 1) { this.inp = new Float32Array(x.memory.buffer, x.input(), 4096); this.ov = new Int16Array(x.memory.buffer, x.output()); this.sv = new Uint32Array(x.memory.buffer, x.stats(), 8); this.x = x; } } catch (e) { this.x = null; } }
+    this.port.onmessage = (e) => { if (e.data === 'stop') { if (this.x) { try { this.put(this.x.finish()); } catch (er) { this.x = null; } } this.flush(); if (this.given) this.port.postMessage({ st: this.x ? this.sv.slice() : null, up: !!this.x }); this.stopped = true; } };
+  }
+  flush() { if (!this.n) return; const b = this.out.slice(0, this.n).buffer; if (this.x) this.port.postMessage({ pcm: b, st: this.sv.slice() }, [b]); else this.port.postMessage(b, [b]); this.out = new Int16Array(this.chunk); this.n = 0; }
+  // the module's output, copied into the chunk being filled (no allocation per block: the audio thread must not collect garbage)
+  put(w) { if (this.listen) return; const o = this.ov; for (let i = 0; i < w; i++) { this.out[this.n++] = o[i]; if (this.n >= this.chunk) this.flush(); } }
+  run(ch) { const x = this.x; for (let at = 0; at < ch.length; at += 4096) { const k = Math.min(4096, ch.length - at); if (at === 0 && k === ch.length) this.inp.set(ch); else this.inp.set(ch.subarray(at, at + k)); this.put(x.process(k)); } }
   process(inputs) { if (this.stopped) return false; const ch = inputs[0] && inputs[0][0]; if (!ch || !ch.length) return true;
+    if (this.x) { try { this.run(ch); return true; } catch (e) { this.x = null; } }
+    if (this.listen) return true;
     // linear resampling from the context rate to the provider rate; pos — the fractional position in the current block, last — the last sample of
     // the previous one
     let pos = this.pos; const len = ch.length;
@@ -235,8 +341,8 @@ function workletModule(): string { if (!workletUrl) workletUrl = URL.createObjec
 
 /** Cutting PCM16 of the needed rate from the context's Float32 blocks (linear resampling) — for the fallback path
  *  via
- * ScriptProcessorNode when the AudioWorklet did not come up (old WebViews, headless Chromium in
- * e2e) */
+ * ScriptProcessorNode when the AudioWorklet did not come up (old WebViews, a headless
+ * Chromium) */
 export class PcmChunker {
   private pos = 0; private out: Int16Array; private n = 0; private readonly ratio: number; private readonly chunk: number;
   constructor(srcRate: number, target: number, chunkMs = 100) { this.ratio = srcRate / target; this.chunk = Math.max(1, Math.round(target * chunkMs / 1000)); this.out = new Int16Array(this.chunk); }
@@ -253,7 +359,8 @@ export class PcmChunker {
   flush(): ArrayBuffer | null { if (!this.n) return null; const b = this.out.slice(0, this.n).buffer as ArrayBuffer; this.n = 0; return b; }
 }
 
-export type StreamResult = { text: string | null; blob: Blob; streamed: boolean; failed: string };
+/** `heard` — what the detector made of the take, for the case it goes to /transcribe after all */
+export type StreamResult = { text: string | null; blob: Blob; streamed: boolean; failed: string; heard: Heard };
 export class StreamRecorder {
   private stream: MediaStream | null = null;
   private ctx: AudioContext | null = null;
@@ -271,6 +378,8 @@ export class StreamRecorder {
   /** Chunks recorded before the service's `ready` answer (connecting to the provider takes up to a second or so): they go
    *  first */
   private pending: ArrayBuffer[] = [];
+  /** The detector's counters as the worklet last sent them (with every chunk); `null` — no module in this capture */
+  private heardStats: ArrayLike<number> | null = null;
   /** The last interim text; `failed` — why the stream does not work (the field is empty while all is well) */
   partial = '';
   failed = '';
@@ -295,7 +404,7 @@ export class StreamRecorder {
     return new Promise((resolve, reject) => {
       let settled = false;
       const ws = new WebSocket(agents.voiceStreamUrl(this.lang)); ws.binaryType = 'arraybuffer'; this.ws = ws;
-      const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('поток: сервис не ответил')); try { ws.close(); } catch {} } }, 12000);
+      const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error(say('own.stream.silent'))); try { ws.close(); } catch {} } }, 12000);
       ws.onmessage = (e) => {
         let v: { kind?: string; text?: string; rate?: number } = {};
         try { v = JSON.parse(String(e.data)); } catch { return; }
@@ -307,10 +416,10 @@ export class StreamRecorder {
         }
         else if (v.kind === 'partial') { this.partial = v.text ?? ''; this.onPartial(this.partial); }
         else if (v.kind === 'final') { this.finalText = v.text ?? ''; this.finalWait?.(); }
-        else if (v.kind === 'error') { this.failed = v.text ?? 'поток оборвался'; if (!settled) { settled = true; clearTimeout(timer); reject(new Error(this.failed)); } this.finalWait?.(); }
+        else if (v.kind === 'error') { this.failed = v.text ?? say('own.stream.broke'); if (!settled) { settled = true; clearTimeout(timer); reject(new Error(this.failed)); } this.finalWait?.(); }
       };
-      ws.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(new Error('поток: соединение не открылось')); } };
-      ws.onclose = () => { this.closed = true; if (!settled) { settled = true; clearTimeout(timer); reject(new Error('поток: соединение закрыто')); } if (this.finalText === null && !this.failed) this.failed = 'поток оборвался'; this.finalWait?.(); };
+      ws.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(new Error(say('own.stream.noopen'))); } };
+      ws.onclose = () => { this.closed = true; if (!settled) { settled = true; clearTimeout(timer); reject(new Error(say('own.stream.closed'))); } if (this.finalText === null && !this.failed) this.failed = say('own.stream.broke'); this.finalWait?.(); };
     });
   }
   private push(buf: ArrayBuffer) {
@@ -330,8 +439,17 @@ export class StreamRecorder {
     }
     if (this.closed || this.stopping || !this.ctx) { this.teardownStream(); return; }   // stopped while waiting for the module
     if (worklet) {
-      this.node = new AudioWorkletNode(ctx, 'pcm-capture', { numberOfInputs: 1, numberOfOutputs: 0, processorOptions: { targetRate: rate, chunkMs: 100 } });
-      this.node.port.onmessage = (e) => this.push(e.data as ArrayBuffer);
+      const opts = { targetRate: rate, chunkMs: 100 }; const wasm = audioWasm(); this.heardStats = null;
+      // a node that will not take the module (its options cannot be passed) is made the former way
+      try { this.node = new AudioWorkletNode(ctx, 'pcm-capture', { numberOfInputs: 1, numberOfOutputs: 0, processorOptions: wasm ? { ...opts, wasm, trim: trimPauses() } : opts }); }
+      catch (e) { if (!wasm) throw e; this.node = new AudioWorkletNode(ctx, 'pcm-capture', { numberOfInputs: 1, numberOfOutputs: 0, processorOptions: opts }); }
+      this.node.port.onmessage = (e) => {
+        const d = e.data as ArrayBuffer | { pcm?: ArrayBuffer; st?: ArrayLike<number> | null; up?: boolean };
+        if (d instanceof ArrayBuffer) { this.push(d); return; }
+        if (!d || typeof d !== 'object') return;
+        if (d.pcm instanceof ArrayBuffer) this.push(d.pcm);
+        if ('up' in d) { this.heardStats = d.up ? d.st ?? null : null; audioWasmOutcome(!!d.up); } else if (d.st) this.heardStats = d.st;
+      };
       this.src.connect(this.node);
     } else {
       const sp = ctx.createScriptProcessor(4096, 1, 1); this.sp = sp; const ch = new PcmChunker(ctx.sampleRate, rate, 100); this.chunker = ch;
@@ -353,6 +471,7 @@ export class StreamRecorder {
   /** Stop: close the capture, ask for the result (up to 20 s), collect the fallback recording; the microphone is
    *  released here */
   async stop(): Promise<StreamResult> {
+    const takeMs = this.fallback ? performance.now() - this.fallback.t0 : 0;
     this.stopping = true; this.teardownStream();
     const ws = this.ws;
     if (ws && ws.readyState === WebSocket.OPEN && !this.failed) {
@@ -367,8 +486,10 @@ export class StreamRecorder {
     this.ws = null;
     const blob = this.fallback ? await this.fallback.stop() : new Blob(); this.fallback = null;
     this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null;
-    if (this.finalText !== null) return { text: this.finalText, blob, streamed: true, failed: '' };
-    return { text: this.partial || null, blob, streamed: false, failed: this.failed || 'поток не прислал итог' };
+    // the verdict keeps the backup recording from /transcribe only with the empty-take skip switched on
+    const heard = vadOn ? heardIn(this.heardStats, takeMs) : null;
+    if (this.finalText !== null) return { text: this.finalText, blob, streamed: true, failed: '', heard };
+    return { text: this.partial || null, blob, streamed: false, failed: this.failed || say('own.stream.noend'), heard };
   }
   cancel() {
     this.stopping = true; this.closed = true; this.teardownStream();
@@ -391,8 +512,7 @@ export function insertAt(cur: string, sel: [number, number], piece: string): { v
   return { value: head + sep2 + after, caret: head.length };
 }
 
-/** Interim text of streaming dictation in the field (§4.7, slice 72): the region [start, end) is the inserted piece together
- *  with the spaces
+/** Interim text of streaming dictation in the field: the region [start, end) is the inserted piece together with the spaces
  * around it; every update removes the previous region and inserts the new one by the same rule, empty text only removes. */
 export type Interim = { start: number; end: number };
 export function applyInterim(cur: string, sel: [number, number], region: Interim | null, piece: string): { value: string; region: Interim | null; caret: number } {
@@ -407,38 +527,29 @@ export function applyInterim(cur: string, sel: [number, number], region: Interim
 
 export const fmtTime = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-/** Voice command from dictation (§4.7, slice 69): the whole phrase is a short command, otherwise `null` (the text is inserted
- *  as is).
- * `text:` / "текст:" at the start — forced insertion of the
- * remainder. */
+/** Voice command from dictation: the whole phrase is a short command, otherwise `null` (the text is inserted as is).
+ * `text:` / the Russian "tekst:" at the start — forced insertion of the remainder. */
 export type VoiceCommand = { kind: 'send' | 'stop' | 'allow' | 'deny' | 'clear' | 'read' | 'new'; arg?: string } | { kind: 'text'; text: string };
 export function parseCommand(raw: string): VoiceCommand | null {
   const t0 = raw.trim();
-  const forced = t0.match(/^(?:текст|text)\s*[:：]\s*(.+)$/is);
+  const forced = t0.match(TEXT_SAID);
   if (forced) return { kind: 'text', text: forced[1].trim() };
-  const t = t0.toLowerCase().replace(/[.!?,;:…"'«»]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s*(пожалуйста|please)$/u, '').replace(/^(пожалуйста|please)\s+/u, '').trim();
+  const t = t0.toLowerCase().replace(/[.!?,;:…"'«»]+/g, ' ').replace(/\s+/g, ' ').trim().replace(new RegExp(`\\s*(${PLEASE})$`, 'u'), '').replace(new RegExp(`^(${PLEASE})\\s+`, 'u'), '').trim();
   if (!t || t.split(' ').length > 6) return null;
-  const is = (...alts: string[]) => alts.includes(t);
-  if (is('отправь', 'отправить', 'отправляй', 'send', 'send it')) return { kind: 'send' };
-  if (is('стоп', 'останови', 'остановить', 'прерви', 'прервать', 'stop', 'stop it')) return { kind: 'stop' };
-  if (is('разреши', 'разрешить', 'разрешаю', 'да разреши', 'allow', 'allow it', 'yes allow')) return { kind: 'allow' };
-  if (is('запрети', 'запретить', 'отклони', 'отклонить', 'deny', 'deny it', 'reject')) return { kind: 'deny' };
-  if (is('очисти', 'очистить', 'очисти поле', 'очистить поле', 'clear', 'clear it')) return { kind: 'clear' };
-  if (is('озвучь', 'озвучить', 'прочитай', 'прочитай ответ', 'прочитать ответ', 'read it', 'read the reply', 'read aloud')) return { kind: 'read' };
-  const m = t.match(/^(?:нов(?:ая|ую|ый) (?:беседа|беседу|тред|сессия|сессию)|new (?:thread|session|chat)) (?:в|in) (.+)$/u);
+  for (const [kind, says] of Object.entries(COMMANDS) as [keyof typeof COMMANDS, string[]][]) if (says.includes(t)) return { kind };
+  const m = t.match(NEW_IN);
   if (m) return { kind: 'new', arg: m[1].trim() };
   return null;
 }
 /** Workspace name from what was said: exact, case-insensitive, by prefix or by substring; with several matches — null */
-const TRANSLIT: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
-const latin = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/[а-яё]/g, c => TRANSLIT[c] ?? c);
+const latin = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/\p{Script=Cyrillic}/gu, c => LATIN[c] ?? c);
 export function matchProject(spoken: string, names: string[]): string | null {
   const q = latin(spoken); if (!q) return null;
   const exact = names.filter(n => latin(n) === q); if (exact.length === 1) return exact[0];
   const starts = names.filter(n => latin(n).startsWith(q) || q.startsWith(latin(n))); if (starts.length === 1) return starts[0];
   const inc = names.filter(n => latin(n).includes(q) || q.includes(latin(n))); if (inc.length === 1) return inc[0];
-  // said in Russian ("энерджи хаб" → enerdzhihab): a match of the first four letters after
-  // transliteration
+  // said in Russian ("orbit api" in Cyrillic → orbitapi): a match of the first four letters
+  // after transliteration
   const head = q.slice(0, 4); if (head.length === 4) { const h = names.filter(n => latin(n).startsWith(head)); if (h.length === 1) return h[0]; }
   return null;
 }

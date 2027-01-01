@@ -1,0 +1,57 @@
+/* The part "Room" of the rooms (edit.svelte.ts): the panel, the divider in the feed, a question. Behind room.css, tokens of the app alone. `.edit` stands at the
+   panel when the part is there: what is under it changes rows that are drawn without it too. A rule another part needs as well stands in its file the same. */
+/* ---------- the panel */
+:where(.room-side.edit) .rs-row > b { min-width: 0; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
+.rs-row:has(> b.go) { column-gap: 6px; } .rs-row > b.go { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; text-align: right; overflow-wrap: anywhere; text-decoration: none !important; } .rs-row > b.go > svg { flex: none; color: var(--fg-3); }
+.rs-sec { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-1); }
+:where(.room-side.edit) .rs-body > .rs-money { margin-top: 8px; }
+:where(.room-side.edit) button.rs-bot.ghost { grid-template-columns: 28px minmax(0, 1fr) auto; } :where(.room-side.edit) .rs-bot > span:not(.bot-ava) { min-width: 0; } .rs-bot > svg { color: var(--fg-3); }
+.rs-row.left > b { color: var(--warn-text); }
+.rs-body.still { pointer-events: none; }
+/* (the panel scrolls: no row of it is made lower than its words — a long name would lie over what is under it) */
+:where(.room-side.edit) .rs-body > * { flex-shrink: 0; }
+/* (whose menu is open. Under a finger nothing else keeps the look of a press: the row that was pressed last would) */
+:where(.room-side.edit) button.rs-bot.ghost[aria-expanded="true"] { background: var(--bg-3); }
+@media (hover: none) { .room-side.edit button.ghost:is(.rs-bot, .rs-row, .rs-add, .rs-new):hover:not(:active, .rs-bot[aria-expanded="true"]) { background: transparent; } }
+/* the present instructions beside what he has typed: another device has changed them; while they come in, the buttons under them wait half a second */
+.rs-now { display: grid; gap: 4px; } .rs-now > b { font-size: 12px; font-weight: 600; color: var(--fg-3); } .rs-now > .rs-about { margin: 0; max-height: 30vh; overflow: hidden auto; white-space: pre-wrap; }
+:root[data-flow-still] .rs-limit.rs-both .rs-acts { pointer-events: none; }
+button.rs-add.ghost, button.rs-new.ghost { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; justify-content: stretch; width: 100%; height: auto; min-height: 44px; padding: 5px 8px; border: 0; text-align: left; font-size: 13px; white-space: normal; color: var(--fg-1); }
+.rs-add > i { width: 28px; height: 28px; display: grid; place-items: center; border: 1px dashed var(--line-3); border-radius: 27.5%; color: var(--fg-2); }
+.rs-add > span { color: var(--accent-text); } button.rs-add.ghost { -webkit-tap-highlight-color: transparent; }
+.rs-pick { border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-2); overflow: hidden; }
+button.rs-new.ghost { min-height: 48px; border-radius: 0; } .rs-new b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .rs-new small { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--fg-3); } .rs-new > svg { color: var(--accent-text); }
+.rs-hint { margin: 0; padding: 4px 8px 8px; font-size: 12px; line-height: 1.45; color: var(--fg-3); } :is(.rs-limit, .rf-in, .rf-f) > .rs-hint { padding: 0; }
+.rs-about { margin: 0 8px 4px; padding: 7px 10px; border-left: 2px solid var(--line-3); font-size: 12.5px; line-height: 1.45; color: var(--fg-2); overflow-wrap: anywhere; } .rs-about > span { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.rs-limit > :is(input, textarea) { width: 100%; }
+.rs-del + .rs-del { margin-top: 8px; }
+/* (all of this while nothing of the schedule lies over the room and its panel: there jobs.css says where it stands) (what pops up after a press here — "Bring
+   back", "Back to the former ones" — stands over the two lowest buttons, not on them: under it he would press the one when it has gone. So it does where the panel
+   lies over the room, on a phone and a Fold: over the field, as in the room itself, it would stand on her rows as soon as files make that high) */
+@supports (bottom: anchor(top)) {
+  .room-side.edit [data-anew-ask] { anchor-name: --room-end; }
+  :root:not([data-span="tabletop"]) .app:has(.room-side.edit [data-anew-ask]):not(:has([data-side-lower], .room-trace[data-room-jobs])) ~ .toasts { bottom: clamp(16px, calc(anchor(--room-end top, 0px) + 8px), calc(100dvh - 150px)); }
+}
+/* (a menu he opens here lies over them: on the smallest phone they would stand on its last entry, "Take out of the room", for nine
+seconds) */
+.app:has(.room-side.edit) ~ .menu { z-index: 91; }
+/* (…and where the panel stands beside the chat they are no wider than it: the field of the room, which he goes back to, begins right there) */
+@media (min-width: 860px) { .app:has(.room-side.edit [data-anew-ask]):not(:has(.room-trace[data-room-jobs])) ~ .toasts { max-width: 228px; & .toast { flex-wrap: wrap; } & .toast > span:nth-child(2) { flex-basis: 120px; } } }
+/* (a card that waits for him — a request for leave, "Continue" — stands at the end of the feed, right where they would, and so does a message of his that is on
+   its way or did not go, with what he can do about it: his press on it would be "Bring back". They stand under the head then; on a phone held sideways too, whose
+   feed ends right there) */
+@media (max-width: 859.9px) { :root:not([data-span="tabletop"]) .app:has(.room-in :is(.room-card, .inbox .item, .rl-way button)):not(:has(.room-over, .room-trace[data-room-jobs])) ~ .toasts { bottom: auto; top: calc(var(--sat) + var(--top-h) + 8px); } }
+:root:not([data-span="tabletop"]) .app:has([data-side-lower] .room-in :is(.room-card, .inbox .item, .rl-way button)):not(:has(.room-over, .room-trace[data-room-jobs])) ~ .toasts { bottom: auto; top: calc(var(--sat) + var(--top-h) + 8px); }
+/* ---------- the feed: begun anew */
+.room-anew { display: grid; justify-items: center; gap: 2px; margin: 6px 0; font-size: 12.5px; line-height: 1.4; color: var(--fg-2); text-align: center; }
+.room-anew > span { display: flex; align-items: center; gap: 10px; width: 100%; } .room-anew > span::before, .room-anew > span::after { content: ''; flex: 1; height: 1px; background: var(--line-3); } .room-anew > small { font-size: 12px; color: var(--fg-3); }
+/* (an answer from before it: there is nothing to open any more) */
+.rl-text.former { cursor: auto; }
+/* (what comes next below an old place: over the button that leads to the end, which floats there) */
+.room-older[data-newer] { margin-bottom: 48px; }
+/* the line he was led to (RoomFeed.svelte `lead`), marked for a moment as in a chat */
+.room-feed [data-n].hit { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; animation: hitfade 3s ease-out forwards; }
+/* ---------- a question (RoomAsk.svelte has it for all parts; where it stands is in the component) */
+.rm-ask h3 { overflow-wrap: anywhere; } .rm-ask p { line-height: 1.5; } .rm-ask p + p { margin-top: 8px; } .rm-ask .warn { display: flex; align-items: flex-start; gap: 6px; color: var(--warn-text); } .rm-ask .warn > svg { flex: none; margin-top: 4px; } .rm-ask .rename-acts { margin-top: 14px; }
+/* (the two schemes that draw their own windows have a bar for the title and no room beside the words) */
+:root:is([data-scheme="retro"], [data-scheme="crt"]) .rm-ask { & > h3 { margin: 0 0 10px; } & > :not(h3) { margin-inline: 14px; } }

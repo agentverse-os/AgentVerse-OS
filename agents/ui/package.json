@@ -4,9 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "check": "svelte-check --tsconfig ./tsconfig.json"
+    "wasm": "node scripts/wasm.mjs",
+    "dev": "npm run wasm && vite",
+    "build": "npm run wasm && vite build",
+    "check": "node ../../desktop/scripts/schemes-check.mjs && node scripts/said-check.mjs && svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.0.0",

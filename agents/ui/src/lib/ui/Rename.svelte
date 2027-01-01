@@ -1,4 +1,4 @@
-<!-- Own session name (docs/agents-ux.md §4.8): a small dialog above everything, shared by desktop and phone -->
+<!-- Own session name: a small dialog above everything, shared by desktop and phone -->
 <script lang="ts">
   import { ui, data, actions, titleOf, autoTitleOf, type Ref } from '../state.svelte';
   import type { SessionInfo } from '../api';

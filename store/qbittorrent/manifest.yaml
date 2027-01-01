@@ -22,7 +22,7 @@ login:
   user: null
 name: qbittorrent
 notes:
-- 'порт 6881→6881 (qbittorrent) не публикуется: доступ только через edge/gate'
+- 'port 6881→6881 (qbittorrent) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

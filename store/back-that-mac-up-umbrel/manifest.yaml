@@ -25,10 +25,10 @@ login:
   user: null
 name: back-that-mac-up-umbrel
 notes:
-- 'порт 137:137/udp (timemachine) не публикуется: доступ только через edge/gate'
-- 'порт 138:138/udp (timemachine) не публикуется: доступ только через edge/gate'
-- 'порт 139:139 (timemachine) не публикуется: доступ только через edge/gate'
-- 'порт 445:445 (timemachine) не публикуется: доступ только через edge/gate'
+- 'port 137:137/udp (timemachine) is not published: access only through edge/gate'
+- 'port 138:138/udp (timemachine) is not published: access only through edge/gate'
+- 'port 139:139 (timemachine) is not published: access only through edge/gate'
+- 'port 445:445 (timemachine) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

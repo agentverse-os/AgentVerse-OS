@@ -1,0 +1,214 @@
+/* The palettes of the colour schemes shared with "Agents" ("Colour schemes"): the same colours as
+   agents/ui/src/lib/appearance.css (and agents/ui/src/app.css for Classic), under names with the `--s-` prefix — the
+   Desktop's own --accent, --ok and --accent-soft are derived differently, so the scheme's values wait here until the block
+   `:root[data-scheme]` of app.css lays them onto the Desktop's tokens. scripts/schemes-check.mjs (npm run check) fails when
+   any colour here differs from the one "Agents" draws for the same scheme, mode and accent: change both files together.
+   Retro 95 also brings the parts of its bevels and title bars (`--s-rt-*`), Retro Terminal the colour of its frames
+   (`--s-crt-rgb`); the shape rules that use them are the looks `retro` and `crt` in app.css. */
+
+:root[data-scheme="classic"] {
+  --s-bg-0: #0a0c10; --s-bg-1: #0f1218; --s-bg-2: #141821; --s-bg-3: #1a1f2b; --s-bg-4: #10141c;
+  --s-line-1: rgb(255 255 255 / .06); --s-line-2: rgb(255 255 255 / .10); --s-line-3: rgb(255 255 255 / .18); --s-fg-1: #e8ebf1;
+  --s-fg-2: #aab2c4; --s-fg-3: #8b94aa; --s-accent: #6d9cff; --s-accent-rgb: 109 156 255; --s-accent-fg: #0a0c10; --s-ok: #3ecf8e;
+  --s-warn: #f2b84b; --s-bad: #f26d6d;
+}
+:root[data-scheme="classic"][data-theme="light"] {
+  --s-bg-0: #eef1f6; --s-bg-1: #ffffff; --s-bg-2: #ffffff; --s-bg-3: #f3f5f9; --s-bg-4: #f7f9fc; --s-line-1: rgb(20 30 60 / .06);
+  --s-line-2: rgb(20 30 60 / .10); --s-line-3: rgb(20 30 60 / .2); --s-fg-1: #151a24; --s-fg-2: #4a5468; --s-fg-3: #626c82;
+  --s-accent: #3d6fe0; --s-accent-rgb: 61 111 224; --s-accent-fg: #ffffff; --s-ok: #1f9d5a; --s-warn: #b7791f; --s-bad: #d64545;
+}
+:root[data-scheme="graphite"][data-theme="dark"] {
+  --s-bg-0: #111315; --s-bg-1: #17191c; --s-bg-2: #1d2024; --s-bg-3: #25292e; --s-bg-4: #181b1f; --s-fg-1: #edf0f4;
+  --s-fg-2: #b8c0cb; --s-fg-3: #9da7b5; --s-line-1: rgb(255 255 255 / .08); --s-line-2: rgb(255 255 255 / .14);
+  --s-line-3: rgb(255 255 255 / .24); --s-accent: #96b4f4; --s-accent-rgb: 150 180 244; --s-accent-fg: #0a0c10; --s-ok: #6ae3a2;
+  --s-warn: #ffd280; --s-bad: #ff9e9e;
+}
+:root[data-scheme="graphite"][data-theme="light"] {
+  --s-bg-0: #f0f1f3; --s-bg-1: #fafafb; --s-bg-2: #ffffff; --s-bg-3: #e7e9ee; --s-bg-4: #f5f6f8; --s-fg-1: #202329;
+  --s-fg-2: #4d5561; --s-fg-3: #525b69; --s-line-1: rgb(20 30 40 / .08); --s-line-2: rgb(20 30 40 / .14);
+  --s-line-3: rgb(20 30 40 / .24); --s-accent: #315caf; --s-accent-rgb: 49 92 175; --s-accent-fg: #ffffff; --s-ok: #12643e;
+  --s-warn: #784900; --s-bad: #a01f35;
+}
+:root[data-scheme="nord"][data-theme="dark"] {
+  --s-bg-0: #242933; --s-bg-1: #2a303c; --s-bg-2: #2e3440; --s-bg-3: #353d4b; --s-bg-4: #292f3a; --s-fg-1: #eceff4;
+  --s-fg-2: #c1cad8; --s-fg-3: #aeb9cc; --s-line-1: rgb(255 255 255 / .08); --s-line-2: rgb(255 255 255 / .14);
+  --s-line-3: rgb(255 255 255 / .24); --s-accent: #88c0d0; --s-accent-rgb: 136 192 208; --s-accent-fg: #0a0c10; --s-ok: #6ae3a2;
+  --s-warn: #ffd280; --s-bad: #ff9e9e;
+}
+:root[data-scheme="nord"][data-theme="light"] {
+  --s-bg-0: #e8eef2; --s-bg-1: #f8fafb; --s-bg-2: #ffffff; --s-bg-3: #e3eaf0; --s-bg-4: #edf2f6; --s-fg-1: #273344;
+  --s-fg-2: #445569; --s-fg-3: #4d5a6d; --s-line-1: rgb(20 30 40 / .08); --s-line-2: rgb(20 30 40 / .14);
+  --s-line-3: rgb(20 30 40 / .24); --s-accent: #2b6176; --s-accent-rgb: 43 97 118; --s-accent-fg: #ffffff; --s-ok: #12643e;
+  --s-warn: #784900; --s-bad: #a01f35;
+}
+:root[data-scheme="dracula"][data-theme="dark"] {
+  --s-bg-0: #1d1e28; --s-bg-1: #22232f; --s-bg-2: #282a36; --s-bg-3: #2f3140; --s-bg-4: #242633; --s-fg-1: #f8f8f2;
+  --s-fg-2: #d7d5e5; --s-fg-3: #b9b4cc; --s-line-1: rgb(255 255 255 / .08); --s-line-2: rgb(255 255 255 / .14);
+  --s-line-3: rgb(255 255 255 / .24); --s-accent: #bd93f9; --s-accent-rgb: 189 147 249; --s-accent-fg: #0a0c10; --s-ok: #6ae3a2;
+  --s-warn: #ffd280; --s-bad: #ff9e9e;
+}
+:root[data-scheme="dracula"][data-theme="light"] {
+  --s-bg-0: #f1edf8; --s-bg-1: #faf8ff; --s-bg-2: #ffffff; --s-bg-3: #ebe4f4; --s-bg-4: #f5f0fa; --s-fg-1: #30263e;
+  --s-fg-2: #584c70; --s-fg-3: #605270; --s-line-1: rgb(20 30 40 / .08); --s-line-2: rgb(20 30 40 / .14);
+  --s-line-3: rgb(20 30 40 / .24); --s-accent: #7740a9; --s-accent-rgb: 119 64 169; --s-accent-fg: #ffffff; --s-ok: #12643e;
+  --s-warn: #784900; --s-bad: #a01f35;
+}
+:root[data-scheme="monokai"][data-theme="dark"] {
+  --s-bg-0: #1d1e19; --s-bg-1: #23251f; --s-bg-2: #272a23; --s-bg-3: #34372e; --s-bg-4: #252820; --s-fg-1: #f8f8ee;
+  --s-fg-2: #d1d2c3; --s-fg-3: #b4b5a3; --s-line-1: rgb(255 255 255 / .08); --s-line-2: rgb(255 255 255 / .14);
+  --s-line-3: rgb(255 255 255 / .24); --s-accent: #a6e22e; --s-accent-rgb: 166 226 46; --s-accent-fg: #0a0c10; --s-ok: #6ae3a2;
+  --s-warn: #ffd280; --s-bad: #ff9e9e;
+}
+:root[data-scheme="monokai"][data-theme="light"] {
+  --s-bg-0: #f1f0e8; --s-bg-1: #fbfaf5; --s-bg-2: #fffffb; --s-bg-3: #e8e8da; --s-bg-4: #f5f5ed; --s-fg-1: #2c3024;
+  --s-fg-2: #545842; --s-fg-3: #5a5e49; --s-line-1: rgb(20 30 40 / .08); --s-line-2: rgb(20 30 40 / .14);
+  --s-line-3: rgb(20 30 40 / .24); --s-accent: #406014; --s-accent-rgb: 64 96 20; --s-accent-fg: #ffffff; --s-ok: #12643e;
+  --s-warn: #784900; --s-bad: #a01f35;
+}
+:root[data-scheme="solarized"][data-theme="dark"] {
+  --s-bg-0: #002b36; --s-bg-1: #04333e; --s-bg-2: #083b46; --s-bg-3: #0d414c; --s-bg-4: #03313b; --s-fg-1: #f3eedf;
+  --s-fg-2: #c8d0c7; --s-fg-3: #acbeb9; --s-line-1: rgb(255 255 255 / .08); --s-line-2: rgb(255 255 255 / .14);
+  --s-line-3: rgb(255 255 255 / .24); --s-accent: #8fc2d6; --s-accent-rgb: 143 194 214; --s-accent-fg: #0a0c10; --s-ok: #6ae3a2;
+  --s-warn: #ffd280; --s-bad: #ff9e9e;
+}
+:root[data-scheme="solarized"][data-theme="light"] {
+  --s-bg-0: #eee8d5; --s-bg-1: #fdf6e3; --s-bg-2: #fff9e9; --s-bg-3: #e9e2ce; --s-bg-4: #f5efdc; --s-fg-1: #263e45;
+  --s-fg-2: #40555b; --s-fg-3: #4b5a60; --s-line-1: rgb(20 30 40 / .08); --s-line-2: rgb(20 30 40 / .14);
+  --s-line-3: rgb(20 30 40 / .24); --s-accent: #145e73; --s-accent-rgb: 20 94 115; --s-accent-fg: #ffffff; --s-ok: #12643e;
+  --s-warn: #784900; --s-bad: #a01f35;
+}
+:root[data-scheme="contrast"][data-theme="dark"] {
+  --s-bg-0: #000000; --s-bg-1: #080808; --s-bg-2: #111111; --s-bg-3: #202020; --s-bg-4: #050505; --s-fg-1: #ffffff;
+  --s-fg-2: #e1e1e1; --s-fg-3: #c8c8c8; --s-line-1: rgb(255 255 255 / .28); --s-line-2: rgb(255 255 255 / .45);
+  --s-line-3: rgb(255 255 255 / .70); --s-accent: #9bc8ff; --s-accent-rgb: 155 200 255; --s-accent-fg: #0a0c10; --s-ok: #6ae3a2;
+  --s-warn: #ffd280; --s-bad: #ff9e9e;
+}
+:root[data-scheme="contrast"][data-theme="light"] {
+  --s-bg-0: #ffffff; --s-bg-1: #ffffff; --s-bg-2: #ffffff; --s-bg-3: #e7e7e7; --s-bg-4: #f5f5f5; --s-fg-1: #000000;
+  --s-fg-2: #252525; --s-fg-3: #454545; --s-line-1: rgb(20 30 40 / .22); --s-line-2: rgb(20 30 40 / .4);
+  --s-line-3: rgb(20 30 40 / .65); --s-accent: #004c99; --s-accent-rgb: 0 76 153; --s-accent-fg: #ffffff; --s-ok: #12643e;
+  --s-warn: #784900; --s-bad: #a01f35;
+}
+:root[data-scheme="matrix"][data-theme="dark"] {
+  --s-bg-0: #030b07; --s-bg-1: #07110b; --s-bg-2: #0b1911; --s-bg-3: #12261b; --s-bg-4: #08160e; --s-fg-1: #b9d8c1;
+  --s-fg-2: #9dbda6; --s-fg-3: #8aa993; --s-line-1: rgb(85 242 138 / .12); --s-line-2: rgb(85 242 138 / .22);
+  --s-line-3: rgb(85 242 138 / .38); --s-accent: #55f28a; --s-accent-rgb: 85 242 138; --s-accent-fg: #031008; --s-ok: #66dda2;
+  --s-warn: #f4d06f; --s-bad: #ff8f93;
+}
+:root[data-scheme="matrix"][data-theme="light"] {
+  --s-bg-0: #e5f2e9; --s-bg-1: #f3fbf6; --s-bg-2: #f8fff9; --s-bg-3: #dcece1; --s-bg-4: #edf8f0; --s-fg-1: #203f2a;
+  --s-fg-2: #3b5945; --s-fg-3: #496552; --s-line-1: rgb(22 104 57 / .12); --s-line-2: rgb(22 104 57 / .20);
+  --s-line-3: rgb(22 104 57 / .32); --s-accent: #116c39; --s-accent-rgb: 17 108 57; --s-accent-fg: #ffffff; --s-ok: #12643e;
+  --s-warn: #784900; --s-bad: #a01f35;
+}
+:root[data-scheme="cyber"][data-theme="dark"] {
+  --s-bg-0: #0b0a18; --s-bg-1: #111020; --s-bg-2: #18162b; --s-bg-3: #242039; --s-bg-4: #151225; --s-fg-1: #d8cbe5;
+  --s-fg-2: #bdb0d0; --s-fg-3: #a497b9; --s-line-1: rgb(216 133 255 / .12); --s-line-2: rgb(216 133 255 / .22);
+  --s-line-3: rgb(216 133 255 / .38); --s-accent: #f3db46; --s-accent-rgb: 243 219 70; --s-accent-fg: #0b0a18; --s-ok: #64dfa7;
+  --s-warn: #f3db46; --s-bad: #ff8bb9;
+}
+:root[data-scheme="cyber"][data-theme="light"] {
+  --s-bg-0: #eeecf9; --s-bg-1: #f8f6ff; --s-bg-2: #fdfbff; --s-bg-3: #e4def2; --s-bg-4: #f3effb; --s-fg-1: #302444;
+  --s-fg-2: #554368; --s-fg-3: #655274; --s-line-1: rgb(58 32 101 / .12); --s-line-2: rgb(58 32 101 / .20);
+  --s-line-3: rgb(58 32 101 / .32); --s-accent: #774c00; --s-accent-rgb: 119 76 0; --s-accent-fg: #ffffff; --s-ok: #146344;
+  --s-warn: #774c00; --s-bad: #a72c59;
+}
+:root[data-scheme="retro"][data-theme="light"] {
+  --s-bg-0: #c0c0c0; --s-bg-1: #c0c0c0; --s-bg-2: #c0c0c0; --s-bg-3: #dfdfdf; --s-bg-4: #ffffff; --s-fg-1: #000000;
+  --s-fg-2: #222222; --s-fg-3: #3c3c3c; --s-line-1: #808080; --s-line-2: #808080; --s-line-3: #404040; --s-accent: #000080;
+  --s-accent-rgb: 0 0 128; --s-accent-fg: #ffffff; --s-ok: #00582a; --s-warn: #6b4300; --s-bad: #990000; --s-rt-face: #c0c0c0;
+  --s-rt-hi: #ffffff; --s-rt-lite: #dfdfdf; --s-rt-shadow: #808080; --s-rt-dark: #0a0a0a; --s-rt-well: #ffffff;
+  --s-rt-gray: #808080; --s-rt-gray-edge: #ffffff; --s-rt-dither-a: #ffffff; --s-rt-title-a: #000080; --s-rt-title-b: #000080;
+  --s-rt-title-fg: #ffffff; --s-rt-idle-a: #6b6b6b; --s-rt-idle-b: #6b6b6b; --s-rt-idle-fg: #ffffff; --s-rt-on-warn: #ffffff;
+  --s-rt-glyph-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 6 .5 2h7Z'/%3E%3C/svg%3E");
+  --s-rt-glyph-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2 7.5 6h-7Z'/%3E%3C/svg%3E");
+  --s-rt-glyph-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 4 6 .5v7Z'/%3E%3C/svg%3E");
+  --s-rt-glyph-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 4 2 7.5v-7Z'/%3E%3C/svg%3E");
+}
+:root[data-scheme="retro"][data-theme="dark"] {
+  --s-bg-0: #3c3c3c; --s-bg-1: #3c3c3c; --s-bg-2: #3c3c3c; --s-bg-3: #464646; --s-bg-4: #1e1e1e; --s-fg-1: #e8e8e8;
+  --s-fg-2: #c8c8c8; --s-fg-3: #b4b4b4; --s-line-1: #262626; --s-line-2: #262626; --s-line-3: #8a8a8a; --s-accent: #8ab4ff;
+  --s-accent-rgb: 138 180 255; --s-accent-fg: #000000; --s-ok: #6fd28a; --s-warn: #f0c040; --s-bad: #ff9a90; --s-rt-face: #3c3c3c;
+  --s-rt-hi: #7a7a7a; --s-rt-lite: #555555; --s-rt-shadow: #242424; --s-rt-dark: #000000; --s-rt-well: #1e1e1e;
+  --s-rt-gray: #8a8a8a; --s-rt-gray-edge: #1e1e1e; --s-rt-dither-a: #555555; --s-rt-title-a: #000080; --s-rt-title-b: #1084d0;
+  --s-rt-title-fg: #ffffff; --s-rt-idle-a: #262626; --s-rt-idle-b: #4a4a4a; --s-rt-idle-fg: #d0d0d0; --s-rt-on-warn: #000000;
+  --s-rt-glyph-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M4 6 .5 2h7Z'/%3E%3C/svg%3E");
+  --s-rt-glyph-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M4 2 7.5 6h-7Z'/%3E%3C/svg%3E");
+  --s-rt-glyph-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M2 4 6 .5v7Z'/%3E%3C/svg%3E");
+  --s-rt-glyph-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M6 4 2 7.5v-7Z'/%3E%3C/svg%3E");
+}
+:root[data-scheme="crt"][data-theme="dark"] {
+  --s-bg-0: #020502; --s-bg-1: #020502; --s-bg-2: #020502; --s-bg-3: #0d200f; --s-bg-4: #020502; --s-fg-1: #4ee35a;
+  --s-fg-2: #42c04d; --s-fg-3: #389f41; --s-crt-rgb: 98 247 108; --s-line-1: rgb(var(--s-crt-rgb) / .24);
+  --s-line-2: rgb(var(--s-crt-rgb) / .5); --s-line-3: rgb(var(--s-crt-rgb) / .85); --s-accent: #62f76c; --s-accent-rgb: 98 247 108;
+  --s-accent-fg: #021004; --s-ok: #2ee6d6; --s-warn: #ffc94a; --s-bad: #ff6e6e;
+}
+:root[data-scheme="crt"][data-theme="light"] {
+  --s-bg-0: #f5f1e4; --s-bg-1: #f5f1e4; --s-bg-2: #f5f1e4; --s-bg-3: #e3ebd5; --s-bg-4: #fbf8ef; --s-fg-1: #1b231c;
+  --s-fg-2: #3c463d; --s-fg-3: #525c53; --s-crt-rgb: 27 35 28; --s-line-1: rgb(var(--s-crt-rgb) / .2);
+  --s-line-2: rgb(var(--s-crt-rgb) / .48); --s-line-3: rgb(var(--s-crt-rgb) / .85); --s-accent: #253229; --s-accent-rgb: 37 50 41;
+  --s-accent-fg: #f5f1e4; --s-ok: #0b7340; --s-warn: #8a5200; --s-bad: #b0203a;
+}
+
+/* An accent chosen by the owner wins over the scheme's own one ("from scheme" leaves the palette as it is); the four
+   choices and their values are those of "Agents". */
+:root[data-scheme][data-accent="blue"][data-theme="dark"] {
+  --s-accent: #8fbbff; --s-accent-rgb: 143 187 255; --s-accent-fg: #0a0c10;
+}
+:root[data-scheme][data-accent="violet"][data-theme="dark"] {
+  --s-accent: #bbaeff; --s-accent-rgb: 187 174 255; --s-accent-fg: #0a0c10;
+}
+:root[data-scheme][data-accent="green"][data-theme="dark"] {
+  --s-accent: #53dda0; --s-accent-rgb: 83 221 160; --s-accent-fg: #0a0c10;
+}
+:root[data-scheme][data-accent="orange"][data-theme="dark"] {
+  --s-accent: #ffbc73; --s-accent-rgb: 255 188 115; --s-accent-fg: #0a0c10;
+}
+:root[data-scheme][data-accent="blue"][data-theme="light"] {
+  --s-accent: #2950a6; --s-accent-rgb: 41 80 166; --s-accent-fg: #ffffff;
+}
+:root[data-scheme][data-accent="violet"][data-theme="light"] {
+  --s-accent: #523db6; --s-accent-rgb: 82 61 182; --s-accent-fg: #ffffff;
+}
+:root[data-scheme][data-accent="green"][data-theme="light"] {
+  --s-accent: #10623a; --s-accent-rgb: 16 98 58; --s-accent-fg: #ffffff;
+}
+:root[data-scheme][data-accent="orange"][data-theme="light"] {
+  --s-accent: #854011; --s-accent-rgb: 133 64 17; --s-accent-fg: #ffffff;
+}
+
+/* Retro Terminal: the accent picks the phosphor — with it change the text, the frames and the shade of black; on paper, the
+   ink and the band. "Green" is the scheme's own phosphor (the generic accent above would win otherwise). */
+:root[data-scheme="crt"][data-theme="dark"][data-accent="green"] {
+  --s-accent: #62f76c; --s-accent-rgb: 98 247 108; --s-accent-fg: #021004;
+}
+:root[data-scheme="crt"][data-theme="dark"][data-accent="orange"] {
+  --s-bg-0: #060402; --s-bg-1: #060402; --s-bg-2: #060402; --s-bg-3: #1a1205; --s-bg-4: #060402; --s-fg-1: #e4a03a;
+  --s-fg-2: #c08631; --s-fg-3: #a2712a; --s-crt-rgb: 255 179 61; --s-accent: #ffb33d; --s-accent-rgb: 255 179 61;
+  --s-accent-fg: #140b00; --s-ok: #5fe08a; --s-warn: #f5ea6a; --s-bad: #ff6b78;
+}
+:root[data-scheme="crt"][data-theme="dark"][data-accent="blue"] {
+  --s-bg-0: #020507; --s-bg-1: #020507; --s-bg-2: #020507; --s-bg-3: #071b21; --s-bg-4: #020507; --s-fg-1: #48c8e4;
+  --s-fg-2: #3ca8c0; --s-fg-3: #328ca0; --s-crt-rgb: 94 224 255; --s-accent: #5ee0ff; --s-accent-rgb: 94 224 255;
+  --s-accent-fg: #00121a; --s-ok: #5fe08a; --s-warn: #ffc94a; --s-bad: #ff6b6b;
+}
+:root[data-scheme="crt"][data-theme="dark"][data-accent="violet"] {
+  --s-bg-0: #040309; --s-bg-1: #040309; --s-bg-2: #040309; --s-bg-3: #120e22; --s-bg-4: #040309; --s-fg-1: #b09ae4;
+  --s-fg-2: #9481c0; --s-fg-3: #7d6ca3; --s-crt-rgb: 196 173 255; --s-accent: #c4adff; --s-accent-rgb: 196 173 255;
+  --s-accent-fg: #0d0820; --s-ok: #5fe08a; --s-warn: #ffc94a; --s-bad: #ff6b6b;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="green"] {
+  --s-accent: #253229; --s-accent-rgb: 37 50 41; --s-accent-fg: #f5f1e4;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="orange"] {
+  --s-bg-3: #f0e2c4; --s-fg-1: #2a2010; --s-fg-2: #4a4030; --s-fg-3: #5f5544; --s-crt-rgb: 42 32 16; --s-accent: #3b2a12;
+  --s-accent-rgb: 59 42 18; --s-accent-fg: #f5f1e4;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="blue"] {
+  --s-bg-3: #dae9eb; --s-fg-1: #13232a; --s-fg-2: #354449; --s-fg-3: #4b595e; --s-crt-rgb: 19 35 42; --s-accent: #1f3038;
+  --s-accent-rgb: 31 48 56; --s-accent-fg: #f5f1e4;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="violet"] {
+  --s-bg-3: #e6e0f1; --s-fg-1: #211c33; --s-fg-2: #423c52; --s-fg-3: #575067; --s-crt-rgb: 33 28 51; --s-accent: #2d2642;
+  --s-accent-rgb: 45 38 66; --s-accent-fg: #f5f1e4;
+}

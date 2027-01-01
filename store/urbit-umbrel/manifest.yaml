@@ -27,7 +27,7 @@ login:
   user: umbrel
 name: urbit-umbrel
 notes:
-- 'порт 34343:34343 (manager) не публикуется: доступ только через edge/gate'
+- 'port 34343:34343 (manager) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

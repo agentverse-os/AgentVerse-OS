@@ -1,7 +1,7 @@
-//! Streaming recognition — text as you speak (docs/agents-ux.md §4.7, slice 72): a WebSocket proxy browser ↔ service ↔
-//! provider (ElevenLabs Scribe v2 Realtime, OpenAI Realtime transcription). The provider key never leaves the server; sound
-//! and text are not logged. Protocol with the browser: the first frame `{"kind":"ready","rate",…}`, from the browser —
-//! binary PCM16 mono frames and a text `{"kind":"stop"}`, back — `partial` / `final` (followed by close) / `error`.
+//! Streaming recognition — text as you speak: a WebSocket proxy browser ↔ service ↔ provider (ElevenLabs Scribe v2
+//! Realtime, OpenAI Realtime transcription). The provider key never leaves the server; sound and text are not logged.
+//! Protocol with the browser: the first frame `{"kind":"ready","rate",…}`, from the browser — binary PCM16 mono frames and
+//! a text `{"kind":"stop"}`, back — `partial` / `final` (followed by close) / `error`.
 use crate::voice::{self, VoiceCfg};
 use crate::App;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -30,8 +30,9 @@ const FINAL_TIMEOUT: Duration = Duration::from_secs(20);
 #[derive(Deserialize)]
 pub struct StreamQuery { pub lang: Option<String> }
 
-pub async fn stream(State(app): State<Arc<App>>, Query(q): Query<StreamQuery>, ws: WebSocketUpgrade) -> Response {
-    ws.on_upgrade(move |sock| run(app, sock, q.lang.unwrap_or_default()))
+pub async fn stream(State(app): State<Arc<App>>, Query(q): Query<StreamQuery>, watch: Option<axum::Extension<crate::panelgate::SessionWatch>>, ws: WebSocketUpgrade) -> Response {
+    // let in on a session (the login enforced): the dictation ends with it (panelgate.rs); otherwise as it always was
+    ws.on_upgrade(move |sock| async move { crate::panelgate::until_ended(watch.map(|w| w.0), run(app, sock, q.lang.unwrap_or_default())).await; })
 }
 
 /// Stream provider: address, headers, rate and message shapes
@@ -47,7 +48,7 @@ pub fn ws_base(base: &str) -> String {
 
 pub fn upstream_for(cfg: &VoiceCfg, lang: &str) -> anyhow::Result<Upstream> {
     let p = cfg.provider_cfg();
-    if p.key.trim().is_empty() { anyhow::bail!("ключ не задан") }
+    if p.key.trim().is_empty() { anyhow::bail!(said!("the key is not set")) }
     let lang = if lang.trim().is_empty() { cfg.language.trim().to_lowercase() } else { lang.trim().to_lowercase() };
     let model = voice::stream_model(&cfg.provider, &p.stream_model);
     if cfg.provider == "openai" {
@@ -96,7 +97,7 @@ pub fn parse_upstream(provider: &str, text: &str, acc: &mut String) -> Ev {
         match v.get("type").and_then(|t| t.as_str()).unwrap_or("") {
             "conversation.item.input_audio_transcription.delta" => { acc.push_str(&s(&v, "delta")); Ev::Partial(acc.clone()) }
             "conversation.item.input_audio_transcription.completed" => Ev::Final(s(&v, "transcript")),
-            "conversation.item.input_audio_transcription.failed" | "error" => Ev::Error(format!("OpenAI: {}", v.pointer("/error/message").and_then(|m| m.as_str()).unwrap_or("распознавание не удалось"))),
+            "conversation.item.input_audio_transcription.failed" | "error" => Ev::Error(format!("OpenAI: {}", v.pointer("/error/message").and_then(|m| m.as_str()).unwrap_or(t!("could not recognise the speech")))),
             _ => Ev::Ignore,
         }
     } else {
@@ -126,17 +127,17 @@ fn short_err(label: &str, e: &tokio_tungstenite::tungstenite::Error) -> String {
 pub async fn bridge(up: Upstream, mut inp: mpsc::Receiver<In>, out: mpsc::Sender<Value>) -> bool {
     let tell = |v: Value| { let out = out.clone(); async move { out.send(v).await.is_ok() } };
     let err = |text: String| json!({ "kind": "error", "text": text });
-    let mut req = match up.url.clone().into_client_request() { Ok(r) => r, Err(e) => { tell(err(format!("адрес провайдера: {e}"))).await; return false } };
+    let mut req = match up.url.clone().into_client_request() { Ok(r) => r, Err(e) => { tell(err(t!("the provider's address: {e}"))).await; return false } };
     for (k, v) in &up.headers {
-        match (HeaderName::from_bytes(k.as_bytes()), HeaderValue::from_str(v)) { (Ok(k), Ok(v)) => { req.headers_mut().insert(k, v); } _ => { tell(err("заголовок провайдера не собрался".into())).await; return false } }
+        match (HeaderName::from_bytes(k.as_bytes()), HeaderValue::from_str(v)) { (Ok(k), Ok(v)) => { req.headers_mut().insert(k, v); } _ => { tell(err(t!("could not put the provider's header together").into())).await; return false } }
     }
     let upstream = match tokio::time::timeout(CONNECT_TIMEOUT, tokio_tungstenite::connect_async(req)).await {
         Ok(Ok((s, _))) => s,
         Ok(Err(e)) => { tell(err(short_err(up.label(), &e))).await; return false }
-        Err(_) => { tell(err(format!("{}: не ответил за 10 с", up.label()))).await; return false }
+        Err(_) => { tell(err(t!("{}: did not answer in 10 s", up.label()))).await; return false }
     };
     let (mut up_tx, mut up_rx) = upstream.split();
-    if let Some(h) = up.hello() { if up_tx.send(TMsg::Text(h.to_string().into())).await.is_err() { tell(err(format!("{}: закрыл соединение", up.label()))).await; return false } }
+    if let Some(h) = up.hello() { if up_tx.send(TMsg::Text(h.to_string().into())).await.is_err() { tell(err(t!("{}: closed the connection", up.label()))).await; return false } }
     if !tell(json!({ "kind": "ready", "rate": up.rate, "provider": up.provider, "model": up.model })).await { return false }
     let deadline = tokio::time::sleep(MAX_SESSION); tokio::pin!(deadline);
     let final_sleep = tokio::time::sleep(Duration::from_secs(3600)); tokio::pin!(final_sleep);
@@ -144,7 +145,7 @@ pub async fn bridge(up: Upstream, mut inp: mpsc::Receiver<In>, out: mpsc::Sender
     loop {
         tokio::select! {
             m = inp.recv() => match m {
-                Some(In::Audio(b)) => { if committed { continue } if up_tx.send(TMsg::Text(up.chunk(&b).to_string().into())).await.is_err() { tell(err(format!("{}: закрыл соединение", up.label()))).await; break } }
+                Some(In::Audio(b)) => { if committed { continue } if up_tx.send(TMsg::Text(up.chunk(&b).to_string().into())).await.is_err() { tell(err(t!("{}: closed the connection", up.label()))).await; break } }
                 Some(In::Stop) => { if committed { continue } committed = true; let _ = up_tx.send(TMsg::Text(up.commit().to_string().into())).await; final_sleep.as_mut().reset(tokio::time::Instant::now() + FINAL_TIMEOUT); }
                 Some(In::Closed) | None => { browser_alive = false; break }
             },
@@ -155,12 +156,12 @@ pub async fn bridge(up: Upstream, mut inp: mpsc::Receiver<In>, out: mpsc::Sender
                     Ev::Error(x) => { tell(err(x)).await; break }
                     Ev::Ignore => {}
                 },
-                Some(Ok(TMsg::Close(_))) | None => { tell(err(format!("{}: закрыл соединение", up.label()))).await; break }
+                Some(Ok(TMsg::Close(_))) | None => { tell(err(t!("{}: closed the connection", up.label()))).await; break }
                 Some(Ok(_)) => {}
                 Some(Err(e)) => { tell(err(short_err(up.label(), &e))).await; break }
             },
-            _ = &mut deadline => { tell(err("предел длительности потока — 2,5 минуты".into())).await; break }
-            _ = &mut final_sleep => { tell(err(format!("{}: не прислал итог за 20 с", up.label()))).await; break }
+            _ = &mut deadline => { tell(err(t!("a stream lasts 2.5 minutes at most").into())).await; break }
+            _ = &mut final_sleep => { tell(err(t!("{}: did not send the result in 20 s", up.label()))).await; break }
         }
     }
     let _ = up_tx.close().await;
@@ -171,9 +172,9 @@ async fn tell_sock(sock: &mut WebSocket, v: Value) -> bool { sock.send(Message::
 
 async fn run(app: Arc<App>, mut sock: WebSocket, lang: String) {
     let cfg = voice::load(&app);
-    if !cfg.stream { tell_sock(&mut sock, json!({ "kind": "error", "text": "потоковое распознавание выключено в настройках" })).await; let _ = sock.close().await; return }
+    if !cfg.stream { tell_sock(&mut sock, json!({ "kind": "error", "text": t!("streaming transcription is off in the settings") })).await; let _ = sock.close().await; return }
     let up = match upstream_for(&cfg, &lang) { Ok(u) => u, Err(e) => { tell_sock(&mut sock, json!({ "kind": "error", "text": e.to_string() })).await; let _ = sock.close().await; return } };
-    let Ok(permit) = app.voice_streams.clone().try_acquire_owned() else { tell_sock(&mut sock, json!({ "kind": "error", "text": "слишком много одновременных диктовок" })).await; let _ = sock.close().await; return };
+    let Ok(permit) = app.voice_streams.clone().try_acquire_owned() else { tell_sock(&mut sock, json!({ "kind": "error", "text": t!("too many dictations at once") })).await; let _ = sock.close().await; return };
     let (in_tx, in_rx) = mpsc::channel::<In>(64);
     let (out_tx, mut out_rx) = mpsc::channel::<Value>(64);
     let bridge_task = tokio::spawn(bridge(up, in_rx, out_tx));
@@ -244,9 +245,9 @@ mod tests {
 
     fn eleven_script(n: usize, v: &Value) -> Vec<Value> {
         let commit = v.get("commit").and_then(|c| c.as_bool()).unwrap_or(false);
-        if commit { return vec![json!({ "message_type": "committed_transcript", "text": "привет, мир" })] }
-        if n == 0 { return vec![json!({ "message_type": "session_started", "session_id": "x" }), json!({ "message_type": "partial_transcript", "text": "привет" })] }
-        vec![json!({ "message_type": "partial_transcript", "text": "привет, ми" })]
+        if commit { return vec![json!({ "message_type": "committed_transcript", "text": "hello, world" })] }
+        if n == 0 { return vec![json!({ "message_type": "session_started", "session_id": "x" }), json!({ "message_type": "partial_transcript", "text": "hello" })] }
+        vec![json!({ "message_type": "partial_transcript", "text": "hello, wor" })]
     }
     fn eleven_fail(_n: usize, _v: &Value) -> Vec<Value> { vec![json!({ "message_type": "quota_exceeded", "error": "characters quota exceeded" })] }
     fn openai_script(n: usize, v: &Value) -> Vec<Value> {
@@ -288,7 +289,7 @@ mod tests {
         let kinds: Vec<String> = got.iter().map(|v| v["kind"].as_str().unwrap().to_string()).collect();
         assert_eq!(kinds, ["ready", "partial", "partial", "final"], "{got:?}");
         assert_eq!(got[0]["rate"], 16_000); assert_eq!(got[0]["model"], "scribe_v2_realtime");
-        assert_eq!(got[1]["text"], "привет"); assert_eq!(got[3]["text"], "привет, мир");
+        assert_eq!(got[1]["text"], "hello"); assert_eq!(got[3]["text"], "hello, world");
         let h = headers.lock().unwrap().clone();
         let path = h.iter().find(|(k, _)| k == "path").map(|(_, v)| v.clone()).unwrap_or_default();
         assert!(path.contains("/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&language_code=ru"), "{path}");
@@ -299,7 +300,7 @@ mod tests {
         let m0: Value = serde_json::from_str(&msgs[0]).unwrap();
         assert_eq!(m0["message_type"], "input_audio_chunk"); assert_eq!(m0["commit"], false); assert_eq!(m0["sample_rate"], 16_000); assert_eq!(m0["audio_base_64"], B64.encode([1u8, 2, 3, 4]));
         let m2: Value = serde_json::from_str(&msgs[2]).unwrap();
-        assert_eq!(m2["commit"], true); assert_eq!(B64.decode(m2["audio_base_64"].as_str().unwrap()).unwrap().len(), 3200, "чанк тишины 100 мс");
+        assert_eq!(m2["commit"], true); assert_eq!(B64.decode(m2["audio_base_64"].as_str().unwrap()).unwrap().len(), 3200, "a chunk of silence of 100 ms");
     }
 
     #[tokio::test]
@@ -320,7 +321,7 @@ mod tests {
         let got = drive(up, &[&[9, 9], &[8, 8]]).await;
         let kinds: Vec<String> = got.iter().map(|v| v["kind"].as_str().unwrap().to_string()).collect();
         assert_eq!(kinds, ["ready", "partial", "partial", "final"], "{got:?}");
-        assert_eq!(got[2]["text"], "hello world", "дельты копятся"); assert_eq!(got[3]["text"], "hello world");
+        assert_eq!(got[2]["text"], "hello world", "the deltas add up"); assert_eq!(got[3]["text"], "hello world");
         let h = headers.lock().unwrap().clone();
         assert!(h.iter().any(|(k, v)| k == "authorization" && v == "Bearer k-secret-123456"), "{h:?}");
         let msgs = seen.lock().unwrap().clone();
@@ -341,9 +342,9 @@ mod tests {
         let h = up.hello().unwrap();
         assert_eq!(h["session"]["audio"]["input"]["transcription"]["language"], "de"); assert!(h["session"]["audio"]["input"]["transcription"].get("languages").is_none());
         let e = upstream_for(&VoiceCfg { stream: true, ..Default::default() }, "").unwrap_err();
-        assert_eq!(e.to_string(), "ключ не задан");
+        assert_eq!(e.to_string(), "the key is not set");
         let up = upstream_for(&cfg("elevenlabs", String::new(), "whatever"), "").unwrap();
-        assert_eq!(up.url, "wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&language_code=ru", "у ElevenLabs одна модель потока");
+        assert_eq!(up.url, "wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&language_code=ru", "ElevenLabs has one model for a stream");
     }
 
     #[tokio::test]

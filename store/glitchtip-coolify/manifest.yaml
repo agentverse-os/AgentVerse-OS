@@ -45,7 +45,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: glitchtip'
+  hint: 'default: glitchtip'
   label: postgresql database
   options: null
   required: false
@@ -63,13 +63,13 @@ settings:
   required: false
   type: text
 - env: EMAIL_URL
-  hint: 'по умолчанию: consolemail://'
+  hint: 'default: consolemail://'
   label: email url
   options: null
   required: false
   type: text
 - env: DEFAULT_FROM_EMAIL
-  hint: 'по умолчанию: test@example.com'
+  hint: 'default: test@example.com'
   label: default from email
   options: null
   required: false

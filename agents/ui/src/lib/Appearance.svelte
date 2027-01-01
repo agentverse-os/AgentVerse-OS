@@ -3,10 +3,18 @@
   import { prefs } from './prefs.svelte';
   import { t, LANGS, LANG_NAMES, type LangSetting } from './i18n';
   import Icon from './Icon.svelte';
+  import AvatarMotion from './AvatarMotion.svelte';
+  import BotAvatar from './BotAvatar.svelte';
+  import { faceAvatar, faceHint, type Face, type Color } from './bots';
+
+  // "Bot avatars": one living avatar of each set, in the order of the bot form's switch, to see the moves the settings above
+  // give; each says what it is and its own trick where it has words
+  const LIFE_DEMO: [Face, Color][] = [['star', 'amber'], ['btfox', 'orange'], ['seocto', 'pink'], ['saturn', 'violet'], ['sgspark', 'cyan'], ['bkbunny', 'mint'], ['pxrobot', 'blue'], ['pilot', 'green']];
 
   const MODES = ['dark', 'light', 'system'] as const;
   const DENSITIES = ['normal', 'compact'] as const;
   const selectedScheme = $derived(SCHEMES.find(s => s.id === prefs.scheme) ?? SCHEMES[0]);
+  const schemeName = (scheme: (typeof SCHEMES)[number]) => (scheme.labelKey ? t(scheme.labelKey) : scheme.label);
   const uiFont = $derived(UI_FONTS.find(f => f.id === prefs.uiFont) ?? UI_FONTS[0]);
   const codeFont = $derived(CODE_FONTS.find(f => f.id === prefs.codeFont) ?? CODE_FONTS[0]);
   const storedTextColor = $derived(prefs.effective === 'dark' ? prefs.textDark : prefs.textLight);
@@ -49,7 +57,7 @@
       {#each SCHEMES as scheme (scheme.id)}
         {@const colors = scheme[prefs.effective]}
         <button type="button" class="scheme-card" class:selected={prefs.scheme === scheme.id}
-          data-scheme-card={scheme.id} aria-label={t('look.chooseScheme', { name: scheme.label })}
+          data-scheme-card={scheme.id} aria-label={t('look.chooseScheme', { name: schemeName(scheme) })}
           aria-pressed={prefs.scheme === scheme.id} onclick={() => prefs.set('scheme', scheme.id)}>
           <span class="scheme-preview" aria-hidden="true"
             style="--preview-bg: {colors.bg}; --preview-panel: {colors.panel}; --preview-fg: {colors.fg}; --preview-accent: {colors.accent}">
@@ -57,7 +65,7 @@
             <span class="preview-content"><i></i><i></i><i></i><i></i></span>
             <span class="preview-button"></span>
           </span>
-          <span class="scheme-name"><span>{scheme.label}</span><span class="scheme-check" aria-hidden="true">{#if prefs.scheme === scheme.id}<Icon name="check" size="s" />{/if}</span></span>
+          <span class="scheme-name"><span>{schemeName(scheme)}</span><span class="scheme-check" aria-hidden="true">{#if prefs.scheme === scheme.id}<Icon name="check" size="s" />{/if}</span></span>
           <span class="scheme-hint">{t(scheme.hint)}</span>
         </button>
       {/each}
@@ -133,6 +141,14 @@
     <p class="field-hint">{t('look.readingHint')}</p>
   </div>
 
+  <fieldset class="avatar-life" data-avatar-life>
+    <legend>{t('life.card')}</legend>
+    <AvatarMotion />
+    <div class="life-demo" role="group" aria-label={t('life.demo')} data-life-demo>
+      {#each LIFE_DEMO as [face, color], i (face)}<BotAvatar avatar={faceAvatar(face, color)} size={40} live={`demo:${i}`} title={faceHint(face)} />{/each}
+    </div>
+  </fieldset>
+
   <div class="font-grid">
     <div class="font-field">
       <label for="appearance-ui-font">{t('look.uiFont')}</label>
@@ -148,7 +164,7 @@
         onchange={(event) => prefs.set('codeFont', event.currentTarget.value as CodeFont)}>
         {#each CODE_FONTS as font (font.id)}<option value={font.id}>{t(font.label)}</option>{/each}
       </select>
-      <pre class="font-sample code-sample" style:font-family={codeFont.stack}><code>const message = 'Привет, world!';
+      <pre class="font-sample code-sample" style:font-family={codeFont.stack}><code>const message = '{t('look.textSample').split('!')[0]}!';
 console.log(message);</code></pre>
     </div>
   </div>
@@ -201,7 +217,7 @@ console.log(message);</code></pre>
   .radio-options label.selected { border-color: var(--accent); background: var(--accent-soft); }
   .radio-options input { margin: 0; flex: none; }
   .scheme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .scheme-card { display: grid; height: auto; min-width: 0; padding: 8px; gap: 6px; align-content: start; text-align: left; white-space: normal; background: var(--bg-1); }
+  .scheme-card { display: grid; height: auto; min-width: 0; padding: 8px; gap: 6px; align-content: start; justify-content: stretch; text-align: left; white-space: normal; background: var(--bg-1); }
   .scheme-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .scheme-preview { position: relative; height: 68px; display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding-right: 10px; border-radius: 5px; overflow: hidden; background: var(--preview-bg); }
   .preview-sidebar { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 0; background: var(--preview-panel); }
@@ -232,6 +248,8 @@ console.log(message);</code></pre>
   .text-preview > strong { font-weight: 600; }
   .text-preview > p { font-size: 14px; line-height: 1.6; }
   .font-grid { display: grid; gap: 16px; }
+  /* the living avatars: room above for a jump (a third of the avatar at 40 px), none of them clipped */
+  .life-demo { display: flex; flex-wrap: wrap; gap: 14px 18px; padding: 14px 2px 2px; margin-top: 4px; }
   .font-field { display: grid; gap: 8px; min-width: 0; }
   .font-field > label { margin-bottom: 0; }
   .font-field select { width: 100%; }

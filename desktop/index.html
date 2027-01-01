@@ -4,6 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AgentVerse OS</title>
+  <script>
+    // One installed app, two modes. The app starts in "Agents" unless the Desktop mode was chosen on
+    // this device. The manifest sends a new install there itself; an install made before the two became one still starts at
+    // "/" until the browser re-reads the manifest, so the Desktop does the same here: launched as an app at its bare
+    // address, with the Desktop mode not chosen, it hands over to "Agents" before anything is drawn. A browser tab, a
+    // reload, a deep link (#…) and the "Desktop" shortcut (?src=shortcut) are left alone.
+    try {
+      var app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      var launch = (!nav || nav.type === 'navigate') && !document.referrer && location.pathname === '/' && !location.search && !location.hash;
+      if (app && launch && localStorage.getItem('cloudos.app.mode') !== 'desktop') location.replace('/agents/?src=pwa');
+    } catch (e) {}
+  </script>
   <meta name="theme-color" content="#121416">
   <!-- fonts are self-hosted (public/fonts): the boot screen needs Space Grotesk before the app stylesheet arrives -->
   <link rel="preload" href="/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,6 +43,22 @@
     #boot.umbrel .glow { display: none; }
     #boot.umbrel .name b { color: #fff; }
     #boot.umbrel .msg { color: rgba(255,255,255,.7); }
+    /* the retro look (the "Retro 95" theme): the flat desktop colour, no glow */
+    #boot.retro { background: #008080; font-family: Tahoma, Verdana, "DejaVu Sans", sans-serif; transition: none; }
+    #boot.retro .glow { display: none; }
+    #boot.retro .name b { color: #fff; }
+    #boot.retro .msg { color: rgba(255,255,255,.8); }
+    /* the crt look (the scheme "Retro Terminal"): the bare screen and its phosphor, picked by the accent; on paper, ink; the
+       mark lit through the same filters as the icons of the shell (below), nothing moves */
+    #boot.crt { background: #020502; color: #4ee35a; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; transition: none; }
+    #boot.crt .glow { display: none; }
+    #boot.crt svg { animation: none; filter: url(#crt-green); }
+    #boot.crt .name { letter-spacing: 0; }
+    #boot.crt .name b, #boot.crt .msg { color: inherit; }
+    #boot.crt.amber { background: #060402; color: #e4a03a; } #boot.crt.amber svg { filter: url(#crt-amber); }
+    #boot.crt.cyan { background: #020507; color: #48c8e4; } #boot.crt.cyan svg { filter: url(#crt-cyan); }
+    #boot.crt.violet { background: #040309; color: #b09ae4; } #boot.crt.violet svg { filter: url(#crt-violet); }
+    #boot.crt.paper { background: #f5f1e4; color: #1b231c; } #boot.crt.paper svg { filter: url(#crt-paper); }
   </style>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -37,6 +66,15 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body style="background:#121416">
+  <!-- the phosphor of the crt look (the scheme "Retro Terminal"): pictures — icons of apps, the mark — lit by the screen's own
+       light, or printed in ink on paper. Each filter maps the brightness of a pixel onto one colour, white onto the text's own (app.css: --crt-lit). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <filter id="crt-green" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.065 0.2188 0.0221 0 0  0.1893 0.6367 0.0643 0 0  0.075 0.2524 0.0255 0 0  0 0 0 1 0"/></filter>
+    <filter id="crt-amber" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.1901 0.6395 0.0646 0 0  0.1334 0.4488 0.0453 0 0  0.0484 0.1627 0.0164 0 0  0 0 0 1 0"/></filter>
+    <filter id="crt-cyan" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.06 0.2019 0.0204 0 0  0.1667 0.5609 0.0566 0 0  0.1901 0.6395 0.0646 0 0  0 0 0 1 0"/></filter>
+    <filter id="crt-violet" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.1467 0.4936 0.0498 0 0  0.1284 0.4319 0.0436 0 0  0.1901 0.6395 0.0646 0 0  0 0 0 1 0"/></filter>
+    <filter id="crt-paper" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.1818 0.6114 0.0617 0 0.1059  0.1717 0.5778 0.0583 0 0.1373  0.1667 0.5609 0.0566 0 0.1098  0 0 0 1 0"/></filter>
+  </defs></svg>
   <div id="boot" aria-busy="true"><div class="glow g1"></div><div class="glow g2"></div>
     <div class="box">
       <!-- mark --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="112" height="112" role="img" aria-label="AgentVerse OS"><defs>
@@ -72,7 +110,12 @@
       if (!m[l]) { l = ''; var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]; for (var i = 0; i < ls.length; i++) { var p = (ls[i] || '').slice(0, 2).toLowerCase(); if (m[p]) { l = p; break; } } }
       if (!m[l]) l = 'en';
       document.documentElement.lang = l; document.getElementById('boot-msg').textContent = m[l];
-      if (a.look === 'umbrel') document.getElementById('boot').classList.add('umbrel');
+      if (a.look === 'umbrel' || a.look === 'retro' || a.look === 'crt') document.getElementById('boot').classList.add(a.look);
+      if (a.look === 'crt') {
+        var paper = a.mode === 'light' || (a.mode === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+        var lit = paper ? 'paper' : { orange: 'amber', blue: 'cyan', violet: 'violet' }[a.schemeAccent];
+        if (lit) document.getElementById('boot').classList.add(lit);
+      }
     } catch (e) {} })();
   </script>
   <div id="app"></div>

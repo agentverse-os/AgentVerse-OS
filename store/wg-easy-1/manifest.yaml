@@ -24,7 +24,7 @@ login:
   user: null
 name: wg-easy-1
 notes:
-- 'порт 51820→51820 (wg-easy) не публикуется: доступ только через edge/gate'
+- 'port 51820→51820 (wg-easy) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

@@ -40,7 +40,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: metabase'
+  hint: 'default: metabase'
   label: postgresql database
   options: null
   required: false

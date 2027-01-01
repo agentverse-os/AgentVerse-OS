@@ -1,0 +1,154 @@
+/* "Signs" (faces/sign.ts): the moves of the set. Global CSS imported once by BotAvatar.svelte; `data-anim` is put on the
+   avatar for one run of a move (avatarLife.ts). Lengths inside the drawing are units of its 40 × 40 box, so a move is the
+   same at any size; only transform and opacity change, and every move ends where it began. The general tricks (jump,
+   flip, roll, dance, peek, stretch) move the whole tile and need nothing here. */
+
+/* the points the parts turn and scale about */
+.bot-ava[data-set='sign'] :is(.sg-pulse, .sg-core, .sg-main, .sg-twin, .sg-ring1, .sg-ring2, .sg-d1, .sg-d2, .sg-d3, .sg-b1, .sg-b2, .sg-b3, .sg-b4, .sg-b5, .sg-stone, .sg-shadow) { transform-box: fill-box; transform-origin: 50% 50%; }
+.bot-ava[data-set='sign'] .sg-spin { transform-box: view-box; transform-origin: 20px 20px; }
+/* the crystal's shards grow from their base */
+.bot-ava[data-set='sign'] :is(.sg-s1, .sg-s2, .sg-s3) { transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* the small move of the set (the marks have no eyes): the halo swells once and a glint crosses the tile */
+.bot-ava[data-set='sign'][data-anim='pass'] .sg-pulse { animation: sign-pulse 1.4s ease-in-out; }
+.bot-ava[data-set='sign'][data-anim='pass'] .sg-glint { animation: sign-glint 1.4s ease-in-out; }
+
+/* each mark's own trick */
+/* the spark draws in, spins three quarters of a turn (it looks the same every quarter), its rays burst out and come back */
+.bot-ava[data-anim='own'][data-look='sgspark'] .sg-spin { animation: sign-spin 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgspark'] .sg-ray { animation: sign-burst 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgspark'] .sg-core { animation: sign-core 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgspark'] .sg-pulse { animation: sign-flash 1.5s ease-in-out; }
+/* the star twinkles — stretches into a streak up and down, then sideways, and flares; its small companion goes out and comes back */
+.bot-ava[data-anim='own'][data-look='sgstar'] .sg-main { animation: sign-twinkle 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgstar'] .sg-twin { animation: sign-twin 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgstar'] .sg-pulse { animation: sign-flash 1.5s ease-in-out; }
+/* the glowing dot takes two deep breaths, each sends out a ring */
+.bot-ava[data-anim='own'][data-look='sgorb'] .sg-core { animation: sign-breathe 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgorb'] .sg-ring1 { animation: sign-ring1 1.5s ease-out; }
+.bot-ava[data-anim='own'][data-look='sgorb'] .sg-ring2 { animation: sign-ring2 1.5s ease-out; }
+.bot-ava[data-anim='own'][data-look='sgorb'] .sg-pulse { animation: sign-flash2 1.5s ease-in-out; }
+/* the three dots do the wave of someone typing, twice */
+.bot-ava[data-anim='own'][data-look='sgellipsis'] .sg-d1 { animation: sign-type1 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgellipsis'] .sg-d2 { animation: sign-type2 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgellipsis'] .sg-d3 { animation: sign-type3 1.5s ease-in-out; }
+/* the bars bounce like an equaliser */
+.bot-ava[data-anim='own'][data-look='sgwave'] .sg-b1 { animation: sign-eq1 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgwave'] .sg-b2 { animation: sign-eq2 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgwave'] .sg-b3 { animation: sign-eq3 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgwave'] .sg-b4 { animation: sign-eq4 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgwave'] .sg-b5 { animation: sign-eq5 1.5s ease-in-out; }
+/* the figure of eight fades to a trace and draws itself again, piece by piece */
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-full { animation: sign-trace 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs { animation: sign-show 1.5s linear; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > * { animation: sign-seg .9s ease-out both; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(2) { animation-delay: .132s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(3) { animation-delay: .164s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(4) { animation-delay: .196s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(5) { animation-delay: .228s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(6) { animation-delay: .26s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(7) { animation-delay: .292s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(8) { animation-delay: .324s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(9) { animation-delay: .356s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(10) { animation-delay: .388s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(11) { animation-delay: .42s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(12) { animation-delay: .452s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(13) { animation-delay: .484s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(14) { animation-delay: .516s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(15) { animation-delay: .548s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :nth-child(16) { animation-delay: .58s; }
+.bot-ava[data-anim='own'][data-look='sgloop'] .sg-segs > :first-child { animation-delay: .1s; }
+/* the crystal sinks into its ground, its shards grow back one after another and settle, a glint runs over the facets */
+.bot-ava[data-anim='own'][data-look='sgcrystal'] .sg-s1 { animation: sign-grow1 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgcrystal'] .sg-s2 { animation: sign-grow2 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgcrystal'] .sg-s3 { animation: sign-grow3 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgcrystal'] .sg-shine { animation: sign-shine 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgcrystal'] .sg-shadow { animation: sign-ground 1.5s ease-in-out; }
+/* the prompt makes room, types three characters, blinks twice and clears the line */
+.bot-ava[data-anim='own'][data-look='sgterm'] .sg-line { animation: sign-scroll 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgterm'] .sg-cur { animation: sign-caret 1.6s step-end; }
+.bot-ava[data-anim='own'][data-look='sgterm'] .sg-c1 { animation: sign-char1 1.6s step-end; }
+.bot-ava[data-anim='own'][data-look='sgterm'] .sg-c2 { animation: sign-char2 1.6s step-end; }
+.bot-ava[data-anim='own'][data-look='sgterm'] .sg-c3 { animation: sign-char3 1.6s step-end; }
+/* the pebble crouches, rises high turning over, and settles; its shadow shrinks and grows back */
+.bot-ava[data-anim='own'][data-look='sgpebble'] .sg-stone { animation: sign-float 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sgpebble'] .sg-shadow { animation: sign-shadow 1.6s ease-in-out; }
+
+/* the small move */
+@keyframes sign-pulse { 0%, 100% { opacity: 0; transform: scale(.8); } 45% { opacity: .9; transform: scale(1.08); } }
+@keyframes sign-glint { 0%, 14% { opacity: 0; transform: translateX(-6px); } 26%, 78% { opacity: 1; } 94%, 100% { opacity: 0; transform: translateX(42px); } }
+
+/* the spark */
+@keyframes sign-spin {
+  0% { transform: rotate(0) scale(1); }
+  18% { transform: rotate(calc(var(--fa-side, 1) * -24deg)) scale(.8); }
+  60% { transform: rotate(calc(var(--fa-side, 1) * 284deg)) scale(1.06); }
+  78% { transform: rotate(calc(var(--fa-side, 1) * 264deg)) scale(.97); }
+  100% { transform: rotate(calc(var(--fa-side, 1) * 270deg)) scale(1); }
+}
+@keyframes sign-burst { 0%, 30% { transform: translateY(0); } 48% { transform: translateY(-3.6px); } 64% { transform: translateY(-2.4px); } 80% { transform: translateY(.6px); } 92%, 100% { transform: translateY(0); } }
+@keyframes sign-core { 0%, 100% { transform: scale(1); } 18% { transform: scale(.7); } 46% { transform: scale(1.6); } 70% { transform: scale(.9); } 86% { transform: scale(1.04); } }
+@keyframes sign-flash { 0%, 28% { opacity: 0; transform: scale(.8); } 48% { opacity: 1; transform: scale(1.14); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes sign-flash2 { 0%, 16% { opacity: 0; transform: scale(.8); } 32% { opacity: .9; transform: scale(1.1); } 46% { opacity: .2; transform: scale(.95); } 60% { opacity: .9; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1); } }
+
+/* the star twinkles: a streak of light up and down, then sideways, a flare with an eighth of a turn */
+@keyframes sign-twinkle {
+  0% { transform: rotate(0) scale(1, 1); }
+  14% { transform: rotate(0) scale(.72, .72); }
+  30% { transform: rotate(0) scale(.42, 1.48); }
+  44% { transform: rotate(0) scale(1.6, .55); }
+  58% { transform: rotate(calc(var(--fa-side, 1) * 45deg)) scale(1.26, 1.26); }
+  74% { transform: rotate(calc(var(--fa-side, 1) * -6deg)) scale(.94, .94); }
+  88% { transform: rotate(0) scale(1.03, 1.03); }
+  100% { transform: rotate(0) scale(1, 1); }
+}
+@keyframes sign-twin { 0% { transform: rotate(0) scale(1); } 12% { transform: rotate(0) scale(1.4); } 28%, 66% { transform: rotate(0) scale(0); } 84% { transform: rotate(90deg) scale(1.35); } 100% { transform: rotate(90deg) scale(1); } }
+
+/* the glowing dot */
+@keyframes sign-breathe { 0%, 100% { transform: scale(1); } 16% { transform: scale(.8); } 32% { transform: scale(1.24); } 46% { transform: scale(.9); } 60% { transform: scale(1.2); } 78% { transform: scale(.97); } }
+@keyframes sign-ring1 { 0%, 30% { opacity: 0; transform: scale(1); } 32% { opacity: .9; transform: scale(1); } 74%, 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes sign-ring2 { 0%, 58% { opacity: 0; transform: scale(1); } 60% { opacity: .9; transform: scale(1); } 98%, 100% { opacity: 0; transform: scale(2.2); } }
+
+/* the dots: dimmed while typing, each hops in turn, twice */
+@keyframes sign-type1 { 0%, 100% { transform: translateY(0); opacity: 1; } 6%, 22%, 46%, 62%, 90% { transform: translateY(0); opacity: .5; } 14%, 54% { transform: translateY(-4.4px); opacity: 1; } }
+@keyframes sign-type2 { 0%, 100% { transform: translateY(0); opacity: 1; } 6%, 16%, 32%, 56%, 72%, 90% { transform: translateY(0); opacity: .5; } 24%, 64% { transform: translateY(-4.4px); opacity: 1; } }
+@keyframes sign-type3 { 0%, 100% { transform: translateY(0); opacity: 1; } 6%, 26%, 42%, 66%, 82%, 90% { transform: translateY(0); opacity: .5; } 34%, 74% { transform: translateY(-4.4px); opacity: 1; } }
+
+/* the bars */
+@keyframes sign-eq1 { 0%, 100% { transform: scaleY(1); } 12% { transform: scaleY(.5); } 26% { transform: scaleY(2.2); } 40% { transform: scaleY(1.1); } 54% { transform: scaleY(2.3); } 68% { transform: scaleY(.8); } 84% { transform: scaleY(1.6); } }
+@keyframes sign-eq2 { 0%, 100% { transform: scaleY(1); } 14% { transform: scaleY(1.45); } 28% { transform: scaleY(.5); } 42% { transform: scaleY(1.4); } 56% { transform: scaleY(.6); } 70% { transform: scaleY(1.35); } 86% { transform: scaleY(.8); } }
+@keyframes sign-eq3 { 0%, 100% { transform: scaleY(1); } 10% { transform: scaleY(.6); } 24% { transform: scaleY(1.16); } 38% { transform: scaleY(.5); } 52% { transform: scaleY(1.2); } 66% { transform: scaleY(.55); } 82% { transform: scaleY(1.1); } }
+@keyframes sign-eq4 { 0%, 100% { transform: scaleY(1); } 12% { transform: scaleY(1.6); } 26% { transform: scaleY(.7); } 40% { transform: scaleY(1.7); } 54% { transform: scaleY(.9); } 68% { transform: scaleY(1.5); } 84% { transform: scaleY(.7); } }
+@keyframes sign-eq5 { 0%, 100% { transform: scaleY(1); } 16% { transform: scaleY(2.4); } 30% { transform: scaleY(1.2); } 44% { transform: scaleY(2.6); } 58% { transform: scaleY(1); } 72% { transform: scaleY(2.2); } 88% { transform: scaleY(1.3); } }
+
+/* the figure of eight */
+@keyframes sign-trace { 0%, 100% { opacity: 1; } 8%, 60% { opacity: .12; } 70% { opacity: 1; } }
+@keyframes sign-show { 0%, 100% { opacity: 0; } 2%, 98% { opacity: 1; } }
+@keyframes sign-seg { 0% { opacity: 0; } 10%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* the crystal: the shards squash into the ground together, then grow back in turn with a little overshoot; the glint is
+   clipped to their outline at rest, so it runs only once they stand */
+@keyframes sign-grow1 { 0%, 100% { transform: scale(1, 1); } 10%, 16% { transform: scale(1.08, .22); } 30% { transform: scale(.94, 1.16); } 38% { transform: scale(1.03, .95); } 46% { transform: scale(1, 1); } }
+@keyframes sign-grow2 { 0%, 100% { transform: scale(1, 1); } 10%, 28% { transform: scale(1.08, .22); } 42% { transform: scale(.94, 1.14); } 50% { transform: scale(1.03, .95); } 58% { transform: scale(1, 1); } }
+@keyframes sign-grow3 { 0%, 100% { transform: scale(1, 1); } 10%, 40% { transform: scale(1.08, .22); } 54% { transform: scale(.94, 1.18); } 62% { transform: scale(1.03, .95); } 70% { transform: scale(1, 1); } }
+@keyframes sign-shine { 0%, 66% { opacity: 0; transform: translateX(-9px); } 72%, 88% { opacity: .85; } 96%, 100% { opacity: 0; transform: translateX(24px); } }
+@keyframes sign-ground { 0%, 100% { transform: scale(1); } 10% { transform: scale(.72); } 62% { transform: scale(1.06); } 76% { transform: scale(1); } }
+
+/* the prompt: the caret and the characters step, they do not slide */
+@keyframes sign-scroll { 0%, 100% { transform: translateX(0); } 10%, 86% { transform: translateX(-3px); } 96% { transform: translateX(0); } }
+@keyframes sign-caret { 0% { transform: translateX(0); opacity: 1; } 20% { transform: translateX(4.6px); opacity: 1; } 34% { transform: translateX(9.2px); opacity: 1; } 48% { transform: translateX(13.8px); opacity: 1; } 58%, 74% { transform: translateX(13.8px); opacity: 0; } 66%, 82% { transform: translateX(13.8px); opacity: 1; } 88%, 100% { transform: translateX(0); opacity: 1; } }
+@keyframes sign-char1 { 0% { opacity: 0; } 20% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes sign-char2 { 0% { opacity: 0; } 34% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes sign-char3 { 0% { opacity: 0; } 48% { opacity: 1; } 88%, 100% { opacity: 0; } }
+
+/* the pebble: the same list of functions in every frame, so that the turn is a turn */
+@keyframes sign-float {
+  0% { transform: translateY(0) rotate(0) scale(1, 1); animation-timing-function: ease-out; }
+  12% { transform: translateY(1px) rotate(0) scale(1.12, .86); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  46% { transform: translateY(-7px) rotate(calc(var(--fa-side, 1) * 180deg)) scale(1, 1); animation-timing-function: ease-in-out; }
+  70% { transform: translateY(-1.5px) rotate(calc(var(--fa-side, 1) * 340deg)) scale(1, 1); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  82% { transform: translateY(.8px) rotate(calc(var(--fa-side, 1) * 360deg)) scale(1.14, .86); animation-timing-function: ease-out; }
+  92% { transform: translateY(0) rotate(calc(var(--fa-side, 1) * 360deg)) scale(.97, 1.03); }
+  100% { transform: translateY(0) rotate(calc(var(--fa-side, 1) * 360deg)) scale(1, 1); }
+}
+@keyframes sign-shadow { 0%, 100% { transform: scale(1); opacity: .4; } 12% { transform: scale(1.14); opacity: .46; } 46% { transform: scale(.45); opacity: .16; } 82% { transform: scale(1.14); opacity: .5; } }

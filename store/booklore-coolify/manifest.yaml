@@ -42,19 +42,19 @@ route:
 schema: 1
 settings:
 - env: BOOKLORE_USER_ID
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: booklore user id
   options: null
   required: false
   type: text
 - env: BOOKLORE_GROUP_ID
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: booklore group id
   options: null
   required: false
   type: text
 - env: MARIADB_DATABASE
-  hint: 'по умолчанию: booklore-db'
+  hint: 'default: booklore-db'
   label: mariadb database
   options: null
   required: false

@@ -15,6 +15,10 @@ use std::path::{Path, PathBuf};
 /// Apps that manage Docker (create/exec) — they need the full socket; for the rest docker.sock is replaced with the read-only
 /// proxy.
 pub const RAW_DOCKER_SOCKET_APPS: &[&str] = &["portainer", "dockge", "komodo", "watchtower", "yacht", "kasm-workspaces", "olivetin", "semaphore", "coolify", "dokploy", "cup"];
+/// The importer's marker of a service that reads Docker (with the network `dockerro` → `DOCKER_RO_NET`). It is only a
+/// marker now: the old shared proxy is not deployed to any more — the core rewrites it at deploy time into the app's own
+/// view (`dockerview_svc::rewrite_legacy_docker`, called from `Service::compose_text_with`). The importer keeps emitting
+/// it for now so that the catalog need not be regenerated.
 pub const DOCKER_RO_HOST: &str = "tcp://cloudos-docker-ro:2375";
 pub const DOCKER_RO_NET: &str = "cloudos-docker-ro-net";
 
@@ -64,11 +68,11 @@ pub async fn import(source: &str, store_dir: &Path, only: &[String]) -> Result<V
             for s in ["runtipi", "coolify", "umbrel"] {
                 match Box::pin(import(s, store_dir, only)).await {
                     Ok(mut r) => out.append(&mut r),
-                    Err(e) => out.push(ImportReport { source: s.into(), skipped: vec![("*".into(), format!("источник недоступен: {e:#}"))], ..Default::default() }),
+                    Err(e) => out.push(ImportReport { source: s.into(), skipped: vec![("*".into(), format!("the source is out of reach: {e:#}"))], ..Default::default() }),
                 }
             }
         }
-        other => bail!("источник {other} не поддерживается: runtipi | coolify | umbrel | all"),
+        other => bail!("source {other} is not supported: runtipi | coolify | umbrel | all"),
     }
     Ok(out)
 }
@@ -85,7 +89,7 @@ pub async fn fetch_tarball(url: &str, tag: &str) -> Result<(PathBuf, PathBuf)> {
     if !st.success() {
         bail!("tar: {st}");
     }
-    let root = std::fs::read_dir(&tmp)?.filter_map(|e| e.ok()).map(|e| e.path()).find(|p| p.is_dir()).ok_or_else(|| anyhow!("архив пуст"))?;
+    let root = std::fs::read_dir(&tmp)?.filter_map(|e| e.ok()).map(|e| e.path()).find(|p| p.is_dir()).ok_or_else(|| anyhow!("the archive is empty"))?;
     Ok((tmp, root))
 }
 
@@ -112,7 +116,7 @@ pub fn write_app(store_dir: &Path, a: Imported) -> Result<()> {
     };
     let mut notes = a.notes.clone();
     if a.host_docker {
-        notes.push("монтирует /var/run/docker.sock хоста — приложение платформенного уровня доверия (в срезе 1 без socket-proxy)".into());
+        notes.push("mounts /var/run/docker.sock of the host — an app trusted as the platform itself".into());
     }
     let mut compose = a.compose.clone();
     if a.uses_docker_ro {
@@ -170,14 +174,14 @@ pub fn scalar_to_string(v: &Value) -> String {
 pub fn normalize_service(app_id: &str, name: &str, svc: &mut Map<String, Value>, notes: &mut Vec<String>, host_docker: &mut bool, uses_docker_ro: &mut bool) {
     if let Some(ports) = svc.remove("ports") {
         for p in ports.as_array().cloned().unwrap_or_default() {
-            notes.push(format!("порт {} ({name}) не публикуется: доступ только через edge/gate", scalar_to_string(&p)));
+            notes.push(format!("port {} ({name}) is not published: access only through edge/gate", scalar_to_string(&p)));
         }
     }
     svc.remove("container_name");
     // env_file pointing at files we do not have (Coolify settings.env) — remove, the values come via
     // environment/.env
     if svc.remove("env_file").is_some() {
-        notes.push(format!("{name}: env_file из каталога проигнорирован (значения — через настройки приложения)"));
+        notes.push(format!("{name}: env_file of the catalog is ignored (the values come from the settings of the app)"));
     }
     if let Some(labels) = svc.get("labels").cloned() {
         let keep: Value = match labels {
@@ -222,7 +226,7 @@ pub fn normalize_service(app_id: &str, name: &str, svc: &mut Map<String, Value>,
             _ => { svc.insert("environment".into(), json!({ "DOCKER_HOST": DOCKER_RO_HOST })); }
         }
         *uses_docker_ro = true;
-        notes.push(format!("{name}: docker.sock заменён на read-only прокси (DOCKER_HOST={DOCKER_RO_HOST})"));
+        notes.push(format!("{name}: docker.sock is replaced with a read-only proxy (DOCKER_HOST={DOCKER_RO_HOST})"));
     }
 }
 
@@ -405,7 +409,7 @@ pub fn derive_login(env: &Map<String, Value>, user_hint: Option<String>, passwor
     }
     match (password, password_hint) {
         (Some(p), _) => json!({ "mode": "generated", "user": user.or(user_hint), "password": p, "path": Value::Null, "note": Value::Null }),
-        (None, Some(ph)) => json!({ "mode": "default", "user": user.or(user_hint), "password": ph, "path": Value::Null, "note": "пароль по умолчанию из образа приложения — смените после первого входа" }),
+        (None, Some(ph)) => json!({ "mode": "default", "user": user.or(user_hint), "password": ph, "path": Value::Null, "note": "the default password of the app image — change it after the first sign-in" }),
         (None, None) => json!({ "mode": "app", "user": user.or(user_hint), "password": Value::Null, "path": Value::Null, "note": Value::Null }),
     }
 }

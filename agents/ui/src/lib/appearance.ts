@@ -1,5 +1,5 @@
 /** Appearance choices are independent of the global light/dark mode. */
-export type ColorScheme = 'classic' | 'graphite' | 'nord' | 'dracula' | 'monokai' | 'solarized' | 'contrast' | 'matrix' | 'cyber';
+export type ColorScheme = 'classic' | 'graphite' | 'nord' | 'dracula' | 'monokai' | 'solarized' | 'contrast' | 'matrix' | 'cyber' | 'retro' | 'crt';
 export type UiFont = 'inter' | 'system' | 'humanist' | 'mono';
 export type CodeFont = 'jetbrains' | 'system' | 'consolas';
 export type TextTone = 'soft' | 'warm' | 'cool' | 'scheme' | 'custom';
@@ -9,7 +9,11 @@ type PreviewColors = { bg: string; panel: string; fg: string; accent: string };
 type Scheme = {
   id: ColorScheme;
   label: string;
+  /** A name that is a word rather than a brand is translated: the i18n key, `label` stays the fallback. */
+  labelKey?: string;
   hint: string;
+  /** The scheme is drawn around its own text colour (a phosphor): choosing it also selects the text tone "from scheme". */
+  ownText?: true;
   dark: PreviewColors;
   light: PreviewColors;
 };
@@ -42,6 +46,15 @@ export const SCHEMES: readonly Scheme[] = [
   { id: 'cyber', label: 'Cyber', hint: 'look.scheme.cyber.hint',
     dark: { bg: '#0b0a18', panel: '#18162b', fg: '#d8cbe5', accent: '#f3db46' },
     light: { bg: '#eeecf9', panel: '#fdfbff', fg: '#302444', accent: '#774c00' } },
+  // Retro 95 also changes the shape of things (the block at the end of appearance.css); the preview shows its grey and wells.
+  { id: 'retro', label: 'Retro 95', labelKey: 'look.scheme.retro', hint: 'look.scheme.retro.hint',
+    dark: { bg: '#3c3c3c', panel: '#1e1e1e', fg: '#e8e8e8', accent: '#8ab4ff' },
+    light: { bg: '#c0c0c0', panel: '#ffffff', fg: '#000000', accent: '#000080' } },
+  // Retro Terminal changes the shape too (its block closes appearance.css). Its text is the phosphor, so it brings its own
+  // text colour; the accent picks the phosphor. The preview shows the black screen and, in the light mode, the listing paper.
+  { id: 'crt', label: 'Retro Terminal', labelKey: 'look.scheme.crt', hint: 'look.scheme.crt.hint', ownText: true,
+    dark: { bg: '#020502', panel: '#0d200f', fg: '#4ee35a', accent: '#62f76c' },
+    light: { bg: '#f5f1e4', panel: '#e3ebd5', fg: '#1b231c', accent: '#253229' } },
 ];
 
 /** Swatch colors match the final CSS overrides in both brightness modes. */

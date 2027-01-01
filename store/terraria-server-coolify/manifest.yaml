@@ -32,7 +32,7 @@ login:
   user: null
 name: terraria-server-coolify
 notes:
-- 'порт 7777:7777 (terraria-server) не публикуется: доступ только через edge/gate'
+- 'port 7777:7777 (terraria-server) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -43,49 +43,49 @@ route:
 schema: 1
 settings:
 - env: WORLDPATH
-  hint: 'по умолчанию: /root/.local/share/Terraria/Worlds'
+  hint: 'default: /root/.local/share/Terraria/Worlds'
   label: worldpath
   options: null
   required: false
   type: text
 - env: AUTOCREATE
-  hint: 'по умолчанию: 2'
+  hint: 'default: 2'
   label: autocreate
   options: null
   required: false
   type: text
 - env: WORLD
-  hint: 'по умолчанию: world1.wld'
+  hint: 'default: world1.wld'
   label: world
   options: null
   required: false
   type: text
 - env: DIFFICULTY
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: difficulty
   options: null
   required: false
   type: text
 - env: MAXPLAYERS
-  hint: 'по умолчанию: 8'
+  hint: 'default: 8'
   label: maxplayers
   options: null
   required: false
   type: text
 - env: MOTD
-  hint: 'по умолчанию: Welcome to the server!'
+  hint: 'default: Welcome to the server!'
   label: motd
   options: null
   required: false
   type: text
 - env: LANGUAGE
-  hint: 'по умолчанию: en/US'
+  hint: 'default: en/US'
   label: language
   options: null
   required: false
   type: text
 - env: SECURE
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: secure
   options: null
   required: false

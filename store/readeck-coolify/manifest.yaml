@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: READECK_USE_X_FORWARDED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: readeck use x forwarded
   options: null
   required: false

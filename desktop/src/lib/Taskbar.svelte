@@ -5,14 +5,15 @@
   import { wm, SYS_APPS, winTitle, type SysApp } from './windows.svelte';
   import { widgets } from './widgets.svelte';
   import { t, tn, i18n } from './i18n.svelte';
-  import type { Appearance } from './theme';
+  import { pickMode, type Appearance } from './theme';
   import type { SystemStatus } from './api';
+  import { toAgentsMode } from './mode';
   let { appearance = $bindable(), status }: { appearance: Appearance; status: SystemStatus | null } = $props();
   let now = $state(new Date());
   $effect(() => { const t = setInterval(() => now = new Date(), 1000); return () => clearInterval(t); });
   const bad = $derived(status?.components.filter(c => c.status !== 'ok').length ?? 0);
   const pinned: SysApp[] = ['projects', 'agents', 'store', 'files', 'system', 'settings'];
-  function toggleTheme() { appearance = { ...appearance, mode: appearance.mode === 'light' ? 'dark' : 'light' }; }
+  function toggleTheme() { appearance = pickMode(appearance, appearance.mode === 'light' ? 'dark' : 'light'); }
   const umbrel = $derived(appearance.look === 'umbrel');
   const hasUpdates = $derived(!!status && (status.update_available || (status.app_updates ?? 0) > 0));
   const updTitle = $derived(status?.update_available ? t('shell.sysUpdate') : t('shell.appUpdates', { n: status?.app_updates ?? 0 }));
@@ -51,6 +52,8 @@
     <!-- the dock's service segment instead of the tray: core health, updates, clock — covers neither windows nor
          widgets -->
     <div class="tray" role="status" aria-label={t('shell.islandAria')}>
+      <!-- the other mode of the app: "Agents" instead of the Desktop, the choice is remembered -->
+      <button class="ib mode" title={t('shell.modeAgentsHint')} aria-label={t('shell.modeAgentsHint')} onclick={toAgentsMode}><Glyph name="swap" size={17} /><span class="label">{t('shell.modeAgents')}</span></button>
       <button class="ib" title={t('shell.health')} onclick={() => wm.openSys('system')}><span class="dot" class:ok={bad === 0} class:bad={bad > 0}></span><span class="label">{healthText}</span></button>
       {#if hasUpdates}<button class="ib upd" title={updTitle} aria-label={updTitle} onclick={() => wm.openSys('updates')}><Glyph name="update" size={17} /></button>{/if}
       <button class="ib iclock" title={dateLong} onclick={() => wm.openSys('settings')}>{time}</button>
@@ -77,6 +80,8 @@
     {/each}
   </div>
   <div class="tray">
+    <!-- the other mode of the app: "Agents" instead of the Desktop, the choice is remembered -->
+    <button class="tray-btn mode" title={t('shell.modeAgentsHint')} aria-label={t('shell.modeAgentsHint')} onclick={toAgentsMode}><Glyph name="swap" size={18} /><span class="label">{t('shell.modeAgents')}</span></button>
     <button class="tray-btn health" title={t('shell.health')} onclick={() => wm.openSys('system')}>
       <span class="dot" class:ok={bad === 0} class:bad={bad > 0}></span><span class="label muted">{healthText}</span>
     </button>
@@ -125,7 +130,8 @@
   .taskbar .clock { flex-direction: column; align-items: flex-end; justify-content: center; gap: 0; line-height: 1.15; padding: 0 10px; font-variant-numeric: tabular-nums; font-weight: 600; }
   .taskbar .clock .date { font-size: .7rem; font-weight: 400; }
   @container shelf (max-width: 1000px) { .start .label { display: none; } .start { padding: 0; justify-content: center; } }
-  @container shelf (max-width: 860px) { .tasks .label, .health .label { display: none; } .tasks button, .health { padding: 0; justify-content: center; } }
+  .tray .mode { font-weight: 600; }
+  @container shelf (max-width: 860px) { .tasks .label, .health .label, .mode .label { display: none; } .tasks button, .health, .tray .mode { padding: 0; justify-content: center; } }
   @container shelf (max-width: 520px) { .clock .date { display: none; } }
   /* a touch screen: taller targets */
   @media (pointer: coarse) { .taskbar button { height: calc(var(--tb-h) - 6px); min-width: 44px; } }
@@ -152,6 +158,7 @@
   .dock .ib { display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .08); box-shadow: none; font-size: .85rem; color: rgb(255 255 255 / .86); white-space: nowrap; }
   .dock .ib:hover { background: rgb(255 255 255 / .16); }
   .dock .ib.upd { padding: 0; color: var(--accent); }
+  .dock .ib.mode { font-weight: 600; }
   .dock .iclock { font-weight: 600; font-variant-numeric: tabular-nums; }
   @media (max-width: 1000px) { .dock .ib .label { display: none; } .dock .ib { padding: 0 10px; } .dock { gap: 7px; padding: 0 9px 10px; } }
   @media (max-width: 820px) { .dock .addw { display: none; } }

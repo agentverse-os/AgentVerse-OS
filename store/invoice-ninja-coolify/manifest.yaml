@@ -74,73 +74,73 @@ route:
 schema: 1
 settings:
 - env: REQUIRE_HTTPS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: require https
   options: null
   required: false
   type: text
 - env: PHANTOMJS_PDF_GENERATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: phantomjs pdf generation
   options: null
   required: false
   type: text
 - env: PDF_GENERATOR
-  hint: 'по умолчанию: hosted_ninja'
+  hint: 'default: hosted_ninja'
   label: pdf generator
   options: null
   required: false
   type: text
 - env: TRUSTED_PROXIES
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: trusted proxies
   options: null
   required: false
   type: text
 - env: QUEUE_CONNECTION
-  hint: 'по умолчанию: redis'
+  hint: 'default: redis'
   label: queue connection
   options: null
   required: false
   type: text
 - env: REDIS_HOST
-  hint: 'по умолчанию: redis'
+  hint: 'default: redis'
   label: redis host
   options: null
   required: false
   type: text
 - env: REDIS_PORT
-  hint: 'по умолчанию: 6379'
+  hint: 'default: 6379'
   label: redis port
   options: null
   required: false
   type: text
 - env: DB_HOST
-  hint: 'по умолчанию: mariadb'
+  hint: 'default: mariadb'
   label: db host
   options: null
   required: false
   type: text
 - env: DB_PORT
-  hint: 'по умолчанию: 3306'
+  hint: 'default: 3306'
   label: db port
   options: null
   required: false
   type: text
 - env: DB_DATABASE
-  hint: 'по умолчанию: invoiceninja'
+  hint: 'default: invoiceninja'
   label: db database
   options: null
   required: false
   type: text
 - env: IN_USER_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: in user email
   options: null
   required: false
   type: text
 - env: MAIL_MAILER
-  hint: 'по умолчанию: log'
+  hint: 'default: log'
   label: mail mailer
   options: null
   required: false

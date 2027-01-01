@@ -1,6 +1,6 @@
-/* Desktop design system (docs/desktop-themes.md). Everything visual is a token on :root; theme.ts switches the data-*
-   attributes (theme, surface, look, contrast, density, radius, motion, icons) and sets --accent / --scale / --font / wallpaper.
-   Components draw themselves from the tokens, so a theme is a block of tokens here, not overrides of component classes. */
+/* Desktop design system. Everything visual is a token on :root; theme.ts switches the data-* attributes (theme, surface, look,
+   contrast, density, radius, motion, icons) and sets --accent / --scale / --font / wallpaper. Components draw themselves from
+   the tokens, so a theme is a block of tokens here, not overrides of component classes. */
 
 /* ---------- fonts: self-hosted, no requests to third parties (Inter and Space Grotesk, SIL OFL 1.1) ---------- */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/inter-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
@@ -79,6 +79,29 @@
   color-scheme: light;
 }
 
+/* ---------- a colour scheme shared with "Agents" ("Colour schemes"): its palette (schemes.css, `--s-*`) laid onto the
+   Desktop's tokens. The scheme's colours are exact, so nothing is tinted. The block stands before the surfaces, the high
+   contrast and the looks, so they keep their word: glass is mixed from the scheme's panel, OLED keeps its blacks under
+   the scheme's text and accent, high contrast its black and white. ---------- */
+:root[data-scheme] {
+  --bg: var(--s-bg-0); --panel: var(--s-bg-2); --panel-2: var(--s-bg-3); --panel-3: color-mix(in oklab, var(--s-bg-3) 88%, var(--s-fg-1));
+  /* the quiet text a little nearer the main one than the scheme's own third tone: "Agents" derive their quiet tones for their
+     own grounds (prefs.svelte.ts), the Desktop draws it on cards over glass, which are lighter */
+  --ink: var(--s-fg-1); --muted: color-mix(in oklab, var(--s-fg-3) 72%, var(--s-fg-1));
+  --line: var(--s-line-2); --line-2: var(--s-line-3);
+  --ok: var(--s-ok); --warn: var(--s-warn); --bad: var(--s-bad);
+  --accent: var(--s-accent); --accent-rgb: var(--s-accent-rgb); --on-accent: var(--s-accent-fg);
+  /* a chosen card or row is lit more softly than with the Desktop's own accents: the accents of the schemes are light, and
+     the scheme's quiet text must stay readable on what is chosen */
+  --accent-soft: color-mix(in oklab, var(--accent) 10%, transparent);
+}
+
+/* the small status words (badges) of a light scheme are printed a little deeper than the scheme's state colour, so they
+   read on its light panels (Classic's green is made for the dot and the meter, not for 12 px text) */
+:root[data-scheme][data-theme="light"] .badge.ok { color: color-mix(in oklab, var(--ok) 74%, #000); }
+:root[data-scheme][data-theme="light"] .badge.warn { color: color-mix(in oklab, var(--warn) 74%, #000); }
+:root[data-scheme][data-theme="light"] .badge.bad { color: color-mix(in oklab, var(--bad) 74%, #000); }
+
 /* ---------- modifiers ---------- */
 :root[data-density="compact"] { --sp: .78; }
 :root[data-density="comfortable"] { --sp: 1.25; }
@@ -109,6 +132,10 @@
   --win-line: color-mix(in oklab, var(--ink) 16%, transparent); --shelf-line: color-mix(in oklab, var(--ink) 12%, transparent);
 }
 /* "translucent panels" switched off, the system "reduce transparency" setting, or no backdrop-filter: the materials turn opaque */
+/* under a scheme the glass of a window is thicker: the quiet text of a scheme is made for its own ground, and a bright
+   wallpaper under thin glass would take the contrast away */
+:root[data-scheme][data-surface="glass"] { --win-bg: color-mix(in oklab, var(--panel) 93%, transparent); --pop-bg: color-mix(in oklab, var(--panel-2) 92%, transparent); }
+@media (prefers-reduced-transparency: reduce) { :root[data-scheme][data-surface="glass"] { --win-bg: var(--panel); --pop-bg: var(--panel-2); } }
 :root[data-surface="glass"][data-glass="off"] { --glass: var(--panel); --glass-blur: none; --win-bg: var(--panel); --win-blur: none; --sticky-bg: var(--panel); --sticky-blur: none; --pop-bg: var(--panel-2); --pop-blur: none; --widget-bg: var(--panel); --widget-blur: none; --shelf-bg: var(--panel); --shelf-blur: none; }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-surface="glass"] { --glass: var(--panel); --glass-blur: none; --win-bg: var(--panel); --win-blur: none; --sticky-bg: var(--panel); --sticky-blur: none; --pop-bg: var(--panel-2); --pop-blur: none; --widget-bg: var(--panel); --widget-blur: none; --shelf-bg: var(--panel); --shelf-blur: none; }
@@ -122,6 +149,14 @@
   --tint: #000; --bg: #000; --panel: #07080a; --panel-2: #101216; --panel-3: #1a1d23; --line: #1f232a; --line-2: #2d323b;
   --shadow-1: none; --shadow-2: 0 0 0 1px #262b33; --shadow-3: 0 0 0 1px #2d323b, 0 20px 60px rgb(0 0 0 / .8);
   --card: #0d0f13;
+}
+/* OLED is a dark surface: under a scheme in the light mode the scheme's own light panels stay (there is nothing to save on a
+   lit screen, and its dark text needs them) */
+:root[data-scheme][data-surface="oled"][data-theme="light"] {
+  --bg: var(--s-bg-0); --panel: var(--s-bg-2); --panel-2: var(--s-bg-3); --panel-3: color-mix(in oklab, var(--s-bg-3) 88%, var(--s-fg-1));
+  --line: var(--s-line-2); --line-2: var(--s-line-3); --card: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --shadow-1: 0 1px 2px rgb(20 30 45 / .08), 0 2px 10px rgb(20 30 45 / .06); --shadow-2: 0 10px 32px rgb(20 30 45 / .14), 0 1px 3px rgb(20 30 45 / .1);
+  --shadow-3: 0 24px 70px rgb(20 30 45 / .2), 0 3px 10px rgb(20 30 45 / .12);
 }
 
 /* ---------- high contrast: no tint, no translucency, strong lines, a visible focus ---------- */
@@ -160,10 +195,10 @@
 }
 /* buttons and fields are pills. Surface buttons — tiles, cards, menu items, icons, window and shell controls — keep their own shape:
    they are listed in :not(); a new surface button class goes into this list too. */
-:root[data-look="umbrel"] button:not(.hit, .thm-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .start, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain) {
+:root[data-look="umbrel"] button:not(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .start, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn) {
   border-radius: 999px; background: rgb(255 255 255 / .1); border: .5px solid rgb(255 255 255 / .2); box-shadow: inset 0 .5px 0 rgb(255 255 255 / .1); font-weight: 500;
 }
-:root[data-look="umbrel"] button:not(.hit, .thm-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .start, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain):hover { background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .26); }
+:root[data-look="umbrel"] button:not(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .start, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn):hover { background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .26); }
 :root[data-look="umbrel"] button.primary { background: var(--accent); border-color: transparent; color: #fff; box-shadow: inset 0 .5px 0 rgb(255 255 255 / .3); }
 :root[data-look="umbrel"] button.primary:hover { background: var(--accent); filter: brightness(1.1); }
 :root[data-look="umbrel"] button.danger { background: rgb(226 44 44 / .14); border-color: rgb(226 44 44 / .4); color: #F45A5A; }
@@ -172,10 +207,32 @@
 :root[data-look="umbrel"] input[type=checkbox], :root[data-look="umbrel"] input[type=radio], :root[data-look="umbrel"] input[type=range] { border-radius: 4px; padding: 0; background: transparent; border: 0; }
 :root[data-look="umbrel"] textarea { border-radius: 16px; background: rgb(255 255 255 / .05); border: .5px solid rgb(255 255 255 / .12); }
 :root[data-look="umbrel"] .gauge, :root[data-look="umbrel"] .c { border-radius: 14px; background: rgb(255 255 255 / .06); border: 0; box-shadow: inset 0 2px 3px -1px rgb(0 0 0 / .22), inset 0 -1px 0 rgb(255 255 255 / .09); }
-:root[data-look="umbrel"] .thm-card, :root[data-look="umbrel"] .bg, :root[data-look="umbrel"] .pitem { border-radius: 16px; background: rgb(255 255 255 / .06); border: .5px solid rgb(255 255 255 / .1); }
-:root[data-look="umbrel"] .thm-card:hover, :root[data-look="umbrel"] .bg:hover, :root[data-look="umbrel"] .pitem:hover { background: rgb(255 255 255 / .1); }
-:root[data-look="umbrel"] .thm-card.active, :root[data-look="umbrel"] .bg.active { border-color: rgb(255 255 255 / .6); box-shadow: 0 0 0 1px rgb(255 255 255 / .6) inset; }
+:root[data-look="umbrel"] .thm-card, :root[data-look="umbrel"] .sch-card, :root[data-look="umbrel"] .bg, :root[data-look="umbrel"] .pitem { border-radius: 16px; background: rgb(255 255 255 / .06); border: .5px solid rgb(255 255 255 / .1); }
+:root[data-look="umbrel"] .thm-card:hover, :root[data-look="umbrel"] .sch-card:hover, :root[data-look="umbrel"] .bg:hover, :root[data-look="umbrel"] .pitem:hover { background: rgb(255 255 255 / .1); }
+:root[data-look="umbrel"] .thm-card.active, :root[data-look="umbrel"] .sch-card.active, :root[data-look="umbrel"] .bg.active { border-color: rgb(255 255 255 / .6); box-shadow: 0 0 0 1px rgb(255 255 255 / .6) inset; }
 :root[data-look="umbrel"] :focus-visible { outline: 2px solid rgb(255 255 255 / .4); outline-offset: 1px; }
+/* the umbrel look under a scheme shared with "Agents" ("Colour schemes"): the same dark material — the dock, the sheets,
+   the grid — tinted by the scheme instead of black, its text, lines and states the scheme's; the mode is dark whatever is
+   chosen (theme.ts: the look is dark by nature), so the white hairlines and highlights of the look stay right. The main and
+   the dangerous buttons take the scheme's colours. */
+:root[data-look="umbrel"][data-scheme] {
+  --bg: var(--s-bg-0); --panel: var(--s-bg-2); --panel-2: color-mix(in oklab, var(--s-fg-1) 8%, transparent); --panel-3: color-mix(in oklab, var(--s-fg-1) 14%, transparent);
+  --ink: var(--s-fg-1); --muted: color-mix(in oklab, var(--s-fg-3) 72%, var(--s-fg-1)); --line: color-mix(in oklab, var(--s-fg-1) 11%, transparent); --line-2: color-mix(in oklab, var(--s-fg-1) 20%, transparent);
+  --ok: var(--s-ok); --warn: var(--s-warn); --bad: var(--s-bad);
+  --fill: color-mix(in oklab, var(--s-fg-1) 7%, transparent); --fill-2: color-mix(in oklab, var(--s-fg-1) 13%, transparent);
+  --glass: color-mix(in oklab, var(--s-bg-0) 55%, transparent); --glass-blur: blur(20px) saturate(1.2);
+  --card: color-mix(in oklab, var(--s-fg-1) 6%, transparent); --card-line: color-mix(in oklab, var(--s-fg-1) 10%, transparent);
+  --win-bg: color-mix(in oklab, var(--s-bg-2) 93%, transparent); --win-blur: blur(40px) saturate(1.4);
+  --sticky-bg: color-mix(in oklab, var(--s-bg-2) 72%, transparent);
+  --pop-bg: color-mix(in oklab, var(--s-bg-2) 88%, transparent); --pop-blur: blur(30px) saturate(1.3);
+  --widget-bg: color-mix(in oklab, var(--s-bg-0) 55%, transparent); --widget-blur: blur(20px) saturate(1.2);
+}
+:root[data-look="umbrel"][data-scheme][data-glass="off"] { --glass: var(--s-bg-0); --glass-blur: none; --win-bg: var(--s-bg-2); --win-blur: none; --pop-bg: var(--s-bg-2); --pop-blur: none; --widget-bg: var(--s-bg-0); --widget-blur: none; }
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-look="umbrel"][data-scheme] { --glass: var(--s-bg-0); --glass-blur: none; --win-bg: var(--s-bg-2); --win-blur: none; --pop-bg: var(--s-bg-2); --pop-blur: none; --widget-bg: var(--s-bg-0); --widget-blur: none; }
+}
+:root[data-look="umbrel"][data-scheme] button.primary { color: var(--on-accent); }
+:root[data-look="umbrel"][data-scheme] button.danger { background: color-mix(in oklab, var(--bad) 14%, transparent); border-color: color-mix(in oklab, var(--bad) 40%, transparent); color: var(--bad); }
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -229,6 +286,47 @@ table { border-collapse: collapse; }
 details > summary { cursor: pointer; }
 hr { border: 0; border-top: 1px solid var(--line); }
 
+/* ---------- system windows: sections, lists of settings, switches, meters ---------- */
+/* a small label of a group or of a column */
+.kicker { font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* a section of a system window: its heading with what belongs on the same line, then the content */
+.sect { display: flex; flex-direction: column; gap: calc(10px * var(--sp)); min-width: 0; }
+.sect > .sh { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
+.sect > .sh > h2 { margin: 0; }
+/* a list of settings: what it is on the left (with a hint under it), the control on the right; in a narrow window the
+   control goes under the label */
+.srow { display: grid; grid-template-columns: minmax(min(18em, 50%), 1fr) minmax(0, auto); align-items: center; gap: 6px 24px; padding: calc(11px * var(--sp)) 0; border-top: 1px solid var(--card-line); }
+.srow:first-child { border-top: 0; padding-top: 0; }
+.srow:last-child { padding-bottom: 0; }
+.srow > .sl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.srow > .sl > b { font-weight: 500; }
+.srow > .sl > b::first-letter { text-transform: uppercase; }
+.srow > .sl > span { color: var(--muted); font-size: .84rem; line-height: 1.35; }
+.srow > .sc { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: calc(8px * var(--sp)); min-width: 0; }
+.srow.off > .sl, .srow.off > .sc { opacity: .5; }
+.srow.wide { grid-template-columns: minmax(0, 1fr); }   /* the control takes a line of its own */
+.srow.wide > .sc { justify-content: flex-start; }
+@container win (max-width: 620px) { .srow { grid-template-columns: minmax(0, 1fr); } .srow > .sc { justify-content: flex-start; } }
+/* the switch: a pill, on = accent (a button with aria-pressed or role="switch") */
+.switch { position: relative; flex: none; width: 38px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: color-mix(in oklab, var(--ink) 26%, transparent); cursor: pointer; transition: background var(--dur); }
+.switch:hover { background: color-mix(in oklab, var(--ink) 34%, transparent); border: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .35); transition: transform var(--dur); }
+.switch.on, .switch.on:hover { background: var(--accent); }
+.switch.on::after { transform: translateX(16px); }
+.switch:disabled { cursor: default; opacity: .45; }
+/* one choice of several, in one frame; the chosen one is raised, not painted with the accent — the accent is left to actions */
+.segc { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; max-width: 100%; background: var(--fill); border: 1px solid var(--card-line); border-radius: calc(var(--r-sm) + 3px); }
+.segc > .sg { padding: calc(4px * var(--sp)) calc(12px * var(--sp)); border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.segc > .sg:hover { color: var(--ink); background: var(--fill); border-color: transparent; }
+.segc > .sg.on, .segc > .sg.on:hover { background: color-mix(in oklab, var(--ink) 15%, transparent); color: var(--ink); border-color: var(--card-line); }
+.segc > .sg:disabled { opacity: .5; }
+:root[data-look="umbrel"] .segc, :root[data-look="umbrel"] .segc > .sg { border-radius: 999px; }
+/* a meter: how full; calm by default, colour only for a warning. `u` marks a limit on it */
+.meter { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--fill-2); }
+.meter > i { display: block; height: 100%; max-width: 100%; border-radius: 3px; background: color-mix(in oklab, var(--ink) 46%, transparent); }
+.meter > u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--muted); }
+.meter.warn > i { background: var(--warn); } .meter.bad > i { background: var(--bad); }
+
 /* ---------- long operations (install, removal, links) ---------- */
 .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -242,3 +340,406 @@ hr { border: 0; border-top: 1px solid var(--line); }
 .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ink) 9%, transparent), transparent); animation: shimmer 1.2s infinite; }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .spin, .progress::after, .skeleton::after, .badge.st.pulse::before { animation-duration: 3s; } }
+
+/* ---------- look: retro — a mid-90s desktop, for fun (the "Retro 95" theme). The default shell — taskbar, start menu,
+   windows — in one grey: hard two-step bevels instead of shadows and blur, square corners, the title bar of the active
+   window in the accent, chunky scrollbars. One palette for both modes. No component knows about the look: tokens first,
+   then the rules that give surfaces their bevels. The rules for plain buttons, fields and cards are wrapped in :where(),
+   so they weigh as much as the base rules above and every component keeps the last word, as in the default look; surface
+   buttons (the same list as in the umbrel look) are left out and get a rule of their own where they need one. ---------- */
+:root[data-look="retro"] {
+  --rg: #c0c0c0; --rg-hi: #ffffff; --rg-lite: #dfdfdf; --rg-dark: #808080; --rg-black: #0a0a0a;
+  --tint: var(--rg); --bg: var(--rg); --panel: var(--rg); --panel-2: var(--rg); --panel-3: #cdcdcd;
+  --ink: #000; --muted: #3c3c3c; --line: var(--rg-dark); --line-2: #404040;
+  --ok: #0a6a0a; --warn: #7a4e00; --bad: #a40000;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent); --accent-line: var(--accent); --accent-ink: var(--accent);
+  --fill: rgb(0 0 0 / .07); --fill-2: rgb(0 0 0 / .13); --scrim: rgb(0 0 0 / .35);
+  --r-xs: 0px; --r-sm: 0px; --r: 0px; --r-lg: 0px; --dur: 0s;
+  --shadow-1: none; --shadow-2: none; --shadow-3: none; --shadow: none;
+  --glass: var(--rg); --glass-blur: none;
+  --card: var(--rg); --card-line: var(--rg-dark);
+  --win-bg: var(--rg); --win-blur: none; --win-line: transparent; --win-shadow: none; --win-r: 0px;
+  --bar-bg: var(--rg-dark); --sticky-bg: var(--rg); --sticky-blur: none;
+  --pop-bg: var(--rg); --pop-blur: none; --pop-shadow: none; --pop-r: 0px;
+  --widget-bg: var(--rg); --widget-blur: none; --widget-r: 0px;
+  --shelf-bg: var(--rg); --shelf-blur: none; --shelf-line: transparent; --shelf-shadow: none; --shelf-r: 0px;
+  /* raised: light falls from the top left; sunken: the same edges the other way round; the thin pair is for small parts */
+  --bv-out: inset -1px -1px 0 var(--rg-black), inset 1px 1px 0 var(--rg-hi), inset -2px -2px 0 var(--rg-dark), inset 2px 2px 0 var(--rg-lite);
+  --bv-in: inset -1px -1px 0 var(--rg-hi), inset 1px 1px 0 var(--rg-dark), inset -2px -2px 0 var(--rg-lite), inset 2px 2px 0 var(--rg-black);
+  --bv-out-1: inset -1px -1px 0 var(--rg-dark), inset 1px 1px 0 var(--rg-hi);
+  --bv-in-1: inset -1px -1px 0 var(--rg-hi), inset 1px 1px 0 var(--rg-dark);
+  /* a pressed toggle and the track of a scrollbar: the two greys dithered */
+  --rg-dither-a: var(--rg-hi);
+  --dither: repeating-conic-gradient(var(--rg-dither-a) 0 25%, var(--rg) 0 50%) 0 0 / 2px 2px;
+  /* wells (fields, lists, the tray), the title bars of the active window and of the others, engraved disabled text, the
+     arrows of a scrollbar: the scheme "Retro 95" gives them its colours in both modes (below) */
+  --rg-well: #fff; --rg-well-ink: #000;
+  --rg-title: var(--accent); --rg-title-fg: var(--on-accent); --rg-idle: var(--rg-dark); --rg-idle-fg: var(--rg);
+  --rg-gray: var(--rg-dark); --rg-gray-edge: var(--rg-hi);
+  --rg-glyph-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2 7.5 6h-7Z'/%3E%3C/svg%3E");
+  --rg-glyph-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 6 .5 2h7Z'/%3E%3C/svg%3E");
+  --rg-glyph-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 4 6 .5v7Z'/%3E%3C/svg%3E");
+  --rg-glyph-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 4 2 7.5v-7Z'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+/* the scheme "Retro 95" shared with "Agents": the palette of agents/ui appearance.css (schemes.css, `--s-rt-*`) for the faces,
+   edges, wells and title bars, light and dark — the dark one is the charcoal of the dark schemes of the time with a title bar
+   fading from navy to blue. Its title bars are the scheme's and do not follow the accent, as in "Agents". */
+:root[data-look="retro"][data-scheme="retro"] {
+  --rg: var(--s-rt-face); --rg-hi: var(--s-rt-hi); --rg-lite: var(--s-rt-lite); --rg-dark: var(--s-rt-shadow); --rg-black: var(--s-rt-dark);
+  --rg-dither-a: var(--s-rt-dither-a); --rg-well: var(--s-rt-well); --rg-well-ink: var(--s-fg-1);
+  --rg-title: linear-gradient(90deg, var(--s-rt-title-a), var(--s-rt-title-b)); --rg-title-fg: var(--s-rt-title-fg);
+  --rg-idle: linear-gradient(90deg, var(--s-rt-idle-a), var(--s-rt-idle-b)); --rg-idle-fg: var(--s-rt-idle-fg);
+  --rg-gray: var(--s-rt-gray); --rg-gray-edge: var(--s-rt-gray-edge);
+  --rg-glyph-up: var(--s-rt-glyph-up); --rg-glyph-down: var(--s-rt-glyph-down); --rg-glyph-left: var(--s-rt-glyph-left); --rg-glyph-right: var(--s-rt-glyph-right);
+  --panel-3: var(--s-bg-3); --ink: var(--s-fg-1); --muted: var(--s-fg-3); --line-2: var(--s-line-3);
+  --ok: var(--s-ok); --warn: var(--s-warn); --bad: var(--s-bad);
+  /* opaque and attached whatever surface the owner keeps for the other schemes (the old theme set "flat" itself) */
+  --glass: var(--rg); --glass-blur: none; --win-bg: var(--rg); --win-blur: none; --win-line: transparent; --sticky-bg: var(--rg); --sticky-blur: none;
+  --pop-bg: var(--rg); --pop-blur: none; --widget-bg: var(--rg); --widget-blur: none; --shelf-bg: var(--rg); --shelf-blur: none; --shelf-line: transparent;
+  --line: var(--rg-dark); --tb-h: 48px; --tb-gap: 0px; --shelf-max: 100vw;
+}
+:root[data-look="retro"][data-scheme="retro"][data-theme="dark"] { --scrim: rgb(0 0 0 / .5); color-scheme: dark; }
+/* as in "Agents": a status word stands on a shallow sunken plate of the face, a chosen card is pressed in without the dither
+   (the quiet text of the dark face stays readable on it) */
+:root[data-look="retro"][data-scheme="retro"] .badge { background: var(--rg); border: 0; box-shadow: var(--bv-in-1); }
+:root[data-look="retro"][data-scheme="retro"] :is(.thm-card, .sch-card, .bg).active { background: var(--rg); box-shadow: var(--bv-in); }
+:root[data-look="retro"] h1, :root[data-look="retro"] h2, :root[data-look="retro"] h3 { letter-spacing: 0; }
+:root[data-look="retro"] ::selection { background: var(--accent); color: var(--on-accent); }
+
+/* plain buttons: raised, sunken while pressed; the main one in a black frame, a disabled one in engraved letters */
+:where(:root[data-look="retro"]) button:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)) { background: var(--rg); color: var(--ink); border: 0; border-radius: 0; box-shadow: var(--bv-out); font-weight: 400; padding: calc(6px * var(--sp)) calc(14px * var(--sp)); transition: none; }
+:where(:root[data-look="retro"]) button:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):hover { background: var(--rg); border: 0; filter: none; }
+:where(:root[data-look="retro"]) button:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):active { box-shadow: var(--bv-in); transform: none; }
+:where(:root[data-look="retro"]) button.primary:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)) { background: var(--rg); color: var(--ink); font-weight: 700; box-shadow: var(--bv-out), 0 0 0 1px var(--rg-black); }
+:where(:root[data-look="retro"]) button.primary:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):hover { background: var(--rg); filter: none; }
+:where(:root[data-look="retro"]) button.primary:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):active { box-shadow: var(--bv-in), 0 0 0 1px var(--rg-black); }
+:where(:root[data-look="retro"]) button.danger:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)), :where(:root[data-look="retro"]) button.danger:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):hover { background: var(--rg); color: var(--bad); border: 0; }
+:where(:root[data-look="retro"]) button:disabled:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)) { opacity: 1; color: var(--rg-gray); text-shadow: 1px 1px 0 var(--rg-gray-edge); }
+:where(:root[data-look="retro"]) button:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px; }
+
+/* fields: white wells; marks, sliders and colour wells stay what the browser draws */
+:where(:root[data-look="retro"]) input, :where(:root[data-look="retro"]) select, :where(:root[data-look="retro"]) textarea { background: var(--rg-well); color: var(--rg-well-ink); border: 0; border-radius: 0; box-shadow: var(--bv-in); transition: none; }
+:where(:root[data-look="retro"]) input:hover, :where(:root[data-look="retro"]) select:hover, :where(:root[data-look="retro"]) textarea:hover { border: 0; }
+:where(:root[data-look="retro"]) input:focus-visible, :where(:root[data-look="retro"]) select:focus-visible, :where(:root[data-look="retro"]) textarea:focus-visible { outline: 0; border: 0; box-shadow: var(--bv-in); }
+:where(:root[data-look="retro"]) input:is([type=checkbox], [type=radio], [type=range], [type=color]) { background: transparent; box-shadow: none; }
+:where(:root[data-look="retro"]) input::placeholder, :where(:root[data-look="retro"]) textarea::placeholder { color: var(--rg-gray); }
+:where(:root[data-look="retro"]) select option { background: var(--rg-well); color: var(--rg-well-ink); }
+:root[data-look="retro"] .dd-btn { background: var(--rg-well); color: var(--rg-well-ink); border: 0; border-radius: 0; box-shadow: var(--bv-in); font-weight: 400; }
+:root[data-look="retro"] .dd-btn:hover { background: var(--rg-well); }
+:root[data-look="retro"] .dd-btn .dd-caret { color: var(--rg-well-ink); }
+:root[data-look="retro"] .dd-list { background: var(--rg-well); color: var(--rg-well-ink); border: 1px solid var(--rg-black); border-radius: 0; box-shadow: none; padding: 0; }
+:root[data-look="retro"] .dd-list li { border-radius: 0; }
+:root[data-look="retro"] .dd-list li.hi { background: var(--accent); color: var(--on-accent); }
+:root[data-look="retro"] .dd-list li.sel { color: inherit; font-weight: 700; }
+
+/* groups: an etched frame; rows of settings are parted by an etched line */
+:where(:root[data-look="retro"]) .card { background: var(--rg); border: 1px solid var(--rg-dark); border-radius: 0; box-shadow: inset 1px 1px 0 var(--rg-hi), 1px 1px 0 var(--rg-hi); }
+:where(:root[data-look="retro"]) .srow { border-top-color: var(--rg-dark); box-shadow: inset 0 1px 0 var(--rg-hi); }
+:where(:root[data-look="retro"]) .srow:first-child { box-shadow: none; }
+:where(:root[data-look="retro"]) .badge { border-radius: 0; background: var(--rg-lite); border: 1px solid currentColor; }
+:where(:root[data-look="retro"]) .badge.st::before { border-radius: 0; }
+:where(:root[data-look="retro"]) code, :where(:root[data-look="retro"]) pre { border-radius: 0; background: var(--rg-lite); }
+:where(:root[data-look="retro"]) hr { border-top: 1px solid var(--rg-dark); border-bottom: 1px solid var(--rg-hi); }
+/* a switch: a well with a raised knob; one of several: a row of buttons, the chosen one stays pressed; a meter: blocks in a well */
+:root[data-look="retro"] .switch, :root[data-look="retro"] .switch:hover { width: 40px; height: 20px; border-radius: 0; background: var(--rg-well); box-shadow: var(--bv-in); }
+:root[data-look="retro"] .switch::after { top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 0; background: var(--rg); box-shadow: var(--bv-out-1), 0 0 0 1px var(--rg-black); }
+:root[data-look="retro"] .switch.on, :root[data-look="retro"] .switch.on:hover { background: var(--accent); }
+:root[data-look="retro"] .switch.on::after { transform: translateX(20px); }
+:root[data-look="retro"] .segc { gap: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+:root[data-look="retro"] .segc > .sg, :root[data-look="retro"] .segc > .sg:hover { padding: calc(5px * var(--sp)) calc(12px * var(--sp)); border: 0; border-radius: 0; background: var(--rg); color: var(--ink); box-shadow: var(--bv-out); font-weight: 400; }
+:root[data-look="retro"] .segc > .sg.on, :root[data-look="retro"] .segc > .sg.on:hover { background: var(--dither); box-shadow: var(--bv-in); font-weight: 700; }
+:root[data-look="retro"] .segc > .sg:disabled { opacity: 1; color: var(--rg-gray); text-shadow: 1px 1px 0 var(--rg-gray-edge); }
+:root[data-look="retro"] .meter { height: 12px; border-radius: 0; background: var(--rg-well); box-shadow: var(--bv-in-1); padding: 2px; }
+:root[data-look="retro"] .meter > i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px); }
+:root[data-look="retro"] .meter.warn > i { background: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px); }
+:root[data-look="retro"] .meter.bad > i { background: repeating-linear-gradient(90deg, var(--bad) 0 6px, transparent 6px 8px); }
+:root[data-look="retro"] .meter > u { top: 0; bottom: 0; background: var(--rg-black); }
+
+/* windows: a raised frame around everything, the caption inside it — the accent on the active window, grey on the others;
+   three grey buttons with the glyphs always drawn */
+:root[data-look="retro"] .win:not(.mobile) { padding: 3px; border: 0; box-shadow: var(--bv-out); }
+:root[data-look="retro"] .win.active:not(.mobile) { box-shadow: var(--bv-out); }
+:root[data-look="retro"] .win .bar:not(.mbar) { min-height: 26px; padding: 2px 3px 2px 4px; gap: 6px; border-bottom: 0; margin-bottom: 2px; background: var(--rg-idle); color: var(--rg-idle-fg); }
+:root[data-look="retro"] .win.active .bar:not(.mbar) { background: var(--rg-title); color: var(--rg-title-fg); }
+:root[data-look="retro"] .win .bar:not(.mbar) .title, :root[data-look="retro"] .win:not(.active) .bar:not(.mbar) .title { color: inherit; font-weight: 700; letter-spacing: 0; }
+:root[data-look="retro"] .win .bar .url { border-radius: 0; background: transparent; color: inherit; opacity: .8; }
+:root[data-look="retro"] .win .bar .ctl { gap: 2px; margin: 0 0 0 4px; }
+:root[data-look="retro"] .win .bar .ctl button, :root[data-look="retro"] .win .bar .ctl a.ext, :root[data-look="retro"] .win:not(.active) .bar .ctl .tl, :root[data-look="retro"] .win:not(.active) .bar .ctl .key:not(.on), :root[data-look="retro"] .win:not(.active) .bar .ctl a.ext { width: 20px; height: 18px; border: 0; border-radius: 0; background: var(--rg); color: var(--ink); box-shadow: var(--bv-out); filter: none; }
+:root[data-look="retro"] .win .bar .ctl button:hover, :root[data-look="retro"] .win .bar .ctl a.ext:hover { filter: none; background: var(--rg); color: var(--ink); }
+:root[data-look="retro"] .win .bar .ctl button:active { box-shadow: var(--bv-in); filter: none; }
+:root[data-look="retro"] .win .bar .ctl .tl.close { margin-left: 2px; }
+:root[data-look="retro"] .win .bar .ctl svg, :root[data-look="retro"] .win .bar .ctl .tl svg { width: 10px; height: 10px; opacity: 1; }
+:root[data-look="retro"] .win .bar .ctl .key.on { background: var(--dither); box-shadow: var(--bv-in); color: var(--ink); }
+:root[data-look="retro"] .layouts, :root[data-look="retro"] .keypop, :root[data-look="retro"] .toast, :root[data-look="retro"] .menu:not(.drawer) { border: 0; border-radius: 0; background: var(--rg); box-shadow: var(--bv-out); }
+
+/* the taskbar: a raised strip; a button per window, the active one pressed; the tray is a shallow well */
+:root[data-look="retro"] .taskbar { border: 0; padding: 4px 4px 2px; gap: 3px; box-shadow: inset 0 1px 0 var(--rg-lite), inset 0 2px 0 var(--rg-hi); }
+:root[data-look="retro"] .taskbar button { height: calc(var(--tb-h) - 10px); border: 0; border-radius: 0; }
+:root[data-look="retro"] .taskbar button:hover { background: transparent; }
+:root[data-look="retro"] .taskbar button:active { transform: none; }
+:root[data-look="retro"] .taskbar button.running::after { content: none; }
+:root[data-look="retro"] .taskbar button.active, :root[data-look="retro"] .taskbar .start.active { background: var(--dither); box-shadow: var(--bv-in); font-weight: 700; }
+:root[data-look="retro"] .taskbar button.min { opacity: 1; }
+:root[data-look="retro"] .taskbar .start { font-weight: 700; padding: 0 10px 0 6px; }
+:root[data-look="retro"] .taskbar .tray { height: calc(var(--tb-h) - 10px); padding: 0 4px; gap: 0; box-shadow: var(--bv-in-1); }
+:root[data-look="retro"] .taskbar .tray .tray-btn { height: calc(var(--tb-h) - 14px); min-width: 0; padding: 0 6px; background: transparent; box-shadow: none; }
+:root[data-look="retro"] .taskbar .tray .tray-btn.sq { min-width: 28px; }
+:root[data-look="retro"] .taskbar .dot.ok, :root[data-look="retro"] .taskbar .dot.bad { border-radius: 0; box-shadow: none; }
+
+/* the start menu and pop-ups: what the pointer is on turns to the accent */
+:root[data-look="retro"] .menu .item:hover, :root[data-look="retro"] .menu .item.sel, :root[data-look="retro"] .menu .item:focus-visible { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+:root[data-look="retro"] .menu .item:hover .muted, :root[data-look="retro"] .menu .item.sel .muted, :root[data-look="retro"] .menu .item:hover .note, :root[data-look="retro"] .menu .item.sel .note { color: inherit; }
+:root[data-look="retro"] .menu .find { height: 34px; border: 0; border-radius: 0; background: var(--rg-well); color: var(--rg-well-ink); box-shadow: var(--bv-in); }
+:root[data-look="retro"] .menu .find:focus-within { border: 0; box-shadow: var(--bv-in); }
+:root[data-look="retro"] .menu .find input { box-shadow: none; background: transparent; }
+
+/* the desktop: white captions on the flat colour, the chosen icon in the accent; widgets are small raised panels */
+:root[data-look="retro"] body .icons .icon { color: #fff; text-shadow: none; border-radius: 0; }
+:root[data-look="retro"] body .icons .icon:hover { background: transparent; border-color: transparent; }
+:root[data-look="retro"] body .icons .icon.selected, :root[data-look="retro"] body .icons .icon:focus-visible { background: transparent; border-color: transparent; outline: 0; }
+:root[data-look="retro"] body .icons .icon.selected .name, :root[data-look="retro"] body .icons .icon:focus-visible .name { background: var(--accent); color: var(--on-accent); outline: 1px dotted #fff; }
+:root[data-look="retro"] body .icons .gl { color: #fff; text-shadow: none; opacity: .85; }
+:root[data-look="retro"] body .icons .glyph { filter: none; }
+:root[data-look="retro"] .widget { border: 0; box-shadow: var(--bv-out); padding: 3px; }
+:root[data-look="retro"] .widget .whead { color: var(--ink); font-weight: 700; }
+
+/* small things the grey asks for: a caption that takes two lines instead of running out of its tile, the chosen entry of a
+   list in the accent, colours picked for a dark ground (the source of a Store app, "recommended") printed in ink with the
+   colour left to the frame, a warning in a meter as blocks of its own colour, the caption of the only window on a phone */
+:root[data-look="retro"] .menu .sysgrid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+:root[data-look="retro"] .menu .sysgrid .tx { white-space: normal; max-width: 100%; overflow-wrap: break-word; }
+:root[data-look="retro"] .proj .pchev, :root[data-look="retro"] .proj .open, :root[data-look="retro"] .widget .wx { border-radius: 0; }
+:root[data-look="retro"] .settings .snav button.on { background: var(--accent); color: var(--on-accent); }
+:root[data-look="retro"] .swatch { border-radius: 0; border: 1px solid var(--rg-black); box-shadow: 0 0 0 1px var(--rg-hi); }
+:root[data-look="retro"] .swatch.active { border-color: var(--rg-black); box-shadow: 0 0 0 2px var(--rg-black), 0 0 0 3px var(--rg-hi); }
+:root[data-look="retro"] .thm-card.active, :root[data-look="retro"] .sch-card.active, :root[data-look="retro"] .bg.active { background: var(--dither); border-color: var(--rg-black); box-shadow: var(--bv-in-1); }
+:root[data-look="retro"] .badge[style*="color"], :root[data-look="retro"] .badge.pickb { -webkit-text-fill-color: var(--ink); }
+:root[data-look="retro"] .proj .tight .meter > i, :root[data-look="retro"] .proj .ptile.tight .meter > i { background: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px); }
+:root[data-look="retro"] .proj .stalled .meter > i, :root[data-look="retro"] .proj .ptile.stalled .meter > i { background: repeating-linear-gradient(90deg, var(--bad) 0 6px, transparent 6px 8px); }
+:root[data-look="retro"] .win.mobile .bar.mbar { background: var(--rg-title); color: var(--rg-title-fg); border-bottom: 0; }
+:root[data-look="retro"] .win.mobile .bar.mbar .title { color: inherit; font-weight: 700; }
+:root[data-look="retro"] .win.mobile .bar.mbar button, :root[data-look="retro"] .win.mobile .bar.mbar a.ext { color: inherit; border-radius: 0; }
+:root[data-look="retro"] .win.mobile .bar.mbar button:hover, :root[data-look="retro"] .win.mobile .bar.mbar a.ext:hover { background: transparent; color: inherit; }
+/* the home screen of a phone: the same flat colour, so captions are white and the search is a white well */
+:root[data-look="retro"] .mobile .tile, :root[data-look="retro"] .mobile .tile .n { color: #fff; text-shadow: none; }
+:root[data-look="retro"] .mobile .search { border: 0; border-radius: 0; background: var(--rg-well); color: var(--rg-gray); box-shadow: var(--bv-in); }
+:root[data-look="retro"] .wlayer .wtop .muted { color: #fff; }
+/* chips of the memory guard: square like everything else */
+:root[data-look="retro"] .system .chip { border-radius: 0; background: var(--rg); border-color: var(--rg-dark); }
+:root[data-look="retro"] .system .chip.on { border-color: var(--warn); }
+
+/* scrollbars: wide, a raised thumb on a dithered track, a button at each end */
+:root[data-look="retro"] * { scrollbar-width: auto; scrollbar-color: auto; }
+:root[data-look="retro"] ::-webkit-scrollbar { width: 16px; height: 16px; background: var(--dither); }
+:root[data-look="retro"] ::-webkit-scrollbar-thumb { background: var(--rg); box-shadow: var(--bv-out); }
+:root[data-look="retro"] ::-webkit-scrollbar-corner { background: var(--rg); }
+:root[data-look="retro"] ::-webkit-scrollbar-button:single-button { width: 16px; height: 16px; background: var(--rg) center / 8px 8px no-repeat; box-shadow: var(--bv-out); }
+:root[data-look="retro"] ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: var(--rg-glyph-up); }
+:root[data-look="retro"] ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: var(--rg-glyph-down); }
+:root[data-look="retro"] ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: var(--rg-glyph-left); }
+:root[data-look="retro"] ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: var(--rg-glyph-right); }
+/* a browser without those parts (Firefox) at least paints its own scrollbar in the two greys */
+@supports not selector(::-webkit-scrollbar) { :root[data-look="retro"] * { scrollbar-color: var(--rg) var(--rg-lite); } }
+
+/* ---------- look: crt — the shell of the scheme "Retro Terminal" shared with "Agents" ("Colour schemes"; the twin of
+   `:root[data-scheme="crt"]` in agents/ui appearance.css): a phosphor text terminal of the late 70s and the 80s, and in the
+   light mode the paper of the same machine, a line-printer listing. The palette comes from the scheme (schemes.css; the
+   accent picks the phosphor, on paper the ink); this block gives the shape. Square corners, no shadows, no blur, no glass
+   whatever the surface; frames are thin lines in the phosphor, a window gets the double line; title bars and whatever is
+   chosen are inverse video; buttons are `[ Label ]` brackets drawn in their own colour and invert while pressed; the focus
+   is a solid frame; meters are rows of cells; icons are lit by the phosphor (the filters #crt-* of index.html). Nothing
+   moves, nothing glows. No component knows about the look: tokens first, then the rules; the rules for plain buttons, fields
+   and cards weigh as much as the base ones (`:where()`), so every component keeps the last word; surface buttons are left
+   out by the same list as in the other looks. ---------- */
+/* [data-theme] — always there — lifts the block over the glass of the light mode (`:root[data-surface="glass"][data-theme="light"]`):
+   the terminal has no glass whatever the surface */
+:root[data-look="crt"][data-theme] {
+  --bg: var(--s-bg-0); --panel: var(--s-bg-2); --panel-2: var(--s-bg-3); --panel-3: var(--s-bg-3);
+  --ink: var(--s-fg-1); --muted: color-mix(in oklab, var(--s-fg-3) 72%, var(--s-fg-1)); --line: var(--s-line-2); --line-2: var(--s-line-3);
+  --ok: var(--s-ok); --warn: var(--s-warn); --bad: var(--s-bad);
+  --accent-soft: rgb(var(--s-crt-rgb) / .12); --accent-line: var(--accent); --accent-ink: var(--accent);
+  --fill: rgb(var(--s-crt-rgb) / .08); --fill-2: rgb(var(--s-crt-rgb) / .16); --scrim: rgb(0 0 0 / .72);
+  --r-xs: 0px; --r-sm: 0px; --r: 0px; --r-lg: 0px; --dur: 0s;
+  --shadow-1: none; --shadow-2: none; --shadow-3: none; --shadow: none;
+  --glass: var(--s-bg-0); --glass-blur: none;
+  --card: transparent; --card-line: var(--s-line-1);
+  --win-bg: var(--s-bg-0); --win-blur: none; --win-line: var(--s-line-2); --win-shadow: none; --win-r: 0px;
+  --bar-bg: transparent; --sticky-bg: var(--s-bg-0); --sticky-blur: none;
+  --pop-bg: var(--s-bg-0); --pop-blur: none; --pop-shadow: none; --pop-r: 0px;
+  --widget-bg: var(--s-bg-0); --widget-blur: none; --widget-r: 0px;
+  --shelf-bg: var(--s-bg-0); --shelf-blur: none; --shelf-line: var(--s-line-2); --shelf-shadow: none; --shelf-r: 0px;
+  --tb-h: 48px; --tb-gap: 0px; --shell-b: 48px; --shelf-max: 100vw;
+  /* inverse video: the phosphor (on paper, the ink) as the ground, the screen as the letters */
+  --crt-bar: var(--accent); --crt-bar-fg: var(--on-accent);
+  /* a frame and the double frame of a window */
+  --crt-line: 1px solid var(--line); --crt-window: 3px double var(--line-2);
+  /* the two brackets of a button, `[` and `]`, drawn in the button's own colour */
+  --crt-brackets: linear-gradient(currentColor 0 0) left top / 1px 100% no-repeat, linear-gradient(currentColor 0 0) right top / 1px 100% no-repeat,
+    linear-gradient(currentColor 0 0) left top / 5px 1px no-repeat, linear-gradient(currentColor 0 0) left bottom / 5px 1px no-repeat,
+    linear-gradient(currentColor 0 0) right top / 5px 1px no-repeat, linear-gradient(currentColor 0 0) right bottom / 5px 1px no-repeat;
+  /* a meter: lit cells over dim ones */
+  --crt-cells: repeating-linear-gradient(90deg, rgb(var(--s-crt-rgb) / .16) 0 5px, transparent 5px 7px);
+  /* pictures (icons of apps, the mark) lit by the phosphor: an SVG filter of index.html for each phosphor and for paper */
+  --crt-lit: url(#crt-green);
+  letter-spacing: 0; color-scheme: dark;
+}
+:root[data-look="crt"][data-accent="orange"] { --crt-lit: url(#crt-amber); }
+:root[data-look="crt"][data-accent="blue"] { --crt-lit: url(#crt-cyan); }
+:root[data-look="crt"][data-accent="violet"] { --crt-lit: url(#crt-violet); }
+/* on paper the veil is a halftone of ink dots over a wash of the paper, and pictures are printed in ink */
+:root[data-look="crt"][data-theme="light"] { --scrim: radial-gradient(circle, rgb(var(--s-crt-rgb) / .5) .9px, transparent 1.4px) 0 0 / 4px 4px, rgb(245 241 228 / .6); --crt-lit: url(#crt-paper); color-scheme: light; }
+:root[data-look="crt"] :is(h1, h2, h3) { letter-spacing: 0; }
+:root[data-look="crt"] ::selection { background: var(--accent); color: var(--on-accent); }
+:root[data-look="crt"] :focus-visible:not(input, select, textarea) { outline: 2px solid var(--accent); outline-offset: 1px; }   /* a field shows its focus by its frame */
+:root[data-look="crt"] a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* plain buttons: `[ Label ]`; pressed, toggled on or chosen — inverse; the main action is inverse from the start and turns
+   back to brackets while pressed; a dangerous one has red brackets; a disabled one is dim */
+:where(:root[data-look="crt"]) button:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)) { background: var(--crt-brackets), transparent; color: var(--ink); border-color: transparent; border-radius: 0; box-shadow: none; transition: none; }
+:where(:root[data-look="crt"]) button:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):hover { background: var(--crt-brackets), var(--fill); border-color: transparent; filter: none; }
+:where(:root[data-look="crt"]) button:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):is(:active, [aria-pressed="true"]):not(:disabled) { background: var(--crt-bar); color: var(--crt-bar-fg); transform: none; }
+:where(:root[data-look="crt"]) button.primary:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)), :where(:root[data-look="crt"]) button.primary:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):hover { background: var(--crt-bar); color: var(--crt-bar-fg); font-weight: 700; filter: none; }
+:where(:root[data-look="crt"]) button.primary:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):active:not(:disabled) { background: var(--crt-brackets), transparent; color: var(--ink); }
+:where(:root[data-look="crt"]) button.danger:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)), :where(:root[data-look="crt"]) button.danger:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)):hover { background: var(--crt-brackets), transparent; color: var(--bad); border-color: transparent; }
+:where(:root[data-look="crt"]) button:disabled:not(:where(.hit, .thm-card, .sch-card, .bg, .pitem, .icon, .item, .tile, .rc-open, .search, .empty, .tl, .key, .close, .min, .max, .ib, .swatch, .mback, .gauge, .clock, .title, .a, .c, .name, .w, .pick, .sroot, .sitem, .topen, .tmenu, .rowmenu, .shot, .open, .link, .nb, .wx, .snap, .plain, .switch, .sg, .tilebtn, .dd-btn, .tray-btn, .ico)) { opacity: 1; color: rgb(var(--s-crt-rgb) / .42); background: var(--crt-brackets), transparent; }
+:where(:root[data-look="crt"]) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* fields: a frame around what is typed, a solid double-weight frame while typing, the caret in the phosphor; marks of a
+   check box `[■]` and a radio button `(●)` */
+:where(:root[data-look="crt"]) input, :where(:root[data-look="crt"]) select, :where(:root[data-look="crt"]) textarea { background: var(--s-bg-4); color: var(--ink); border: var(--crt-line); border-radius: 0; box-shadow: none; caret-color: var(--accent); transition: none; }
+:where(:root[data-look="crt"]) input:hover, :where(:root[data-look="crt"]) select:hover, :where(:root[data-look="crt"]) textarea:hover { border-color: var(--line-2); }
+:where(:root[data-look="crt"]) input:focus-visible, :where(:root[data-look="crt"]) select:focus-visible, :where(:root[data-look="crt"]) textarea:focus-visible { outline: 0; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+:where(:root[data-look="crt"]) input::placeholder, :where(:root[data-look="crt"]) textarea::placeholder { color: var(--muted); opacity: 1; }
+:where(:root[data-look="crt"]) select option { background: var(--s-bg-0); color: var(--ink); }
+:where(:root[data-look="crt"]) input:is([type=range], [type=color]) { background: transparent; border: 0; box-shadow: none; }
+:root[data-look="crt"] input:is([type=checkbox], [type=radio]) { appearance: none; -webkit-appearance: none; flex: none; width: 14px; height: 14px; margin: 0; padding: 2px; border: 1px solid var(--line-2); border-radius: 0; background: transparent content-box; vertical-align: -2px; cursor: pointer; }
+:root[data-look="crt"] input:is([type=checkbox], [type=radio]):checked { background-color: var(--accent); border-color: var(--accent); }
+:root[data-look="crt"] input[type=radio] { border-radius: 50%; }
+:root[data-look="crt"] .dd-btn { background: var(--s-bg-4); color: var(--ink); border: var(--crt-line); border-radius: 0; box-shadow: none; font-weight: 400; }
+:root[data-look="crt"] .dd-btn:hover { background: var(--s-bg-4); border-color: var(--line-2); }
+:root[data-look="crt"] .dd-list { background: var(--s-bg-0); color: var(--ink); border: 1px solid var(--line-2); border-radius: 0; box-shadow: none; padding: 3px; }
+:root[data-look="crt"] .dd-list li { border-radius: 0; }
+:root[data-look="crt"] .dd-list li.hi { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-look="crt"] .dd-list li.sel { color: inherit; font-weight: 700; }
+
+/* groups: a frame; rows of settings parted by a dashed rule; a status word bracketed as a boot log prints it; a dot is a
+   square cell; code on a dim cell */
+:where(:root[data-look="crt"]) .card { background: transparent; border: var(--crt-line); border-radius: 0; }
+:where(:root[data-look="crt"]) .srow { border-top: 1px dashed var(--line); }
+:where(:root[data-look="crt"]) .srow:first-child { border-top: 0; }
+:where(:root[data-look="crt"]) .badge { border-radius: 0; background: var(--crt-brackets), transparent; border-color: transparent; }
+:root[data-look="crt"] .badge.st::before, :root[data-look="crt"] .dot { border-radius: 0; box-shadow: none; }
+:where(:root[data-look="crt"]) code { border-radius: 0; background: var(--s-bg-3); }
+:where(:root[data-look="crt"]) pre { border-radius: 0; background: transparent; border: var(--crt-line); }
+:where(:root[data-look="crt"]) hr { border-top: 1px dashed var(--line); }
+/* a switch `[■  ]` / `[  ■]`: a frame with a square knob; on, the frame fills with the phosphor */
+:root[data-look="crt"] .switch, :root[data-look="crt"] .switch:hover { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+:root[data-look="crt"] .switch::after { top: 5px; left: 5px; width: 12px; height: 12px; border-radius: 0; background: var(--line-2); box-shadow: none; }
+:root[data-look="crt"] .switch.on, :root[data-look="crt"] .switch.on:hover { background: var(--accent); box-shadow: none; }
+:root[data-look="crt"] .switch.on::after { background: var(--on-accent); transform: translateX(16px); }
+/* one of several: one frame, the chosen one inverse */
+:root[data-look="crt"] .segc { gap: 0; padding: 0; border: var(--crt-line); border-radius: 0; background: transparent; }
+:root[data-look="crt"] .segc > .sg, :root[data-look="crt"] .segc > .sg:hover { border: 0; border-radius: 0; background: transparent; color: var(--ink); }
+:root[data-look="crt"] .segc > .sg + .sg { box-shadow: inset 1px 0 0 var(--s-line-1); }
+:root[data-look="crt"] .segc > .sg:hover { background: var(--fill); }
+:root[data-look="crt"] .segc > .sg.on, :root[data-look="crt"] .segc > .sg.on:hover { background: var(--crt-bar); color: var(--crt-bar-fg); font-weight: 700; box-shadow: none; }
+/* a meter: lit cells of the phosphor over dim cells, in a frame */
+:root[data-look="crt"] .meter { height: 10px; padding: 1px; border-radius: 0; background: var(--crt-cells); border: var(--crt-line); box-sizing: border-box; }
+:root[data-look="crt"] .meter > i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 5px, transparent 5px 7px); }
+:root[data-look="crt"] .meter.warn > i { background: repeating-linear-gradient(90deg, var(--warn) 0 5px, transparent 5px 7px); }
+:root[data-look="crt"] .meter.bad > i { background: repeating-linear-gradient(90deg, var(--bad) 0 5px, transparent 5px 7px); }
+:root[data-look="crt"] .meter > u { top: -1px; bottom: -1px; border-radius: 0; background: var(--ink); }
+
+/* windows: a double frame, the title bar inverse on the active window and a plain line on the others; the three buttons
+   are bracketed cells with their glyphs always drawn */
+:root[data-look="crt"] .win:not(.mobile) { border: var(--crt-window); }
+:root[data-look="crt"] .win.active:not(.mobile) { border-color: var(--line-2); }
+:root[data-look="crt"] .win .bar:not(.mbar) { min-height: 30px; padding: 2px 4px 2px 10px; gap: 8px; border-bottom: var(--crt-line); background: transparent; color: var(--muted); }
+:root[data-look="crt"] .win.active .bar:not(.mbar) { background: var(--crt-bar); color: var(--crt-bar-fg); border-bottom-color: var(--crt-bar); }
+:root[data-look="crt"] .win .bar:not(.mbar) .title, :root[data-look="crt"] .win:not(.active) .bar:not(.mbar) .title { color: inherit; font-weight: 700; letter-spacing: 0; }
+:root[data-look="crt"] .win .bar .url { border-radius: 0; background: transparent; color: inherit; opacity: .85; }
+:root[data-look="crt"] .win .bar .ctl { gap: 2px; margin: 0 0 0 4px; }
+:root[data-look="crt"] .win .bar .ctl button, :root[data-look="crt"] .win .bar .ctl a.ext, :root[data-look="crt"] .win:not(.active) .bar .ctl .tl, :root[data-look="crt"] .win:not(.active) .bar .ctl .key:not(.on), :root[data-look="crt"] .win:not(.active) .bar .ctl a.ext { width: 26px; height: 22px; border: 0; border-radius: 0; background: var(--crt-brackets), transparent; color: inherit; box-shadow: none; filter: none; }
+:root[data-look="crt"] .win .bar .ctl button:hover, :root[data-look="crt"] .win .bar .ctl a.ext:hover { filter: none; background: var(--crt-brackets), color-mix(in srgb, currentColor 18%, transparent); color: inherit; }
+:root[data-look="crt"] .win .bar .ctl button:active { filter: none; }
+:root[data-look="crt"] .win .bar .ctl svg, :root[data-look="crt"] .win .bar .ctl .tl svg { width: 10px; height: 10px; opacity: 1; }
+:root[data-look="crt"] .win .bar .ctl .key.on { background: var(--crt-bar-fg); color: var(--crt-bar); }
+:root[data-look="crt"] .layouts, :root[data-look="crt"] .keypop, :root[data-look="crt"] .menu:not(.drawer) { border: var(--crt-window); border-radius: 0; background: var(--s-bg-0); box-shadow: none; }
+:root[data-look="crt"] .toast { border: var(--crt-window); border-left-width: 3px; border-radius: 0; background: var(--s-bg-0); box-shadow: none; }
+:root[data-look="crt"] .layouts .snap { border-radius: 0; background: transparent; border-color: var(--line); }
+:root[data-look="crt"] .layouts .snap i { border-radius: 0; }
+:root[data-look="crt"] .keypop .plain { border-radius: 0; }
+/* the phone: the only window's bar is inverse like a title bar, its buttons bare and square */
+:root[data-look="crt"] .win.mobile .bar.mbar { background: var(--crt-bar); color: var(--crt-bar-fg); border-bottom: 0; }
+:root[data-look="crt"] .win.mobile .bar.mbar .title { color: inherit; font-weight: 700; }
+:root[data-look="crt"] .win.mobile .bar.mbar button, :root[data-look="crt"] .win.mobile .bar.mbar a.ext { color: inherit; border-radius: 0; }
+:root[data-look="crt"] .win.mobile .bar.mbar button:hover, :root[data-look="crt"] .win.mobile .bar.mbar a.ext:hover { background: color-mix(in srgb, currentColor 18%, transparent); color: inherit; }
+
+/* the taskbar: a line over the bottom of the screen; the start button bracketed, a window's button inverse while it is
+   the active one, the tray a run of words */
+:root[data-look="crt"] .taskbar { border-width: 1px 0 0; padding: 0 6px; gap: 4px; }
+:root[data-look="crt"] .taskbar button { border-radius: 0; }
+:root[data-look="crt"] .taskbar button:active { transform: none; }
+:root[data-look="crt"] .taskbar button.running::after { content: none; }
+:root[data-look="crt"] .taskbar button.active, :root[data-look="crt"] .taskbar .start.active { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-look="crt"] .taskbar button.active .muted, :root[data-look="crt"] .taskbar .start.active .muted { color: inherit; }
+:root[data-look="crt"] .taskbar .start { background: var(--crt-brackets), transparent; padding: 0 12px 0 8px; }
+:root[data-look="crt"] .taskbar .start:hover { background: var(--crt-brackets), var(--fill); }
+:root[data-look="crt"] .taskbar button.min { opacity: .6; }
+
+/* the start menu and pop-ups: a framed list, what the pointer is on is inverse */
+:root[data-look="crt"] .menu .item, :root[data-look="crt"] .menu .item:hover { border-radius: 0; }
+:root[data-look="crt"] .menu .item:hover, :root[data-look="crt"] .menu .item.sel, :root[data-look="crt"] .menu .item:focus-visible { background: var(--crt-bar); color: var(--crt-bar-fg); border-color: transparent; outline: 0; }
+:root[data-look="crt"] .menu .item:hover :is(.muted, .note, .badge, .tx), :root[data-look="crt"] .menu .item.sel :is(.muted, .note, .badge, .tx) { color: inherit; }
+:root[data-look="crt"] .menu .find { border: var(--crt-line); border-radius: 0; background: var(--s-bg-4); color: var(--muted); }
+:root[data-look="crt"] .menu .find:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+:root[data-look="crt"] .menu .find input { border: 0; box-shadow: none; background: transparent; }
+:root[data-look="crt"] .menu .foot { border-top: 1px dashed var(--line); }
+:root[data-look="crt"] .menu.drawer { background: var(--s-bg-0); }
+
+/* pictures lit by the phosphor (on paper, printed in ink): app icons, the mark; a status dot keeps its colour */
+:root[data-look="crt"] .aicon > :not(.st), :root[data-look="crt"] .taskbar .logo, :root[data-look="crt"] .dock .start .tile { filter: var(--crt-lit); }
+:root[data-look="crt"] .aicon > .st { border-radius: 0; }
+/* the desktop: captions on the bare screen, the chosen one inverse; widgets are framed windows without a title bar */
+:root[data-look="crt"] body .icons .icon { color: var(--ink); text-shadow: none; border-radius: 0; }
+:root[data-look="crt"] body .icons .icon:hover { background: var(--fill); border-color: transparent; }
+:root[data-look="crt"] body .icons .icon.selected, :root[data-look="crt"] body .icons .icon:focus-visible { background: transparent; border-color: transparent; outline: 0; }
+:root[data-look="crt"] body .icons .icon.selected .name, :root[data-look="crt"] body .icons .icon:focus-visible .name { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-look="crt"] body .icons .gl { color: var(--muted); text-shadow: none; }
+:root[data-look="crt"] body .icons .glyph { filter: none; }
+:root[data-look="crt"] .widget { border: var(--crt-line); }
+:root[data-look="crt"] .widget .whead { color: var(--ink); font-weight: 700; border-bottom: 1px dashed var(--line); }
+:root[data-look="crt"] .widget .wx, :root[data-look="crt"] .picker .wx { border-radius: 0; }
+:root[data-look="crt"] .wlayer .wtop .muted { color: var(--muted); }
+
+/* small things: chosen entries of lists inverse, swatches square, the theme and scheme cards framed with the chosen one
+   in the double frame, chips square */
+:root[data-look="crt"] .settings .snav button { border-radius: 0; }
+:root[data-look="crt"] .settings .snav button.on { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-look="crt"] :is(.thm-card, .sch-card, .bg) { border: var(--crt-line); border-radius: 0; background: transparent; }
+:root[data-look="crt"] :is(.thm-card, .sch-card, .bg):hover { background: var(--fill); }
+:root[data-look="crt"] :is(.thm-card, .sch-card, .bg).active { padding: 6px 6px 8px; border: 3px double var(--accent); box-shadow: none; background: transparent; }
+:root[data-look="crt"] :is(.thm-prev, .sch-prev, .bg-preview, .thm-panel) { border-radius: 0; }
+:root[data-look="crt"] .swatch { border-radius: 0; }
+:root[data-look="crt"] .swatch.active { border-color: var(--ink); box-shadow: 0 0 0 2px var(--s-bg-0), 0 0 0 3px var(--ink); }
+:root[data-look="crt"] .proj .pchev, :root[data-look="crt"] .proj .open { border-radius: 0; }
+:root[data-look="crt"] .system .chip { border-radius: 0; background: transparent; }
+:root[data-look="crt"] .progress { border-radius: 0; }
+
+/* the phone shell: the status bar and the navigation are lines over the bare screen; the chosen place in the navigation is
+   lit; a counter is an inverse cell */
+:root[data-look="crt"] .mobile .status { border-bottom: var(--crt-line); }
+:root[data-look="crt"] .mobile .tile, :root[data-look="crt"] .mobile .tile .n { color: var(--ink); text-shadow: none; }
+:root[data-look="crt"] .mobile .search { border: var(--crt-line); border-radius: 0; background: var(--s-bg-4); color: var(--muted); }
+:root[data-look="crt"] .mobile .ico { border-radius: 0; }
+:root[data-look="crt"] .mobile .ico.mode { background: var(--crt-brackets), transparent; }
+:root[data-look="crt"] .mobile .nb.active { color: var(--crt-bar-fg); background: var(--crt-bar); }
+:root[data-look="crt"] .mobile .cnt { border-radius: 0; background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-look="crt"] .mobile .rc { border-radius: 0; border: var(--crt-line); }
+
+/* scrollbars: a narrow track of dim cells and a block thumb */
+:root[data-look="crt"] * { scrollbar-color: rgb(var(--s-crt-rgb) / .45) transparent; }
+:root[data-look="crt"] ::-webkit-scrollbar { width: 10px; height: 10px; background: rgb(var(--s-crt-rgb) / .06); }
+:root[data-look="crt"] ::-webkit-scrollbar-thumb { background: rgb(var(--s-crt-rgb) / .45); border: 2px solid transparent; background-clip: padding-box; }
+:root[data-look="crt"] ::-webkit-scrollbar-corner { background: transparent; }

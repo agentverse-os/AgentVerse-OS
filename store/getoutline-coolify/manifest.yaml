@@ -95,37 +95,37 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DATABASE
-  hint: 'по умолчанию: outline'
+  hint: 'default: outline'
   label: postgres database
   options: null
   required: false
   type: text
 - env: OUTLINE_PORT
-  hint: 'по умолчанию: 3000'
+  hint: 'default: 3000'
   label: outline port
   options: null
   required: false
   type: text
 - env: FILE_STORAGE
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: file storage
   options: null
   required: false
   type: text
 - env: FILE_STORAGE_LOCAL_ROOT_DIR
-  hint: 'по умолчанию: /var/lib/outline/data'
+  hint: 'default: /var/lib/outline/data'
   label: file storage local root dir
   options: null
   required: false
   type: text
 - env: FILE_STORAGE_UPLOAD_MAX_SIZE
-  hint: 'по умолчанию: 2000'
+  hint: 'default: 2000'
   label: file storage upload max size
   options: null
   required: false
   type: text
 - env: FILE_STORAGE_IMPORT_MAX_SIZE
-  hint: 'по умолчанию: 100'
+  hint: 'default: 100'
   label: file storage import max size
   options: null
   required: false
@@ -173,13 +173,13 @@ settings:
   required: false
   type: text
 - env: AWS_S3_FORCE_PATH_STYLE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: aws s3 force path style
   options: null
   required: false
   type: text
 - env: AWS_S3_ACL
-  hint: 'по умолчанию: private'
+  hint: 'default: private'
   label: aws s3 acl
   options: null
   required: false
@@ -335,13 +335,13 @@ settings:
   required: false
   type: text
 - env: PGSSLMODE
-  hint: 'по умолчанию: disable'
+  hint: 'default: disable'
   label: pgsslmode
   options: null
   required: false
   type: text
 - env: FORCE_HTTPS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: force https
   options: null
   required: false

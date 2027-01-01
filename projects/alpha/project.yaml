@@ -2,7 +2,7 @@
 # idempotently.
 schema: 1
 project: alpha
-description: витрина стенда — на ней проверяются capabilities, gate и обновления   # a note for people, the core does not read it
+description: an example project that uses capabilities, the gate and updates   # a note for people, the core does not read it
 workspace:
   runtime: incus-nesting        # incus | incus-nesting (Docker inside) | incus-vm
   cpu: 2

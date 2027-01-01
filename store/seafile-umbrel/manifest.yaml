@@ -30,7 +30,7 @@ login:
   user: umbrel
 name: seafile-umbrel
 notes:
-- 'порт 8921:80 (seadoc) не публикуется: доступ только через edge/gate'
+- 'port 8921:80 (seadoc) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

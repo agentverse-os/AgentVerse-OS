@@ -1,7 +1,6 @@
 import { defineMessages } from '../define';
 
-// Own session name (docs/agents-ux.md §4.8): the menu item and the
-// dialog
+// Own session name: the menu item and the dialog
 export default defineMessages({
   en: { 'sess.menu.rename': 'Rename…', 'rename.title': 'Session name', 'rename.auto': 'auto name: «{title}»', 'rename.hint': 'Leave it empty to go back to the automatic name. An emoji at the start makes the session easy to spot.', 'rename.reset': 'auto name', 'rename.cancel': 'Cancel', 'insp.autoTitle': 'auto name' },
   ru: { 'sess.menu.rename': 'Переименовать…', 'rename.title': 'Название сессии', 'rename.auto': 'автоназвание: «{title}»', 'rename.hint': 'Пусто — вернуть автоматическое название. Эмодзи в начале делает сессию заметной.', 'rename.reset': 'автоназвание', 'rename.cancel': 'Отмена', 'insp.autoTitle': 'автоназвание' },

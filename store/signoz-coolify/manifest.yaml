@@ -52,37 +52,37 @@ route:
 schema: 1
 settings:
 - env: ZOO_ALLOW_ANONYMOUS_LOGIN
-  hint: 'по умолчанию: yes'
+  hint: 'default: yes'
   label: zoo allow anonymous login
   options: null
   required: false
   type: text
 - env: ZOO_AUTOPURGE_INTERVAL
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: zoo autopurge interval
   options: null
   required: false
   type: text
 - env: ZOO_ENABLE_PROMETHEUS_METRICS
-  hint: 'по умолчанию: yes'
+  hint: 'default: yes'
   label: zoo enable prometheus metrics
   options: null
   required: false
   type: text
 - env: ZOO_PROMETHEUS_METRICS_PORT_NUMBER
-  hint: 'по умолчанию: 9141'
+  hint: 'default: 9141'
   label: zoo prometheus metrics port number
   options: null
   required: false
   type: text
 - env: SIGNOZ_STATSREPORTER_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: signoz statsreporter enabled
   options: null
   required: false
   type: text
 - env: SIGNOZ_EMAILING_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: signoz emailing enabled
   options: null
   required: false

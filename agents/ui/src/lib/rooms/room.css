@@ -1,0 +1,290 @@
+/* The open room and the form of a new one (rooms/part.ts takes this file in). What is drawn without the room — RoomFaces, RoomRowLine, RoomInboxCard — has its
+   styles in itself. Classes of its own: nothing is taken from sections/Bots.svelte, whose rules are scoped, and nothing is changed in app.css. Tokens only, so the
+   schemes redraw it; the two that draw their own frames — `retro` and `crt` — are at the end. (A button here that has no frame is a `ghost`: the schemes frame
+   every other one.) */
+
+/* ---------- the place: the stage of the section of bots */
+.bots-stage > .room-main { flex: 1 1 620px; min-width: 0; }
+/* (what lies over the room — the members, a bot's chat — is placed in the stage) */
+.bots-stage:has(> .room-main) { position: relative; }
+.room-head { gap: 10px; --ring: var(--bg-1); }
+.room-head > h1 { margin: 0; font-size: 15px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-head > button.rh { flex: 1; min-width: 0; height: 100%; min-height: 40px !important; padding: 4px 6px; margin-left: -4px; text-align: left; line-height: 1.25; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+.room-head > button.rh.ghost:hover { background: transparent; }
+.room-head .rh > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-head .rh b { font-size: 15px; font-weight: 650; color: var(--fg-1); }
+.room-head .rh span { font-size: 12px; font-weight: 400; color: var(--fg-3); }
+.room-content { display: flex; flex-direction: column; }
+.room { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; position: relative; container: room / inline-size; }
+.room-feed { flex: 1; min-height: 0; overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; padding: 4px 2px; }
+.room-in { display: flex; flex-direction: column; gap: 14px; max-width: 860px; margin: 0 auto; }
+.room-low { flex: none; display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 860px; margin: 0 auto; }
+.room-low > * { flex-shrink: 0; }
+/* (said to a reader alone) */
+.room-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.room-wait { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; overflow-wrap: anywhere; }
+.room-wait > * { min-width: 0; max-width: 460px; }
+
+/* ---------- the feed */
+.rl-me { align-self: flex-end; max-width: 76%; min-width: 0; padding: 9px 13px; border-radius: var(--r-3); border-bottom-right-radius: 4px; background: var(--accent-soft); border: 1px solid rgb(var(--accent-rgb) / .25); font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rl-me small { display: block; margin-top: 2px; text-align: right; font-size: 11.5px; line-height: 1.3; color: var(--fg-3); }
+.rl-me.pale { opacity: .6; } .rl-me.pale.no { opacity: 1; border-style: dashed; }
+.rl-pics { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 2px 0 6px; } .rl-pics:last-child { margin-bottom: 2px; }
+.rl-pics img { display: block; max-width: min(220px, 100%); max-height: 180px; border-radius: 8px; background: var(--bg-3); }
+/* what of the owner's is on its way: the state under the bubble, and what can be done with it */
+.rl-way { align-self: flex-end; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; max-width: 88%; margin-top: -9px; font-size: 12px; line-height: 1.35; color: var(--fg-3); text-align: right; }
+.rl-way > span { min-width: 0; overflow-wrap: anywhere; } .rl-way.no > span { flex: 1 0 100%; color: var(--bad-text); }
+@media (pointer: coarse) { .rl-way > button { position: relative; min-height: 28px !important; } .rl-way > button::after { content: ''; position: absolute; inset: -9px 0; } }
+.rl { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; font-size: 13.5px; line-height: 1.5; min-width: 0; }
+/* the button of a face is as large as the face; what a finger presses is 44 px (the app makes every button 44 px under a finger) */
+.rl-face { position: relative; align-self: start; width: 28px; height: 28px; line-height: 0; }
+button.rl-face.ghost { min-width: 28px !important; min-height: 28px !important; padding: 0; border: 0; border-radius: 27.5%; } button.rl-face.ghost, button.rl-face.ghost:hover { background: transparent; box-shadow: none; }
+.rl-face::after { content: ''; position: absolute; inset: -8px; }
+.rl-body { min-width: 0; }
+.rl-who { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 13px; line-height: 20px; }
+.rl-who b { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-who i { flex: none; font-style: normal; color: var(--fg-3); }
+.rl-who time { margin-left: auto; padding-left: 8px; flex: none; font-size: 12px; color: var(--fg-3); }
+/* (a finger holds the answer for the same menu, but nothing would tell him so: "⋯" stands beside the time there) */
+.rl-for { font-size: 12.5px; line-height: 1.45; color: var(--fg-3); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rl-text { min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.rl-ask { margin-top: 5px; padding: 5px 9px; border: 1px solid var(--line-1); border-radius: 8px; background: var(--bg-3); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rl-ask b { font-weight: 600; }
+button.link.rl-more { display: block; position: relative; max-width: 100%; margin-top: 5px; min-width: 0 !important; min-height: 0 !important; font-size: 12.5px; line-height: 1.45; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+button.link.rl-more::after { content: ''; position: absolute; inset: -13px 0 -13px -8px; }
+/* "⋯" of an answer, on the line of the name: under a mouse over the time, under a finger beside it */
+.rl-menu { position: absolute; top: -2px; right: 0; opacity: 0; pointer-events: none; background: var(--bg-3); }
+@media (hover: hover) { .rl:hover > .rl-menu { opacity: 1; pointer-events: auto; } }
+.rl-menu:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .rl > .rl-menu.ghost { top: -3px; right: 0; width: 26px; height: 26px; min-width: 26px !important; min-height: 26px !important; padding: 0; opacity: 1; pointer-events: auto; background: transparent; color: var(--fg-3); } .rl > .rl-menu::after { content: ''; position: absolute; inset: -9px 0 -9px -18px; }
+  .rl-who { padding-right: 30px; }
+}
+@media (hover: hover) { .rl:has(> .rl-menu:focus-visible) .rl-who time { visibility: hidden; } .rl:hover .rl-who time { visibility: hidden; } }
+.rl-spot { position: absolute; width: 1px; height: 1px; pointer-events: none; visibility: hidden; }
+.rl-note { font-size: 12.5px; line-height: 1.45; color: var(--fg-3); padding-left: 38px; overflow-wrap: anywhere; }
+.rl-note.whole { padding-left: 0; text-align: center; }
+/* an answer that was to come and does not: not one more grey line beside "nothing to add" */
+.rl-note.bad { color: var(--warn-text); } .rl-note.bad > svg { vertical-align: -2px; margin: 0 5px 0 -19px; } .rl-note.bad > .link { white-space: nowrap; }
+.rl-note .link { position: relative; min-width: 0 !important; min-height: 0 !important; font: inherit; } .rl-note .link::after { content: ''; position: absolute; inset: -14px -6px; }
+button.rl-sum.ghost { position: relative; align-self: flex-end; max-width: 100%; width: auto; height: auto; min-width: 0 !important; min-height: 0 !important; margin-top: -8px; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--fg-3); text-align: right; white-space: normal; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+/* (its room for a finger goes down: over it stands an answer, which is pressed itself) */
+.rl-sum::after { content: ''; position: absolute; inset: -6px 0 -21px -8px; }
+.rl-tip { align-self: flex-end; max-width: 420px; margin: -6px 0 0; font-size: 12px; line-height: 1.45; color: var(--fg-3); text-align: right; }
+.room-day { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--fg-3); } .room-day::before, .room-day::after { content: ''; flex: 1; height: 1px; background: var(--line-1); }
+.room-older { align-self: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; color: var(--fg-3); }
+/* what comes while the reader is above: over the end of the feed */
+.room-jump { align-self: center; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; margin: -42px 0 6px; padding: 0 12px; z-index: 4; border-radius: 999px; font-size: 12px; background: var(--bg-2); color: var(--accent-text); box-shadow: var(--shadow-2); }
+.room-jump.fresh { background: var(--accent); border-color: transparent; color: var(--accent-fg); }
+/* the first words of a card that waits for him below */
+.room-jump { max-width: calc(100% - 16px); } .room-jump > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .room-jump.waits { border-color: var(--warn); color: var(--fg-1); }
+
+/* a card in the feed: the room stands. What bots and engines have written breaks anywhere: a link in an ask has no space */
+.room-card { min-width: 0; border: 1px solid var(--warn); border-radius: var(--r-2); background: var(--warn-soft); padding: 11px 13px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.room-card > * { min-width: 0; max-width: 100%; } .room-card[aria-busy="true"] { opacity: .6; }
+.room-card > b { font-size: 13.5px; font-weight: 600; }
+.room-card > span { color: var(--fg-2); }
+.room-card > .rc-ask { font-size: 12.5px; color: var(--fg-3); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rc-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 7px; } .rc-go > button { max-width: 100%; white-space: normal; height: auto; min-height: 32px; padding-block: 5px; }
+.rc-go small { font-size: 12px; color: var(--fg-3); }
+/* a request for leave (RequestCard) looks as in "Inbox" by the rules of `.inbox .item` in app.css: here the box around it is no grid of columns */
+.room-in > .inbox { display: flex !important; flex-direction: column; align-items: stretch; gap: 10px; max-width: none; }
+.room-in > .inbox > .item { margin: 0; }
+
+/* a room nobody has written in yet */
+.room-feed:has(> .room-first) { display: grid; }
+.room-first { place-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 460px; padding: 16px 8px; text-align: center; font-size: 13.5px; line-height: 1.5; color: var(--fg-2); overflow-wrap: anywhere; }
+.room-first > * { min-width: 0; max-width: 100%; }
+.room-first > b { font-size: 15px; font-weight: 600; color: var(--fg-1); } .room-first > .muted { font-size: 12.5px; }
+.re-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 4px; }
+button.re-face { flex-direction: column; gap: 6px; height: auto; width: 92px; padding: 8px 6px; font-size: 12.5px; color: var(--fg-2); } .re-face > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- who is at work */
+.room-work { position: relative; min-width: 0; }
+.room-now { display: flex; flex-direction: column; }
+.rn { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 2px 0 13px; font-size: 12.5px; color: var(--fg-2); min-width: 0; }
+.rn > .rn-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 4px; height: auto; min-height: 32px; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; font-variant-numeric: tabular-nums; }
+.rn > button.rn-t.ghost:hover { background: transparent; } @media (hover: hover) { .rn > button.rn-t.ghost:hover { color: var(--fg-1); } }
+.rn-t > span { min-width: 0; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rn-t > svg { color: var(--fg-3); } .rn-t[aria-expanded="true"] > svg { transform: rotate(-90deg); }
+.rn .dot { flex: none; }
+:root[data-flow-still] .room-work { pointer-events: none; }
+.rn > .rn-stop { flex: none; width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: var(--r-1); }
+/* the page has both forms of these lines: with the keyboard open, under the fold of a Fold half open and in the column of a low screen they are one (of one bot — his own) */
+:root:not([data-kbd], [data-span="tabletop"]) .room:not([data-side-lower]) .room-now.short, :root:is([data-kbd], [data-span="tabletop"]) .room-now:not(.short), .room[data-side-lower] .room-now:not(.short) { display: none; }
+/* all of them, in a small window over the line */
+.rn-all { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 6; max-height: min(320px, 50vh); overflow: hidden auto; overscroll-behavior: contain; padding: 4px 4px 4px 6px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-2); box-shadow: var(--shadow-3); }
+
+/* ---------- who answers: the faces of the bots, and the line "Everyone answers" */
+.room-picks { display: flex; gap: 6px; min-width: 0; }
+button.rp.ghost { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; height: 32px; padding: 0 11px 0 4px; border: 1px solid var(--line-2); border-radius: 16px; font-size: 12.5px; color: var(--fg-2); }
+/* (of three and more a long name gives way first: the short ones stay whole) */
+.room-picks:not(.many) > .rp.ghost:nth-last-child(n + 3), .room-picks:not(.many) > .rp.ghost:nth-last-child(n + 3) ~ .rp.ghost { max-width: 42%; }
+/* (what does not fit is taken from a long name, not from the short ones beside it: a hair's breadth would put "…" into them) */
+.room-picks > .rp.ghost { flex-shrink: max(1, (var(--len, 0) - 8) * 100000); }
+.rp > :first-child { flex: none; }
+.rp > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.rp.ghost[aria-pressed="true"] { background: rgb(var(--accent-rgb) / .13); border-color: rgb(var(--accent-rgb) / .4); color: var(--fg-1); }
+/* (four and more have their names too — a face alone says nothing of who it is —: what does not fit is scrolled to. The space over and under the row is the finger's) */
+.room-picks.many { overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; padding-block: 7px; margin-block: -7px; } .room-picks.many::-webkit-scrollbar { display: none; } .room-picks.many > .rp.ghost { flex: none; max-width: 170px; }
+.room-all { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 36px; padding: 4px 11px 4px 13px; border-radius: var(--r-2); transition: background var(--dur); }
+.room-all.on { background: rgb(var(--accent-rgb) / .13); } .room-all:has(.ra-cost, .ra-no:not(:empty)) { padding-block: 6px 7px; row-gap: 2px; }
+.ra-l { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-1); } .ra-l > span { cursor: pointer; user-select: none; }
+.ra-who { flex: 1 1 0; margin-left: auto; text-align: right; font-size: 13px; line-height: 1.35; color: var(--fg-2); min-width: 0; overflow-wrap: anywhere; }
+.ra-who.lost { color: var(--warn-text); } .ra-short { display: none; } :root[data-kbd] .ra-short { display: inline; }
+.ra-cost { flex: 1 0 100%; font-size: 12px; line-height: 1.3; color: var(--fg-3); }
+.ra-no { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; line-height: 1.4; color: var(--bad-text); overflow-wrap: anywhere; } .ra-no > span { flex: 1 1 200px; min-width: 0; } .ra-no > button { flex: none; }
+.ra-no:empty { display: none; }
+
+/* ---------- the field (the composer is the app's: `.chat-composer`) */
+.rc-thumbs { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 8px 0 4px; max-height: 142px; overflow: hidden auto; }
+.rc-thumb { position: relative; display: inline-flex; } .rc-thumb img { height: 56px; max-width: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line-2); }
+.rc-thumb .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 1; }
+@media (pointer: coarse) { .rc-thumb .x { width: 28px; height: 28px; min-width: 28px !important; min-height: 28px !important; } .rc-thumb .x::after { content: ''; position: absolute; inset: -8px; } }
+.room-composer .composer-hint { min-width: 0; padding-left: 3px; }
+/* (no chip of a model stands in this row: the buttons are not made narrow for it on a small phone) */
+@media (pointer: coarse) { .room-composer.chat-composer .composer-toolbar button { min-width: 44px !important; } }
+/* the bots, at "@" */
+.room-at { position: absolute; left: 6px; right: 6px; bottom: calc(100% + 6px); z-index: 7; max-width: 380px; max-height: min(300px, 45vh); overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-2); box-shadow: var(--shadow-3); }
+button.at.ghost { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 9px; width: 100%; height: auto; min-height: 34px; padding: 4px 8px; border-radius: var(--r-1); font-size: 13px; color: var(--fg-1); text-align: left; }
+.at > b { min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .at > span:last-child:not(.every) { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at > .every { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 27.5%; background: var(--bg-3); color: var(--fg-2); }
+button.at.ghost:is(.sel, :hover) { background: var(--accent-soft); }
+/* the workspace does not run; the room can only be read; what is shown may be old */
+.room-down { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 9px; padding: 7px 10px 7px 12px; border: 1px solid var(--line-1); border-radius: var(--r-2); background: var(--bg-2); font-size: 12.5px; line-height: 1.4; min-width: 0; }
+.room-down > svg { color: var(--info-text); } .room-down > p { overflow-wrap: anywhere; color: var(--fg-2); } .room-down b { font-weight: 600; font-size: 13px; color: var(--fg-1); } .room-down > button[aria-disabled="true"] { opacity: .55; cursor: default; } .room-down > .wsw { grid-column: 1 / -1; } .room-down.one { grid-template-columns: auto minmax(0, 1fr); }
+@media (pointer: coarse) { .room-down { padding-block: 7px 0; row-gap: 0; } .room-down.one { padding-bottom: 7px; } .room-down:has(.wsw-s, .wsw-said, .wsw-h) { padding-bottom: 7px; } .room-down > button { position: relative; min-height: 32px !important; } .room-down > button::after { content: ''; position: absolute; inset: -7px 0; } .room-down .switch { margin-left: -4px; } }
+.room-over-p { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; padding: 11px 13px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-4); font-size: 13px; line-height: 1.45; color: var(--fg-2); overflow-wrap: anywhere; }
+.room-over-p > p { flex: 1 1 220px; min-width: 0; margin: 0; } .room-over-p > button { flex: none; }
+.room-old { margin: 0; padding: 7px 10px; font-size: 12.5px; }
+
+/* ---------- widths */
+@container room (max-width: 720px) { .rl-me { max-width: 88%; } }
+@container room (max-width: 340px) {
+  .rl { grid-template-columns: 24px minmax(0, 1fr); gap: 0 8px; }
+  .rl-face { width: 24px; height: 24px; --ava: 24px; } button.rl-face.ghost { min-width: 24px !important; min-height: 24px !important; } .rl-face > .bot-ava { --ava: 24px !important; }
+  .rl-face::after { inset: -10px; }
+  .rl-note { padding-left: 32px; } .ra-l, .ra-who { font-size: 12.5px; }
+}
+@media (pointer: coarse), (max-width: 599px) {
+  .rn { min-height: 44px; padding-left: 10px; font-size: 13px; } .rn > .rn-t { min-height: 44px; }
+  .rn > .rn-stop { position: relative; width: 44px; height: 32px; min-width: 44px; min-height: 32px !important; background: transparent; border-color: transparent; } .rn-stop::after { content: ''; position: absolute; inset: -7px 0; }
+  /* (32 px to the eye, 44 to the finger: the gaps over and under the row are the row's) */
+  button.rp.ghost { min-height: 32px !important; font-size: 13px; } .rp::after { content: ''; position: absolute; inset: -7px -3px; } .rp:last-child::after { right: 0; }
+  .room-all { min-height: 44px; padding: 0 10px; } .room-all:has(.ra-cost, .ra-no:not(:empty)) { padding-block: 0 6px; row-gap: 0; } .ra-cost { margin-top: -6px; } .ra-l { font-size: 14px; gap: 4px; }
+  button.at.ghost { min-height: 44px; }
+}
+@media (max-width: 599px) { .room-head { gap: 6px; padding: 0 4px 0 2px; } .room-head .rh b { font-size: 14px; } .room-content { padding: 4px 6px 6px; } }
+
+/* While the owner types, what is seen is low: the faces, the price and the bar of the sections step aside, the switch and the field stay */
+:root[data-kbd] :is(.room-picks, .ra-cost, .room-down) { display: none; }
+:root[data-kbd] .room-all:not(:has(.ra-no:not(:empty))) { padding-bottom: 0; }
+:root[data-kbd] .app:has(.room) .tabbar { display: none; }
+@media (max-width: 599px) { :root[data-kbd] :is(.app, .app.insp, .app.nopanel):has(.room) { grid-template-rows: minmax(0, 1fr) 0; } }
+/* a low screen (viewport.svelte.ts `side`): the feed the whole height, the rest a column beside it, as in a chat */
+.room[data-side-lower] { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 45%, 420px); grid-template-rows: minmax(0, 1fr); gap: 0 10px; }
+.room[data-side-lower] > .room-feed { grid-column: 1; grid-row: 1; }
+.room[data-side-lower] > .room-low { grid-column: 2; grid-row: 1; align-self: end; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; }
+/* (a list over the field or over the lines is not cut by the column) */
+.room[data-side-lower] > .room-low:has(.room-at, .rn-all) { overflow: visible; }
+.room-content:has(> .room[data-side-lower]) { padding-block: 4px; }
+/* …and while the owner types there some 160–300 px are seen: the head steps aside, as over a chat, and in the column the lines at work do too — ■ stands by the field */
+:root[data-kbd][data-short] .room-main:has(.room-composer:focus-within) > .room-head, :root[data-kbd] .room[data-side-lower] .room-work { display: none; }
+:root[data-kbd][data-short] .room-content { padding-block: 4px; }
+.room[data-side-lower] > .room-jump { grid-column: 1; grid-row: 1; align-self: end; justify-self: center; margin: 0 0 8px; }
+:root[data-short] .room-picks { display: none; }
+/* a Fold half open (fold.svelte.ts): the feed ends at the fold, everything a hand presses stands under it; with the keyboard up, one column again */
+:root[data-span="tabletop"] {
+  .app .bots-stage:has(.room[data-lower]) { grid-row: 1 / 3; }
+  .room-content:has(> .room[data-lower]) { padding-bottom: 0; }
+  .room[data-lower] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--fold-h) calc(100% + var(--el-top, 0px) - var(--fold-y) - var(--fold-h)); gap: 0; }
+  .room[data-lower] > :is(.room-feed, .room-wait) { grid-row: 1; }
+  .room[data-lower] > .room-jump { grid-row: 1; align-self: end; justify-self: center; margin: 0 0 8px; }
+  .room[data-lower] > .room-low { grid-row: 3; align-self: start; margin-top: 8px; max-height: calc(100% - 16px); overflow: hidden auto; overscroll-behavior: contain; }
+  /* what pops over them lies on the lower half too, the half of the field and of the line it came from: the field goes to the bottom of the half for the list at "@", the window of all lines opens downwards */
+  .room[data-lower] > .room-low:has(.room-at, .rn-all) { overflow: visible; } .room[data-lower] > .room-low:has(.room-at) { align-self: end; margin-bottom: 8px; }
+  .room-at { max-height: min(300px, calc(100dvh - var(--fold-y) - var(--fold-h) - var(--tabbar-h) - 134px)); }
+  .rn-all { bottom: auto; top: calc(100% + 4px); max-height: calc(100dvh - var(--fold-y) - var(--fold-h) - var(--tabbar-h) - 72px); }
+}
+:root[data-span="tabletop"][data-kbd] {
+  .app .bots-stage:has(.room[data-lower]) { grid-row: 1 / -1; }
+  .room[data-lower] { display: flex; flex-direction: column; gap: 6px; }
+  .room[data-lower] > .room-jump { align-self: center; margin: -42px 0 6px; }
+  .room[data-lower] > .room-low { margin-top: 0; max-height: 100%; flex: 0 1 auto; }
+}
+
+/* ---------- "Members": beside the chat, or over it */
+.room-side { flex: 0 0 260px; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line-1); background: var(--bg-1); --ring: var(--bg-1); }
+.room-side .dock-head { flex: none; display: flex; align-items: center; height: var(--top-h); padding: 0 8px 0 16px; border-bottom: 1px solid var(--line-1); }
+.room-side .dock-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-body { flex: 1; min-height: 0; overflow: hidden auto; padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+button.rs-bot.ghost { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; align-items: center; justify-content: stretch; min-height: 48px; width: 100%; height: auto; padding: 5px 8px; border: 0; text-align: left; font-size: 13px; white-space: normal; color: var(--fg-1); }
+.rs-bot > span:last-child { min-width: 0; } .rs-bot b { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .rs-bot small { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--fg-3); } .rs-bot small.warn { color: var(--warn-text); }
+.rs-money { display: flex; flex-direction: column; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line-1); }
+.rs-row, button.rs-row.ghost { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; width: 100%; height: auto; min-height: 32px; padding: 6px 8px; border: 0; font-size: 13px; font-weight: 400; text-align: left; white-space: normal; color: var(--fg-2); }
+.rs-row > span { min-width: 0; } .rs-row > b { font-weight: 600; color: var(--fg-1); font-variant-numeric: tabular-nums; } .rs-row > small { flex: 1 0 100%; font-size: 12px; line-height: 1.35; color: var(--fg-3); }
+button.rs-row.ghost { align-items: center; } button.rs-row.ghost > b { text-decoration: underline dotted; text-underline-offset: 3px; }
+.rs-limit { display: grid; gap: 7px; padding: 6px 8px; } .rs-limit > label { font-size: 13px; color: var(--fg-2); } .rs-limit .money { display: flex; } .rs-limit .money input { width: 100%; }
+.rs-acts { display: flex; flex-wrap: wrap; gap: 6px; } .rs-no { font-size: 12.5px; line-height: 1.4; color: var(--bad-text); }
+.rs-gap { flex: 1 1 16px; }
+.rs-del { flex: none; align-self: stretch; margin: 0 8px; font-size: 12.5px; }
+.room-over { position: absolute; inset: 0; z-index: 45; display: flex; justify-content: flex-end; background: rgb(0 0 0 / .38); animation: rm-veil .16s ease-out; }
+.room-over > .room-side { flex: 0 1 320px; max-width: 88%; box-shadow: var(--shadow-3); animation: rm-in .2s ease-out; }
+@keyframes rm-veil { from { background: transparent; } } @keyframes rm-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .room-over, .room-over > .room-side { animation: none; } }
+
+/* ---------- "What the bot read and did": over the room, a head of its own and the chat under it */
+/* (what of the room is seen beside it: a press there closes it) */
+.rt-beside { position: absolute; inset: 0; z-index: 46; }
+.room-trace { position: absolute; inset: 0; z-index: 46; display: flex; flex-direction: column; min-width: 0; background: var(--bg-1); outline: none; }
+.rt-head { gap: 10px; } .rt-name { flex: 1; min-width: 0; line-height: 1.25; } .rt-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rt-name h2 { margin: 0; font-size: 14px; font-weight: 650; } .rt-name span { display: block; font-size: 12px; color: var(--fg-3); }
+.rt-body { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 6px 8px 8px; } .rt-body > * { flex: 1; min-height: 0; min-width: 0; }
+/* (the answer it is opened at has a frame around it, which the edge of the feed would cut) */
+.rt-body .chat > .log { padding-left: 5px; }
+.rt-body > .rt-no { align-content: center; gap: 12px; } .rt-no > b { max-width: 420px; overflow-wrap: anywhere; }
+/* (the frame of the line it is opened at: a row here is as wide as its box, which would cut a frame drawn outside) */
+.room-trace .chat .m.hit { outline-offset: -2px; }
+@media (min-width: 860px) { .room-trace { left: auto; width: min(720px, 100%); border-left: 1px solid var(--line-1); box-shadow: var(--shadow-3); } }
+@media (max-width: 599px) { .rt-head { gap: 8px; padding: 0 8px 0 2px; } }
+/* (over the fold of a Fold half open, both of them) */
+:root[data-span="tabletop"]:not([data-kbd]) :is(.room-trace, .room-over) { bottom: calc(100% - var(--fold-y) + var(--sat)); }
+
+/* ---------- a new room */
+.room-form { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.rf-in { width: 100%; max-width: 620px; margin: 0 auto; padding: 0 16px; }
+.room-form > .rf-in { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding-block: 16px; display: flex; flex-direction: column; gap: 16px; }
+.rf-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; } .rf-f > :is(label, legend) { padding: 0; font-size: 12.5px; font-weight: 600; color: var(--fg-2); } .rf-f > legend { margin-bottom: 6px; } .rf-f > :is(input, select) { width: 100%; } .rf-f > .hint { margin-top: 6px; font-size: 12px; color: var(--fg-3); }
+.rf-bots { display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--bg-2); overflow: hidden; }
+.rf-bot { display: flex; align-items: center; min-width: 0; } .rf-bot + .rf-bot { border-top: 1px solid var(--line-1); } .rf-bot.on { background: rgb(var(--accent-rgb) / .07); }
+.rf-bot > label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; cursor: pointer; min-width: 0; } .rf-bot > label:first-child { flex: 1 1 0; } .rf-bot input { flex: none; margin: 0; } .rf-bot:has(> label > input:disabled) { opacity: .5; } .rf-bot > label:has(> input:disabled) { cursor: default; }
+.rf-n { min-width: 0; line-height: 1.3; } .rf-n b { display: block; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; } .rf-n small { font-size: 12px; color: var(--fg-3); overflow-wrap: anywhere; }
+@media (pointer: coarse) { .rf-bot input { width: 18px; height: 18px; } }
+.rf-bot > .rf-lead { flex: none; gap: 7px; font-size: 12.5px; color: var(--fg-3); } .rf-lead:has(input:checked) { color: var(--fg-1); }
+.rf-foot { flex: none; border-top: 1px solid var(--line-1); background: var(--bg-1); } .rf-foot > .rf-in { padding-block: 10px; display: grid; gap: 8px; }
+.rf-acts { display: flex; align-items: center; gap: 12px; } .rf-acts > button { flex: none; } .rf-why { flex: 1 1 0; min-width: 0; text-align: right; font-size: 12.5px; line-height: 1.35; color: var(--fg-3); overflow-wrap: anywhere; }
+.rf-no { font-size: 12.5px; line-height: 1.4; color: var(--bad-text); overflow-wrap: anywhere; }
+@media (max-width: 599px) { .rf-in { padding-inline: 12px; } .rf-foot > .rf-in { padding-block: 8px; } }
+
+/* ---------- the two schemes that draw their own frames: the room as they draw a chat (appearance.css, "the conversation") */
+:root[data-scheme="retro"] {
+  .room-feed { padding: 8px 8px 10px; background: var(--rt-well); box-shadow: var(--rt-in); }
+  .rl-me { background: var(--rt-note); border: 1px solid var(--rt-note-line); }
+  .rl-ask { border: 0; background: var(--rt-face); box-shadow: var(--rt-out-1); }
+  .room-card { border: 0; background: var(--rt-face); box-shadow: var(--rt-out); }
+  .room-all.on { background: var(--rt-well); box-shadow: var(--rt-in-1); }
+  :is(.room-at, .rn-all) { border: 0; background: var(--rt-face); box-shadow: var(--rt-out); }
+  button.at.ghost:is(.sel, :hover) { background: var(--accent); color: var(--accent-fg); box-shadow: none; } .at:is(.sel, :hover) > span { color: inherit; }
+  :is(.room-down, .room-over-p) { border: 0; background: var(--rt-face); box-shadow: var(--rt-in-1); }
+  .room-side { border-left: 0; box-shadow: inset 1px 0 0 var(--rt-shadow), inset 2px 0 0 var(--rt-hi); }
+  .rf-bots { border: 0; background: var(--rt-well); box-shadow: var(--rt-in); }
+  .room-over { background: var(--rt-veil); }
+}
+:root[data-scheme="crt"] {
+  .rl-me { background: var(--bg-3); border-color: var(--line-2); }
+  .rl-ask { background: transparent; border: 0; border-left: 1px dashed var(--line-2); }
+  .room-card { background: transparent; border: var(--crt-window); }
+  :is(.room-at, .rn-all) { border: 1px solid var(--line-3); background: var(--bg-0); }
+  button.at.ghost:is(.sel, :hover) { background: var(--crt-bar); color: var(--crt-bar-fg); } .at:is(.sel, :hover) > span { color: inherit; }
+  button.rp.ghost[aria-pressed="true"] { background: var(--crt-bar); color: var(--crt-bar-fg); border-color: transparent; }
+  .room-all.on { background: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
+  .room-over { background: var(--crt-veil); }
+}

@@ -22,7 +22,7 @@ login:
   user: null
 name: dockge
 notes:
-- монтирует /var/run/docker.sock хоста — приложение платформенного уровня доверия (в срезе 1 без socket-proxy)
+- mounts /var/run/docker.sock of the host — an app trusted as the platform itself
 origin: runtipi
 provides: []
 readme: ./description.md

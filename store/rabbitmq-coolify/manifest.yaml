@@ -28,7 +28,7 @@ login:
   user: SERVICE_USER_RABBITMQ
 name: rabbitmq-coolify
 notes:
-- 'порт ${PORT}:5672 (rabbitmq) не публикуется: доступ только через edge/gate'
+- 'port ${PORT}:5672 (rabbitmq) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -39,7 +39,7 @@ route:
 schema: 1
 settings:
 - env: PORT
-  hint: 'по умолчанию: 5672'
+  hint: 'default: 5672'
   label: port
   options: null
   required: false

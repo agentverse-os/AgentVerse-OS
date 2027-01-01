@@ -1,9 +1,13 @@
 <script lang="ts">
-  // Updates (docs/updates.md): the system (a channel or an uploaded package, install with auto-rollback), apps from the catalog (a new manifest
-  // version, a changed compose, floating image tags), components (edge, Coder, Komodo — docker compose pull). Core texts (check_error, notes, note,
-  // last_applied, container states, API errors) are shown as is; the dictionary — i18n/messages/updates.ts.
+  // Updates: the system (a channel or an uploaded package, install with auto-rollback), apps from the catalog (a new manifest version, a changed
+  // compose, floating image tags), components (edge, Coder, Komodo — docker compose pull). Core texts (check_error, notes, note, last_applied,
+  // container states, API errors) are shown as is; the dictionary — i18n/messages/updates.ts.
   import { api, type UpdatesView, type AppUpdateInfo } from './api';
   import { t, tn, fmt } from './i18n.svelte';
+  import HostAccessDialog from './HostAccessDialog.svelte';
+  import { Consent } from './consent.svelte';
+  // an app update the core refuses with 409 host_access_required (the new compose asks for more) is asked about and repeated
+  const consent = new Consent();
   let v = $state<UpdatesView | null>(null);
   let error = $state('');
   let busy = $state('');
@@ -36,8 +40,10 @@
   const rollback = () => act('rollback', async () => { if (!confirm(t('updates.rollbackConfirm'))) return; await api.updatesRollback(); restarting = v?.system.prev_version ?? '…'; return t('updates.rollbackStarted'); });
   const delPkg = (file: string) => act(`del:${file}`, async () => { await api.updatesDeletePackage(file); return t('updates.pkgDeleted', { file }); });
   const refreshCatalog = () => act('catalog', async () => { const r = await api.updatesCatalog('all'); return t(r.started ? 'updates.catalogStarted' : 'updates.catalogBusy'); });
-  const updateApp = (a: AppUpdateInfo) => act(`app:${a.name}`, async () => { await api.updateApp(a.name); return t('updates.appUpdated', { title: a.title }); });
-  const updateAll = () => act('apps', async () => { const list = v?.apps.filter(a => a.has_update) ?? []; const done: string[] = []; for (const a of list) { busy = `app:${a.name}`; await api.updateApp(a.name); done.push(a.title); } return done.length ? t('updates.appsUpdated', { list: done.join(', ') }) : t('updates.nothingToUpdate'); });
+  // undefined — the owner did not agree to the host access the new version asks for: that app is left as it is
+  const updateOne = (a: AppUpdateInfo) => consent.guard({ name: a.name, title: a.title }, a.title, async () => { await api.updateApp(a.name); return true as const; });
+  const updateApp = (a: AppUpdateInfo) => act(`app:${a.name}`, async () => { if (await updateOne(a)) return t('updates.appUpdated', { title: a.title }); });
+  const updateAll = () => act('apps', async () => { const list = v?.apps.filter(a => a.has_update) ?? []; const done: string[] = []; for (const a of list) { busy = `app:${a.name}`; if (await updateOne(a)) done.push(a.title); } return done.length ? t('updates.appsUpdated', { list: done.join(', ') }) : t('updates.nothingToUpdate'); });
   const updateComponent = (project: string, title: string) => act(`comp:${project}`, async () => {
     if (title.startsWith('Edge') && !confirm(t('updates.edgeConfirm'))) return;
     const r = await api.updateComponent(project); log = r.log; return r.changed.length ? t('updates.compUpdated', { title, list: r.changed.join(', ') }) : t('updates.compCurrent', { title });
@@ -164,6 +170,7 @@
     <div class="muted">{t('updates.gathering')}</div>
   {/if}
 </div>
+{#if consent.req}<HostAccessDialog req={consent.req} />{/if}
 
 <style>
   .upd { display: flex; flex-direction: column; gap: 10px; }

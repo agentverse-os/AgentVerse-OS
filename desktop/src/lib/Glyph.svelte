@@ -36,6 +36,7 @@
     dots: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
     check: '<path d="m5.5 12.5 4.2 4.2 8.8-9.2"/>',
     download: '<path d="M12 4.5v10.5M7.8 11.2 12 15.4l4.2-4.2M5 19.5h14"/>',
+    swap: '<path d="M4.5 8.5h14l-3.6-3.6M19.5 15.5h-14l3.6 3.6"/>',
   } as const;
   export type GlyphName = keyof typeof G;
 </script>

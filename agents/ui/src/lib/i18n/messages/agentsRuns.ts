@@ -1,7 +1,7 @@
 import { defineMessages } from '../define';
 
-// Honest runs of routines (docs/agents-ux.md §7.2): the owner's time zone, retries, overlap, unattended questions,
-// skills proposed by an agent
+// Honest runs of routines: the owner's time zone, retries, overlap, unattended questions, skills proposed by an
+// agent
 export default defineMessages({
   en: {
     'rr.zone': 'time: {zone} (UTC{offset})', 'rr.zoneServer': 'server time (UTC{offset})', 'rr.zoneSwitch': 'switch to {zone}', 'rr.zoneSet': 'Schedules now run in {zone}',

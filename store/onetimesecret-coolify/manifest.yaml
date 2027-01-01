@@ -42,31 +42,31 @@ route:
 schema: 1
 settings:
 - env: AUTH_AUTOVERIFY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: auth autoverify
   options: null
   required: false
   type: text
 - env: AUTH_SIGNUP
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: auth signup
   options: null
   required: false
   type: text
 - env: COLONEL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: colonel
   options: null
   required: false
   type: text
 - env: HOST
-  hint: 'по умолчанию: localhost'
+  hint: 'default: localhost'
   label: host
   options: null
   required: false
   type: text
 - env: SSL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: ssl
   options: null
   required: false

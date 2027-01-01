@@ -23,8 +23,8 @@ login:
   user: null
 name: syncthing
 notes:
-- 'порт 22000→22000 (syncthing) не публикуется: доступ только через edge/gate'
-- 'порт 21027→21027 (syncthing) не публикуется: доступ только через edge/gate'
+- 'port 22000→22000 (syncthing) is not published: access only through edge/gate'
+- 'port 21027→21027 (syncthing) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

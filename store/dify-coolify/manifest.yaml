@@ -116,19 +116,19 @@ route:
 schema: 1
 settings:
 - env: LOG_LEVEL
-  hint: 'по умолчанию: INFO'
+  hint: 'default: INFO'
   label: log level
   options: null
   required: false
   type: text
 - env: DEBUG
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: debug
   options: null
   required: false
   type: text
 - env: FLASK_DEBUG
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: flask debug
   options: null
   required: false
@@ -146,103 +146,103 @@ settings:
   required: false
   type: text
 - env: INTERNAL_FILES_URL
-  hint: 'по умолчанию: http://api:5001'
+  hint: 'default: http://api:5001'
   label: internal files url
   options: null
   required: false
   type: text
 - env: MIGRATION_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: migration enabled
   options: null
   required: false
   type: text
 - env: CONSOLE_CORS_ALLOW_ORIGINS
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: console cors allow origins
   options: null
   required: false
   type: text
 - env: WEB_API_CORS_ALLOW_ORIGINS
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: web api cors allow origins
   options: null
   required: false
   type: text
 - env: SERVER_WORKER_CLASS
-  hint: 'по умолчанию: gevent'
+  hint: 'default: gevent'
   label: server worker class
   options: null
   required: false
   type: text
 - env: GUNICORN_TIMEOUT
-  hint: 'по умолчанию: 360'
+  hint: 'default: 360'
   label: gunicorn timeout
   options: null
   required: false
   type: text
 - env: CELERY_WORKER_AMOUNT
-  hint: 'по умолчанию: 4'
+  hint: 'default: 4'
   label: celery worker amount
   options: null
   required: false
   type: text
 - env: RESPECT_XFORWARD_HEADERS_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: respect xforward headers enabled
   options: null
   required: false
   type: text
 - env: REDIS_KEEPALIVE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: redis keepalive
   options: null
   required: false
   type: text
 - env: STORAGE_TYPE
-  hint: 'по умолчанию: opendal'
+  hint: 'default: opendal'
   label: storage type
   options: null
   required: false
   type: text
 - env: OPENDAL_SCHEME
-  hint: 'по умолчанию: fs'
+  hint: 'default: fs'
   label: opendal scheme
   options: null
   required: false
   type: text
 - env: OPENDAL_FS_ROOT
-  hint: 'по умолчанию: storage'
+  hint: 'default: storage'
   label: opendal fs root
   options: null
   required: false
   type: text
 - env: PLUGIN_DAEMON_TIMEOUT
-  hint: 'по умолчанию: 600.0'
+  hint: 'default: 600.0'
   label: plugin daemon timeout
   options: null
   required: false
   type: text
 - env: PLUGIN_MAX_PACKAGE_SIZE
-  hint: 'по умолчанию: 52428800'
+  hint: 'default: 52428800'
   label: plugin max package size
   options: null
   required: false
   type: text
 - env: MARKETPLACE_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: marketplace enabled
   options: null
   required: false
   type: text
 - env: MARKETPLACE_API_URL
-  hint: 'по умолчанию: https://marketplace.dify.ai'
+  hint: 'default: https://marketplace.dify.ai'
   label: marketplace api url
   options: null
   required: false
   type: text
 - env: NEXT_PUBLIC_ENABLE_AGENT_V2
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: next public enable agent v2
   options: null
   required: false
@@ -266,7 +266,7 @@ settings:
   required: false
   type: text
 - env: SMTP_PORT
-  hint: 'по умолчанию: 465'
+  hint: 'default: 465'
   label: smtp port
   options: null
   required: false
@@ -284,13 +284,13 @@ settings:
   required: false
   type: password
 - env: SMTP_USE_TLS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: smtp use tls
   options: null
   required: false
   type: text
 - env: SMTP_OPPORTUNISTIC_TLS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: smtp opportunistic tls
   options: null
   required: false
@@ -302,19 +302,19 @@ settings:
   required: false
   type: text
 - env: MARKETPLACE_URL
-  hint: 'по умолчанию: https://marketplace.dify.ai'
+  hint: 'default: https://marketplace.dify.ai'
   label: marketplace url
   options: null
   required: false
   type: text
 - env: TEXT_GENERATION_TIMEOUT_MS
-  hint: 'по умолчанию: 60000'
+  hint: 'default: 60000'
   label: text generation timeout ms
   options: null
   required: false
   type: text
 - env: ALLOW_EMBED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: allow embed
   options: null
   required: false
@@ -332,37 +332,37 @@ settings:
   required: false
   type: text
 - env: NEXT_TELEMETRY_DISABLED
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: next telemetry disabled
   options: null
   required: false
   type: text
 - env: POSTGRES_MAX_CONNECTIONS
-  hint: 'по умолчанию: 200'
+  hint: 'default: 200'
   label: postgres max connections
   options: null
   required: false
   type: text
 - env: POSTGRES_SHARED_BUFFERS
-  hint: 'по умолчанию: 128MB'
+  hint: 'default: 128MB'
   label: postgres shared buffers
   options: null
   required: false
   type: text
 - env: POSTGRES_WORK_MEM
-  hint: 'по умолчанию: 4MB'
+  hint: 'default: 4MB'
   label: postgres work mem
   options: null
   required: false
   type: text
 - env: POSTGRES_MAINTENANCE_WORK_MEM
-  hint: 'по умолчанию: 64MB'
+  hint: 'default: 64MB'
   label: postgres maintenance work mem
   options: null
   required: false
   type: text
 - env: POSTGRES_EFFECTIVE_CACHE_SIZE
-  hint: 'по умолчанию: 4096MB'
+  hint: 'default: 4096MB'
   label: postgres effective cache size
   options: null
   required: false
@@ -380,19 +380,19 @@ settings:
   required: false
   type: text
 - env: SANDBOX_GIN_MODE
-  hint: 'по умолчанию: release'
+  hint: 'default: release'
   label: sandbox gin mode
   options: null
   required: false
   type: text
 - env: SANDBOX_WORKER_TIMEOUT
-  hint: 'по умолчанию: 15'
+  hint: 'default: 15'
   label: sandbox worker timeout
   options: null
   required: false
   type: text
 - env: SANDBOX_ENABLE_NETWORK
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: sandbox enable network
   options: null
   required: false
@@ -404,25 +404,25 @@ settings:
   required: false
   type: text
 - env: FORCE_VERIFYING_SIGNATURE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: force verifying signature
   options: null
   required: false
   type: text
 - env: PLUGIN_PYTHON_ENV_INIT_TIMEOUT
-  hint: 'по умолчанию: 120'
+  hint: 'default: 120'
   label: plugin python env init timeout
   options: null
   required: false
   type: text
 - env: PLUGIN_MAX_EXECUTION_TIMEOUT
-  hint: 'по умолчанию: 600'
+  hint: 'default: 600'
   label: plugin max execution timeout
   options: null
   required: false
   type: text
 - env: DIFY_AGENT_RUNTIME_BACKEND
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: dify agent runtime backend
   options: null
   required: false
@@ -434,19 +434,19 @@ settings:
   required: false
   type: password
 - env: SHELLCTL_ENABLE_PATH_ISOLATION
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: shellctl enable path isolation
   options: null
   required: false
   type: text
 - env: WEAVIATE_QUERY_DEFAULTS_LIMIT
-  hint: 'по умолчанию: 25'
+  hint: 'default: 25'
   label: weaviate query defaults limit
   options: null
   required: false
   type: text
 - env: WEAVIATE_DISABLE_TELEMETRY
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: weaviate disable telemetry
   options: null
   required: false

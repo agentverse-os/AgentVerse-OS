@@ -1,0 +1,133 @@
+/* A conversation by voice: the strip over the composer, the bar over the app while its chat is not on the screen, the question before
+   the first one, the talk in the feed, the block of the settings. Colours are the scheme's own variables. */
+.tk-bars { display: inline-flex; align-items: center; gap: 3px; height: 20px; flex: none; color: var(--accent); }
+.tk-bars i { width: 3px; height: 100%; border-radius: 3px; background: currentColor; transition: transform 80ms linear; }
+.tk-bars.mute, .tk-bars.still { color: var(--fg-3); }
+@media (prefers-reduced-motion: reduce) { .tk-bars i { transition: none; } }
+
+.talk-strip { display: flex; align-items: center; gap: 8px 12px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgb(var(--accent-rgb) / .4); background: rgb(var(--accent-rgb) / .1); min-width: 0; }
+.talk-strip.wait { border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: var(--warn-soft); }
+.tk-main { display: flex; align-items: center; gap: 4px 10px; flex: 1 1 0; min-width: 0; }
+.tk-state { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.tk-free { flex: none; padding: 0 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn-text, var(--warn)); font-size: 11.5px; line-height: 18px; }
+.tk-time { margin-left: auto; font-size: 12.5px; color: var(--fg-2); font-variant-numeric: tabular-nums; flex: none; }
+.tk-time.few { color: var(--warn-text, var(--warn)); font-weight: 600; }
+.tk-acts { display: flex; gap: 8px; flex: none; }
+.tk-b { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-3); color: var(--fg-1); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.tk-b.off { border-color: var(--warn); }
+.tk-b.ico { width: 40px; padding: 0; }
+.tk-b.end { color: var(--bad-text, var(--bad)); border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+/* as the rest of the composer's buttons: low to the eye, 44 px to a finger */
+@media (pointer: coarse) {
+  .chat-composer .tk-b { min-height: 34px !important; min-width: 0 !important; }
+  .tk-b::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
+}
+/* a narrow composer — a phone, a card of the canvas, the column of a low screen: the buttons take a row of their own */
+@container composer (max-width: 640px) {
+  .talk-strip { flex-wrap: wrap; }
+  .tk-main { flex: 1 1 100%; flex-wrap: wrap; }
+  .tk-acts { flex: 1 1 100%; }
+  .tk-b { flex: 1 1 0; min-width: 0; }
+  .tk-b.ico { flex: 0 0 44px; }
+}
+@container composer (max-width: 360px) { .tk-acts { gap: 6px; } .tk-b { padding: 0 6px; gap: 5px; } .tk-b.ico { flex-basis: 38px; } }
+/* a card narrower than both words: their icons — the names stay for a screen reader and in the title */
+@container composer (max-width: 259.98px) { .tk-b span { display: none; } }
+/* little of the screen is seen — a low one, or the keyboard is up: one row, no words on the buttons */
+@media (max-height: 480px) {
+  .talk-strip, .tk-main { flex-wrap: nowrap; } .talk-strip { gap: 8px; }
+  .tk-main { flex: 1 1 0; gap: 4px 8px; } .tk-acts { flex: none; gap: 6px; } .tk-b, .tk-b.ico { flex: none; width: 38px; padding: 0; }
+  /* (the mode has its place in the line under the strip) */
+  .tk-free, .tk-b span { display: none; }
+}
+
+/* why it did not begin or broke off: never hidden, as other notes are where the screen is low (app.css) — it answers a press; in a narrow
+   field its button goes under the words */
+.chat .chat-composer .composer-notice.talk-note { display: flex; flex-wrap: wrap; align-items: center; max-height: none; }
+.chat .chat-composer .talk-note > span { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.chat .chat-composer .talk-note > button { flex: none; }
+.chat .chat-composer .talk-note > .act { order: 1; }
+/* the way into a conversation is quieter than "Send": it stands there whenever the field is empty */
+.composer-talk { color: var(--accent); background: rgb(var(--accent-rgb) / .12); border: 1px solid rgb(var(--accent-rgb) / .3); }
+.composer-talk:hover { background: rgb(var(--accent-rgb) / .2); }
+
+/* the talk in the feed: a row that folds what was said, and what was said — messages like the others, with the mark of a voice */
+.log .m.sys.talk-fold { max-width: 100%; }
+.log button.m.sys.talk-fold { height: auto; min-height: 28px; font-weight: 400; cursor: pointer; border-radius: 8px; }
+.log button.m.sys.talk-fold:hover { color: var(--fg-1); background: transparent; }
+.talk-fold > span { min-width: 0; }
+.talk-fold > svg { flex: none; }
+.talk-fold[aria-expanded] > svg:last-child { transition: transform var(--dur); }
+.talk-fold[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+@media (pointer: coarse) { .log button.m.sys.talk-fold { min-height: 44px; margin-block: -6px; } }
+.log .m.said.agent { background: transparent; }
+/* …the voice's are formatted; the caret stands after the last word of the last paragraph, not under it */
+.log .m.said.agent .txt { white-space: normal; }
+.log .m.said[data-being-said] .md, .log .m.said[data-being-said] .md > p:last-child { display: inline; }
+.log .m.said .codebox pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.one-row { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--fg-2); overflow-wrap: anywhere; }
+.said-aloud { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 11.5px; line-height: 16px; color: var(--fg-3); }
+
+/* The bar over the app (TalkPlaque.svelte): it takes its place from the frame — the inset at the top grows by its height, and with it
+   everything the frame counts from that inset (app.css `--sat`: the header, the halves of a fold) —, so it covers no button. */
+:root[data-talk-bar] { --sat: calc(env(safe-area-inset-top, 0px) + 44px); }
+.talk-plaque { position: fixed; z-index: 85; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 44px; padding: 0 var(--sar) 0 var(--sal); display: flex; align-items: stretch; border-bottom: 1px solid rgb(var(--accent-rgb) / .4); background: linear-gradient(rgb(var(--accent-rgb) / .16), rgb(var(--accent-rgb) / .16)), var(--bg-1); }
+.talk-plaque.wait { border-color: var(--warn); background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg-1); }
+.talk-plaque button { border: 0; border-radius: 0; background: transparent; color: var(--fg-1); height: auto; }
+.talk-plaque .tp-go { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 0 8px 0 14px; font-size: 13px; font-weight: 600; text-align: left; }
+.tp-go .ell { min-width: 0; }
+.tp-go .tk-time { margin-left: 0; font-weight: 400; }
+.talk-plaque .tp-end { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--bad-text, var(--bad)); }
+
+.talk-ask { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .5); }
+.ta-box { width: min(480px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 16px; border: 1px solid var(--line-2); background: var(--bg-2); padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+.ta-box h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; }
+.ta-box p { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ta-box .ta-warn { display: flex; gap: 9px; padding: 10px 11px; border-radius: 10px; background: var(--warn-soft); }
+.ta-warn svg { flex: none; margin-top: 3px; color: var(--warn-text, var(--warn)); }
+.ta-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.ta-acts button { min-height: 44px; padding: 0 16px; }
+@media (max-width: 640px) { .talk-ask { place-items: end stretch; padding: 0; } .ta-box { width: 100%; border-radius: 18px 18px 0 0; } .ta-acts button { flex: 1 1 auto; } }
+
+.talk-set { margin-bottom: 12px; }
+.talk-set .ts-on { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+.talk-set .ts-who { color: var(--fg-2); margin: 0 0 12px; }
+.talk-set fieldset { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
+.talk-set .hint { font-size: 12px; color: var(--fg-3); }
+.talk-set input[type="number"] { width: 110px; }
+
+/* a screen that folds (app.css `data-span`): nothing of these lies on the fold. A book: the question on the right page, the words of the bar on
+   the left one; a tabletop: the question on the lower half, for the hands */
+:root[data-span="book"] .talk-ask { padding-left: calc(var(--fold-x) + var(--fold-w) + 16px); }
+:root[data-span="book"] .talk-plaque .tp-go { flex: none; width: calc(var(--fold-x) - var(--sal)); }
+:root[data-span="book"] .talk-plaque .tp-end { margin-left: auto; }
+:root[data-span="tabletop"] .talk-ask { padding-top: calc(var(--fold-y) + var(--fold-h) + 8px); }
+:root[data-span="tabletop"] .ta-box { max-height: calc(100dvh - var(--fold-y) - var(--fold-h) - 16px); }
+
+/* What the agent is at, in the strip of a voice with a name: it has what the other words leave of their row, and never a row of its own. */
+.tk-doing { flex: 1 1 0; min-width: 0; margin-left: -10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--fg-2); }
+@media (max-height: 480px) { .tk-doing { margin-left: -8px; } }
+/* The voice through the gate in the settings, and the voices to choose from (VoicePick.svelte) — in a bot's settings too */
+.talk-set .ts-gate { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-1); }
+.talk-set .ts-gate h4 { margin: 0 0 6px; font-size: 14px; }
+.ts-lbl { font-size: 13px; margin: 0 0 8px; }
+.vp { border: 1px solid var(--line-2); border-radius: 11px; overflow: hidden; background: var(--bg-1); max-width: 460px; min-width: 0; }
+.vp-row { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 12px 0 8px; min-width: 0; }
+.vp-row + .vp-row, .vp-row + .vp-more { border-top: 1px solid var(--line-1); }
+.vp-row.on { background: rgb(var(--accent-rgb) / .12); }
+.vp .vp-play { flex: none; position: relative; width: 32px; height: 32px; min-width: 32px !important; min-height: 32px !important; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-3); background: transparent; color: var(--accent); }
+.vp .vp-play::after { content: ''; position: absolute; inset: -6px; }
+.vp .vp-play:disabled { color: var(--fg-3); }
+.vp .vp-play.busy { animation: vp-wait 1.1s ease-in-out infinite; }
+@keyframes vp-wait { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .vp .vp-play.busy { animation: none; opacity: .6; } }
+.vp-name { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; padding-left: 6px; cursor: pointer; }
+.vp-name input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.vp-name input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.vp-name > span { min-width: 0; overflow-wrap: anywhere; }
+.vp-name b { display: block; font-size: 13.5px; font-weight: 600; }
+.vp-name small { display: block; font-size: 12px; color: var(--fg-3); }
+.vp-name em { margin-left: auto; flex: none; font-style: normal; font-size: 12.5px; color: var(--accent); }
+.vp .vp-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--fg-2); font-size: 13px; }
+.vp-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--fg-3); overflow-wrap: anywhere; }
+.vp-note.bad { color: var(--bad-text, var(--bad)); }

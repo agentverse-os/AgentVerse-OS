@@ -94,37 +94,37 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: langfuse-db'
+  hint: 'default: langfuse-db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: TELEMETRY_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: telemetry enabled
   options: null
   required: false
   type: text
 - env: LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: langfuse enable experimental features
   options: null
   required: false
   type: text
 - env: LANGFUSE_USE_AZURE_BLOB
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: langfuse use azure blob
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_EVENT_UPLOAD_BUCKET
-  hint: 'по умолчанию: langfuse'
+  hint: 'default: langfuse'
   label: langfuse s3 event upload bucket
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_EVENT_UPLOAD_REGION
-  hint: 'по умолчанию: auto'
+  hint: 'default: auto'
   label: langfuse s3 event upload region
   options: null
   required: false
@@ -148,25 +148,25 @@ settings:
   required: false
   type: text
 - env: LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: langfuse s3 event upload force path style
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_EVENT_UPLOAD_PREFIX
-  hint: 'по умолчанию: events/'
+  hint: 'default: events/'
   label: langfuse s3 event upload prefix
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_MEDIA_UPLOAD_BUCKET
-  hint: 'по умолчанию: langfuse'
+  hint: 'default: langfuse'
   label: langfuse s3 media upload bucket
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_MEDIA_UPLOAD_REGION
-  hint: 'по умолчанию: auto'
+  hint: 'default: auto'
   label: langfuse s3 media upload region
   options: null
   required: false
@@ -190,37 +190,37 @@ settings:
   required: false
   type: text
 - env: LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: langfuse s3 media upload force path style
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_MEDIA_UPLOAD_PREFIX
-  hint: 'по умолчанию: media/'
+  hint: 'default: media/'
   label: langfuse s3 media upload prefix
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_BATCH_EXPORT_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: langfuse s3 batch export enabled
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_BATCH_EXPORT_BUCKET
-  hint: 'по умолчанию: langfuse'
+  hint: 'default: langfuse'
   label: langfuse s3 batch export bucket
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_BATCH_EXPORT_PREFIX
-  hint: 'по умолчанию: exports/'
+  hint: 'default: exports/'
   label: langfuse s3 batch export prefix
   options: null
   required: false
   type: text
 - env: LANGFUSE_S3_BATCH_EXPORT_REGION
-  hint: 'по умолчанию: auto'
+  hint: 'default: auto'
   label: langfuse s3 batch export region
   options: null
   required: false
@@ -250,25 +250,25 @@ settings:
   required: false
   type: password
 - env: LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: langfuse s3 batch export force path style
   options: null
   required: false
   type: text
 - env: LANGFUSE_INGESTION_QUEUE_DELAY_MS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: langfuse ingestion queue delay ms
   options: null
   required: false
   type: text
 - env: LANGFUSE_INGESTION_CLICKHOUSE_WRITE_INTERVAL_MS
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: langfuse ingestion clickhouse write interval ms
   options: null
   required: false
   type: text
 - env: EMAIL_FROM_ADDRESS
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: email from address
   options: null
   required: false
@@ -280,43 +280,43 @@ settings:
   required: false
   type: text
 - env: AUTH_DISABLE_SIGNUP
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: auth disable signup
   options: null
   required: false
   type: text
 - env: HOSTNAME
-  hint: 'по умолчанию: 0.0.0.0'
+  hint: 'default: 0.0.0.0'
   label: hostname
   options: null
   required: false
   type: text
 - env: LANGFUSE_INIT_ORG_ID
-  hint: 'по умолчанию: my-org'
+  hint: 'default: my-org'
   label: langfuse init org id
   options: null
   required: false
   type: text
 - env: LANGFUSE_INIT_ORG_NAME
-  hint: 'по умолчанию: My Org'
+  hint: 'default: My Org'
   label: langfuse init org name
   options: null
   required: false
   type: text
 - env: LANGFUSE_INIT_PROJECT_ID
-  hint: 'по умолчанию: my-project'
+  hint: 'default: my-project'
   label: langfuse init project id
   options: null
   required: false
   type: text
 - env: LANGFUSE_INIT_PROJECT_NAME
-  hint: 'по умолчанию: My Project'
+  hint: 'default: My Project'
   label: langfuse init project name
   options: null
   required: false
   type: text
 - env: LANGFUSE_INIT_USER_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: langfuse init user email
   options: null
   required: false
@@ -328,7 +328,7 @@ settings:
   required: false
   type: text
 - env: CLICKHOUSE_DB
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: clickhouse db
   options: null
   required: false

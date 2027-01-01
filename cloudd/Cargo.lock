@@ -475,8 +475,11 @@ dependencies = [
  "age",
  "anyhow",
  "axum",
+ "base64 0.22.1",
  "bollard",
  "clap",
+ "cloudos-i18n-macros",
+ "cloudos-shared",
  "comfy-table",
  "feed-rs",
  "flate2",
@@ -490,6 +493,7 @@ dependencies = [
  "rand 0.9.5",
  "regex-lite",
  "reqwest",
+ "ring",
  "rusqlite",
  "rust-embed",
  "secrecy",
@@ -504,12 +508,24 @@ dependencies = [
  "time",
  "tokio",
  "tokio-tungstenite",
+ "tower",
  "tower-http",
  "tracing",
  "tracing-subscriber",
  "urlencoding",
  "utoipa",
  "uuid",
+]
+
+[[package]]
+name = "cloudos-i18n-macros"
+version = "0.1.0"
+
+[[package]]
+name = "cloudos-shared"
+version = "0.1.0"
+dependencies = [
+ "cloudos-i18n-macros",
 ]
 
 [[package]]

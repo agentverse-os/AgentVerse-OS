@@ -104,9 +104,13 @@
   .h { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; margin: 10px 8px 4px; }
   .col > .h:first-child { margin-top: 2px; }
   /* system apps — a grid of tiles (the label under the icon, up to two lines), everything else — rows */
-  .sysgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 2px; }
+  /* a tile is as wide as the longest one-word label of the four languages (the Russian "Obnovleniya",
+     "Actualizaciones"): narrower tiles broke such a word in the middle */
+  .sysgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 2px; }
   .sysgrid .item { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 78px; padding: 8px 2px 6px; text-align: center; }
-  .sysgrid .tx { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; font-size: .75rem; line-height: 1.2; overflow-wrap: anywhere; }
+  /* `.item` in the selector on purpose: it must outweigh `.item .tx` below (one line with an ellipsis), or the label of a
+     tile neither wraps nor is cut and runs over its neighbours */
+  .sysgrid .item .tx { white-space: normal; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; font-size: .75rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
   .item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; text-align: left; background: transparent; border-color: transparent; padding: 5px 8px; border-radius: var(--r-sm); font-weight: 500; min-width: 0; }
   button.item:hover { background: var(--fill-2); border-color: transparent; }
   .item .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

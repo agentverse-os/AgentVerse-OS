@@ -81,7 +81,7 @@
     return `transform: translate(${r.x}px, ${r.y}px); width:${r.w}px; height:${r.h}px; z-index:${w.z}`;
   }
 
-  // 🔑 sign-in data in the app window (docs/userflow-apps.md, step 3); on the first open of an app with a known password it expands by itself
+  // 🔑 sign-in data in the app window; on the first open of an app with a known password it expands by itself
   let keyOpen = $state<Record<string, boolean>>({});
   let keyApp = $state<Record<string, AppView>>({});
   const seenApp = new Set<string>();

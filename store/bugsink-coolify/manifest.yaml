@@ -54,7 +54,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: bugsink'
+  hint: 'default: bugsink'
   label: postgres db
   options: null
   required: false
@@ -66,19 +66,19 @@ settings:
   required: false
   type: text
 - env: SITE_TITLE
-  hint: 'по умолчанию: Bugsink'
+  hint: 'default: Bugsink'
   label: site title
   options: null
   required: false
   type: text
 - env: TIME_ZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: time zone
   options: null
   required: false
   type: text
 - env: PHONEHOME
-  hint: 'по умолчанию: False'
+  hint: 'default: False'
   label: phonehome
   options: null
   required: false
@@ -90,7 +90,7 @@ settings:
   required: false
   type: text
 - env: EMAIL_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: email port
   options: null
   required: false
@@ -108,13 +108,13 @@ settings:
   required: false
   type: password
 - env: EMAIL_USE_TLS
-  hint: 'по умолчанию: True'
+  hint: 'default: True'
   label: email use tls
   options: null
   required: false
   type: text
 - env: EMAIL_USE_SSL
-  hint: 'по умолчанию: False'
+  hint: 'default: False'
   label: email use ssl
   options: null
   required: false

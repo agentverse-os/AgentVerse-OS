@@ -5,7 +5,7 @@
   // screensaver does not turn on. The umbrel look: the current wallpaper under a dark veil, a large Inter clock — like
   // the umbrelOS lock screen.
   import Mark from './Mark.svelte';
-  let { minutes, statusText = '', look = 'default' }: { minutes: number; statusText?: string; look?: 'default' | 'umbrel' } = $props();
+  let { minutes, statusText = '', look = 'default' }: { minutes: number; statusText?: string; look?: 'default' | 'umbrel' | 'retro' | 'crt' } = $props();
   let on = $state(false);
   let now = $state(new Date());
   let timer: ReturnType<typeof setTimeout> | undefined;

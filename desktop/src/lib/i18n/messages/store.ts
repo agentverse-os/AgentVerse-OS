@@ -3,6 +3,8 @@
 import { defineMessages } from '../define';
 export default defineMessages({
   en: {
+    // the sentences the importers of the catalog put into a manifest (store-utils.ts `said`)
+    'store.said.default': 'default: {v}', 'store.said.noDefault': 'a variable of the Umbrel catalog with no default value', 'store.said.port': 'port {p} is not published: access only through edge/gate', 'store.said.sock': '{s}: docker.sock is replaced with a read-only proxy {h}', 'store.said.env': '{s}: env_file of the catalog is ignored (the values come from the settings of the app)', 'store.said.net': '{s}: network_mode={m} of the catalog', 'store.said.hostSock': 'mounts /var/run/docker.sock of the host — an app trusted as the platform itself', 'store.said.password': 'the default password of the app image — change it after the first sign-in',
     'store.stateUnreachable': 'unreachable',
     'store.apps.one': '{n} app', 'store.apps.few': '{n} apps', 'store.apps.many': '{n} apps', 'store.apps.other': '{n} apps',
     'store.installedCount': '{n} installed', 'store.runningCount': '{n} running', 'store.onlyInstalled': 'installed only',
@@ -26,6 +28,7 @@ export default defineMessages({
     'store.removedPurged': 'removed completely: data and passwords erased', 'store.removedKept': 'removed, data and passwords kept',
   },
   ru: {
+    'store.said.default': 'по умолчанию: {v}', 'store.said.noDefault': 'переменная каталога Umbrel без значения по умолчанию', 'store.said.port': 'порт {p} не публикуется: доступ только через edge/gate', 'store.said.sock': '{s}: docker.sock заменён на read-only прокси {h}', 'store.said.env': '{s}: env_file из каталога проигнорирован (значения — через настройки приложения)', 'store.said.net': '{s}: network_mode={m} из каталога', 'store.said.hostSock': 'монтирует /var/run/docker.sock хоста — приложение платформенного уровня доверия', 'store.said.password': 'пароль по умолчанию из образа приложения — смените после первого входа',
     'store.stateUnreachable': 'недоступен',
     'store.apps.one': '{n} приложение', 'store.apps.few': '{n} приложения', 'store.apps.many': '{n} приложений', 'store.apps.other': '{n} приложений',
     'store.installedCount': '{n} установлено', 'store.runningCount': '{n} работают', 'store.onlyInstalled': 'только установленные',
@@ -49,6 +52,7 @@ export default defineMessages({
     'store.removedPurged': 'удалено полностью: данные и пароли стёрты', 'store.removedKept': 'удалено, данные и пароли сохранены',
   },
   uk: {
+    'store.said.default': 'типово: {v}', 'store.said.noDefault': 'змінна каталогу Umbrel без типового значення', 'store.said.port': 'порт {p} не публікується: доступ лише через edge/gate', 'store.said.sock': '{s}: docker.sock замінено на read-only проксі {h}', 'store.said.env': '{s}: env_file з каталогу проігноровано (значення — через налаштування застосунку)', 'store.said.net': '{s}: network_mode={m} з каталогу', 'store.said.hostSock': 'монтує /var/run/docker.sock хоста — застосунок платформного рівня довіри', 'store.said.password': 'типовий пароль з образу застосунку — змініть після першого входу',
     'store.stateUnreachable': 'недоступний',
     'store.apps.one': '{n} застосунок', 'store.apps.few': '{n} застосунки', 'store.apps.many': '{n} застосунків', 'store.apps.other': '{n} застосунків',
     'store.installedCount': '{n} встановлено', 'store.runningCount': '{n} працюють', 'store.onlyInstalled': 'лише встановлені',
@@ -72,6 +76,7 @@ export default defineMessages({
     'store.removedPurged': 'видалено повністю: дані та паролі стерто', 'store.removedKept': 'видалено, дані та паролі збережено',
   },
   es: {
+    'store.said.default': 'por defecto: {v}', 'store.said.noDefault': 'variable del catálogo de Umbrel sin valor por defecto', 'store.said.port': 'el puerto {p} no se publica: solo se accede por edge/gate', 'store.said.sock': '{s}: docker.sock se sustituye por un proxy de solo lectura {h}', 'store.said.env': '{s}: se ignora el env_file del catálogo (los valores se ponen en los ajustes de la aplicación)', 'store.said.net': '{s}: network_mode={m} del catálogo', 'store.said.hostSock': 'monta /var/run/docker.sock del host: una aplicación con la misma confianza que la plataforma', 'store.said.password': 'contraseña por defecto de la imagen de la aplicación: cámbiala tras el primer acceso',
     'store.stateUnreachable': 'inaccesible',
     'store.apps.one': '{n} aplicación', 'store.apps.few': '{n} aplicaciones', 'store.apps.many': '{n} aplicaciones', 'store.apps.other': '{n} aplicaciones',
     'store.installedCount': '{n} instaladas', 'store.runningCount': '{n} en ejecución', 'store.onlyInstalled': 'solo instaladas',

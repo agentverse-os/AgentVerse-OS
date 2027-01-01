@@ -79,67 +79,67 @@ route:
 schema: 1
 settings:
 - env: RUST_LOG
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: rust log
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: appflowy'
+  hint: 'default: appflowy'
   label: postgres db
   options: null
   required: false
   type: text
 - env: APPFLOWY_S3_CREATE_BUCKET
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: appflowy s3 create bucket
   options: null
   required: false
   type: text
 - env: APPFLOWY_S3_BUCKET
-  hint: 'по умолчанию: appflowy'
+  hint: 'default: appflowy'
   label: appflowy s3 bucket
   options: null
   required: false
   type: text
 - env: APPFLOWY_S3_REGION
-  hint: 'по умолчанию: us-east-1'
+  hint: 'default: us-east-1'
   label: appflowy s3 region
   options: null
   required: false
   type: text
 - env: APPFLOWY_MAILER_SMTP_HOST
-  hint: 'по умолчанию: smtp.gmail.com'
+  hint: 'default: smtp.gmail.com'
   label: appflowy mailer smtp host
   options: null
   required: false
   type: text
 - env: APPFLOWY_MAILER_SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: appflowy mailer smtp port
   options: null
   required: false
   type: text
 - env: APPFLOWY_MAILER_SMTP_USERNAME
-  hint: 'по умолчанию: notify@appflowy.io'
+  hint: 'default: notify@appflowy.io'
   label: appflowy mailer smtp username
   options: null
   required: false
   type: text
 - env: APPFLOWY_MAILER_SMTP_EMAIL
-  hint: 'по умолчанию: notify@appflowy.io'
+  hint: 'default: notify@appflowy.io'
   label: appflowy mailer smtp email
   options: null
   required: false
   type: text
 - env: APPFLOWY_MAILER_SMTP_PASSWORD
-  hint: 'по умолчанию: email_sender_password'
+  hint: 'default: email_sender_password'
   label: appflowy mailer smtp password
   options: null
   required: false
   type: password
 - env: APPFLOWY_MAILER_SMTP_TLS_KIND
-  hint: 'по умолчанию: none'
+  hint: 'default: none'
   label: appflowy mailer smtp tls kind
   options: null
   required: false
@@ -157,49 +157,49 @@ settings:
   required: false
   type: password
 - env: ASSEMBLYAI_API_BASE
-  hint: 'по умолчанию: https://api.assemblyai.com/v2'
+  hint: 'default: https://api.assemblyai.com/v2'
   label: assemblyai api base
   options: null
   required: false
   type: text
 - env: ASSEMBLYAI_STREAMING_API_BASE
-  hint: 'по умолчанию: https://streaming.assemblyai.com/v3'
+  hint: 'default: https://streaming.assemblyai.com/v3'
   label: assemblyai streaming api base
   options: null
   required: false
   type: text
 - env: APPFLOWY_SEARCH_REQUEST_TIMEOUT_SECS
-  hint: 'по умолчанию: 10'
+  hint: 'default: 10'
   label: appflowy search request timeout secs
   options: null
   required: false
   type: text
 - env: AI_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ai enabled
   options: null
   required: false
   type: text
 - env: SIGNUP_WHITELIST_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: signup whitelist enabled
   options: null
   required: false
   type: text
 - env: GUEST_INVITES_REQUIRE_ADMIN_APPROVAL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: guest invites require admin approval
   options: null
   required: false
   type: text
 - env: GOTRUE_ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: gotrue admin email
   options: null
   required: false
   type: text
 - env: GOTRUE_JWT_EXP
-  hint: 'по умолчанию: 7200'
+  hint: 'default: 7200'
   label: gotrue jwt exp
   options: null
   required: false
@@ -211,7 +211,7 @@ settings:
   required: false
   type: text
 - env: GOTRUE_SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: gotrue smtp port
   options: null
   required: false
@@ -253,19 +253,19 @@ settings:
   required: false
   type: text
 - env: APPFLOWY_INDEXER_DATABASE_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: appflowy indexer database enabled
   options: null
   required: false
   type: text
 - env: APPFLOWY_KEYWORD_SEARCH_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: appflowy keyword search enabled
   options: null
   required: false
   type: password
 - env: APPFLOWY_KEYWORD_INDEX_MAP_SIZE_BYTES
-  hint: 'по умолчанию: 2147483648'
+  hint: 'default: 2147483648'
   label: appflowy keyword index map size bytes
   options: null
   required: false

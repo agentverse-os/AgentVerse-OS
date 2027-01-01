@@ -38,19 +38,19 @@ route:
 schema: 1
 settings:
 - env: RI_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: ri log level
   options: null
   required: false
   type: text
 - env: RI_FILES_LOGGER
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ri files logger
   options: null
   required: false
   type: text
 - env: RI_STDOUT_LOGGER
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ri stdout logger
   options: null
   required: false

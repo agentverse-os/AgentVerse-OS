@@ -40,7 +40,7 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: vvveb'
+  hint: 'default: vvveb'
   label: mysql database
   options: null
   required: false

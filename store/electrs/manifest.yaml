@@ -24,7 +24,7 @@ login:
   user: null
 name: electrs
 notes:
-- 'порт 50001→50001 (electrs) не публикуется: доступ только через edge/gate'
+- 'port 50001→50001 (electrs) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

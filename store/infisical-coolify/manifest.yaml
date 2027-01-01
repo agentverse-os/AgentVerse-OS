@@ -56,7 +56,7 @@ route:
 schema: 1
 settings:
 - env: NODE_ENV
-  hint: 'по умолчанию: production'
+  hint: 'default: production'
   label: node env
   options: null
   required: false
@@ -134,7 +134,7 @@ settings:
   required: false
   type: text
 - env: ALLOW_EMPTY_PASSWORD
-  hint: 'по умолчанию: yes'
+  hint: 'default: yes'
   label: allow empty password
   options: null
   required: false

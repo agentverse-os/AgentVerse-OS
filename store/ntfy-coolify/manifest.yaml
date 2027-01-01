@@ -55,97 +55,97 @@ route:
 schema: 1
 settings:
 - env: NTFY_BEHIND_PROXY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ntfy behind proxy
   options: null
   required: false
   type: text
 - env: UPSTREAM_BASE_URL
-  hint: 'по умолчанию: https://ntfy.sh'
+  hint: 'default: https://ntfy.sh'
   label: upstream base url
   options: null
   required: false
   type: text
 - env: NTFY_ENABLE_SIGNUP
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ntfy enable signup
   options: null
   required: false
   type: text
 - env: NTFY_ENABLE_LOGIN
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ntfy enable login
   options: null
   required: false
   type: text
 - env: NTFY_CACHE_DURATION
-  hint: 'по умолчанию: 24h'
+  hint: 'default: 24h'
   label: ntfy cache duration
   options: null
   required: false
   type: text
 - env: NTFY_ATTACHMENT_TOTAL_SIZE_LIMIT
-  hint: 'по умолчанию: 1G'
+  hint: 'default: 1G'
   label: ntfy attachment total size limit
   options: null
   required: false
   type: text
 - env: NTFY_ATTACHMENT_FILE_SIZE_LIMIT
-  hint: 'по умолчанию: 10M'
+  hint: 'default: 10M'
   label: ntfy attachment file size limit
   options: null
   required: false
   type: text
 - env: NTFY_ATTACHMENT_EXPIRY_DURATION
-  hint: 'по умолчанию: 24h'
+  hint: 'default: 24h'
   label: ntfy attachment expiry duration
   options: null
   required: false
   type: text
 - env: NTFY_SMTP_SENDER_ADDR
-  hint: 'по умолчанию: smtp.your-domain.de'
+  hint: 'default: smtp.your-domain.de'
   label: ntfy smtp sender addr
   options: null
   required: false
   type: text
 - env: NTFY_SMTP_SENDER_USER
-  hint: 'по умолчанию: no-reply@de'
+  hint: 'default: no-reply@de'
   label: ntfy smtp sender user
   options: null
   required: false
   type: text
 - env: NTFY_SMTP_SENDER_PASS
-  hint: 'по умолчанию: password'
+  hint: 'default: password'
   label: ntfy smtp sender pass
   options: null
   required: false
   type: text
 - env: NTFY_SMTP_SENDER_FROM
-  hint: 'по умолчанию: no-reply@de'
+  hint: 'default: no-reply@de'
   label: ntfy smtp sender from
   options: null
   required: false
   type: text
 - env: NTFY_KEEPALIVE_INTERVAL
-  hint: 'по умолчанию: 5m'
+  hint: 'default: 5m'
   label: ntfy keepalive interval
   options: null
   required: false
   type: text
 - env: NTFY_MANAGER_INTERVAL
-  hint: 'по умолчанию: 5m'
+  hint: 'default: 5m'
   label: ntfy manager interval
   options: null
   required: false
   type: text
 - env: NTFY_VISITOR_MESSAGE_DAILY_LIMIT
-  hint: 'по умолчанию: 100'
+  hint: 'default: 100'
   label: ntfy visitor message daily limit
   options: null
   required: false
   type: text
 - env: NTFY_VISITOR_ATTACHMENT_DAILY_BANDWIDTH_LIMIT
-  hint: 'по умолчанию: 1G'
+  hint: 'default: 1G'
   label: ntfy visitor attachment daily bandwidth limit
   options: null
   required: false
@@ -157,7 +157,7 @@ settings:
   required: false
   type: password
 - env: NTFY_AUTH_DEFAULT_ACCESS
-  hint: 'по умолчанию: read-write'
+  hint: 'default: read-write'
   label: ntfy auth default access
   options: null
   required: false

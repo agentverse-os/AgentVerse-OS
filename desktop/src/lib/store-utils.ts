@@ -1,5 +1,6 @@
 import type { AppView } from './api';
-import { i18n } from './i18n.svelte';
+import { i18n, t } from './i18n.svelte';
+import { CATALOG } from './i18n/legacy';
 export const SOURCES: Record<string, { label: string; color: string }> = {
   runtipi: { label: 'Runtipi', color: '#4F8EF7' },
   coolify: { label: 'Coolify', color: '#7C6CF6' },
@@ -18,6 +19,14 @@ export function titleOf(a: AppView) { return a.manifest.title ?? a.name; }
 /** Description in the UI language: the manifest's `i18n.<lang>.description`, otherwise `description` (imported ones have the English one
  *  from upstream). */
 export function descOf(a: AppView): string { return a.manifest.i18n?.[i18n.lang]?.description ?? a.manifest.description ?? ''; }
+/** A text of the manifest — a label, a hint, a note — in the UI language: its own translation (`i18n.<lang>.texts`), a sentence of the importers by the
+ *  dictionary, else as it is. */
+export function said(a: Pick<AppView, 'manifest'>, s: string | null | undefined): string {
+  if (!s) return '';
+  const own = a.manifest.i18n?.[i18n.lang]?.texts?.[s]; if (own) return own;
+  for (const [r, key] of CATALOG) { const m = r.exec(s); if (m) return t(key, m.groups ?? {}); }
+  return s;
+}
 /** Reason from the "Recommended" list in the UI language. */
 export function reasonOf(a: AppView): string { const r = a.manifest.recommended; return r ? (r.i18n?.[i18n.lang]?.reason ?? r.reason) : ''; }
 /** Base name without the source suffix — to group duplicates into one row. */

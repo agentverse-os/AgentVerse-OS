@@ -1,6 +1,6 @@
 import { defineMessages } from '../define';
 
-// Model prices: the sync button and the source line (docs/agents-ux.md §9.6)
+// Model prices: the sync button and the source line
 export default defineMessages({
   en: { 'prices.sync': 'Sync prices', 'prices.syncing': 'Syncing…', 'prices.syncedAt': 'source {source} · synced {when} · {n} models', 'prices.never': 'not synced yet — the table holds the built-in defaults', 'prices.result': 'Prices synced: {updated} updated, {added} added{missing}', 'prices.missing': ' · no price: {list}', 'prices.hint': 'The public OpenRouter model list (input, output, cache read and write) is checked against the vendors’ pages; models seen in the usage ledger are added automatically.' },
   ru: { 'prices.sync': 'Синхронизировать цены', 'prices.syncing': 'Синхронизация…', 'prices.syncedAt': 'источник {source} · синхронизировано {when} · {n} моделей', 'prices.never': 'ещё не синхронизировано — в таблице встроенные умолчания', 'prices.result': 'Цены синхронизированы: обновлено {updated}, добавлено {added}{missing}', 'prices.missing': ' · без цены: {list}', 'prices.hint': 'Публичный список моделей OpenRouter (вход, выход, чтение и запись кэша) сверен со страницами поставщиков; модели из книги расходов добавляются сами.' },

@@ -40,7 +40,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: windmill-db'
+  hint: 'default: windmill-db'
   label: postgres db
   options: null
   required: false

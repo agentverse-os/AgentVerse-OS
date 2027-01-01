@@ -1,6 +1,5 @@
-/* Design system of the "Agents" app (docs/agents-ux.md, prototype docs/prototype/agents.html): tokens, base, utilities, frame.
-   The OS-Desktop tokens (--panel, --line, --ink, …) are defined as aliases so the components ported from Desktop (Chat, Term,
-   WsFiles, WsGit) follow this theme without a rewrite. */
+/* Design system of the "Agents" app: tokens, base, utilities, frame. The OS-Desktop tokens (--panel, --line, --ink, …) are
+   defined as aliases so the components ported from Desktop (Chat, Term, WsFiles, WsGit) follow this theme without a rewrite. */
 :root {
   --bg-0: #0a0c10; --bg-1: #0f1218; --bg-2: #141821; --bg-3: #1a1f2b; --bg-4: #10141c;
   --line-1: rgb(255 255 255 / .06); --line-2: rgb(255 255 255 / .10); --line-3: rgb(255 255 255 / .18);
@@ -8,10 +7,26 @@
   --accent: #6d9cff; --accent-2: #8b7cff; --accent-rgb: 109 156 255; --accent-soft: rgb(109 156 255 / .14); --accent-fg: #0a0c10;
   --ok: #3ecf8e; --warn: #f2b84b; --bad: #f26d6d; --info: #62b5ff;
   --ok-soft: rgb(62 207 142 / .14); --warn-soft: rgb(242 184 75 / .14); --bad-soft: rgb(242 109 109 / .14);
+  /* small text that waits for the owner ("waits for you"): the warning's colour — darker where the light theme's is too
+     light to read at 11–12 px; borders and fills keep --warn */
+  --warn-text: var(--warn);
+  /* small text of what fell, on the line "Workers": the colour of an error — darker where the light theme's is too light to read at
+     11–12 px; marks, borders and fills keep --bad */
+  --bad-text: var(--bad);
+  /* small text that waits for an event — a task that waits, a conversation a wait will wake: the information's
+     colour, darker where the light theme's is too light to read at 11–12 px */
+  --info-text: var(--info);
+  /* small text of what is done, and of what is chosen or can be pressed, on their own soft fills: the light themes' --ok and --accent
+     are 2.9–3.5: 1 there; marks, borders and fills keep --ok and --accent */
+  --ok-text: var(--ok); --accent-text: var(--accent);
   --claude: #e2a06d; --codex: #7fd1c0; --shell: #9aa6bf;
   --shadow-1: 0 1px 2px rgb(0 0 0 / .45); --shadow-2: 0 8px 24px rgb(0 0 0 / .45); --shadow-3: 0 24px 64px rgb(0 0 0 / .6);
   --r-1: 6px; --r-2: 10px; --r-3: 14px; --r-4: 20px;
   --row-h: 38px; --top-h: 52px; --tabbar-h: 60px; --rail-w: 56px; --panel-w: 300px; --insp-w: 320px;
+  /* what the device takes from the edges of the screen — the notch, the rounded corners, the home bar: the app asks for the whole
+     screen (index.html `viewport-fit=cover`, the status bar `black-translucent`), so the frame keeps clear of them, and so does
+     whatever stands over it (lib/safeArea.ts gives the same numbers to a script). 0 on a screen without them and in a tab */
+  --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px);
   --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --dur: .16s;
@@ -28,6 +43,11 @@
   --claude: #c7773d; --codex: #2c9a85; --shell: #5f6b85;
   --shadow-1: 0 1px 2px rgb(20 30 60 / .08); --shadow-2: 0 8px 24px rgb(20 30 60 / .12); --shadow-3: 0 24px 64px rgb(20 30 60 / .18);
 }
+/* the classic light theme's --warn (#b7791f) is 3.1–3.6: 1 on its whites: its small text takes 5.6: 1 (the other schemes' light
+   --warn is dark enough already); its --info (#2a7fd4) is 3.7–4.1: 1, its small text 5.2–5.8: 1; its --bad (#d64545) is 3.8–4.4: 1,
+   its small text 5.2–5.9: 1; its --ok (#1f9d5a) is 2.7–3.5: 1, its small text 4.6–5.9: 1; its accents are 2.6–4.6: 1 on their soft
+   fills, their small text 4.6–5.9: 1 */
+:root[data-scheme="classic"][data-theme="light"] { --warn-text: #8f5d12; --info-text: #1b66b3; --bad-text: #b93232; --ok-text: #16733e; --accent-text: #2d5bc4; }
 :root[data-density="compact"] { --row-h: 32px; --top-h: 44px; }
 :root[data-accent="violet"] { --accent: #8b7cff; --accent-2: #c07cff; --accent-rgb: 139 124 255; --accent-soft: rgb(139 124 255 / .14); }
 :root[data-accent="green"] { --accent: #3ecf8e; --accent-2: #7cd7ff; --accent-rgb: 62 207 142; --accent-soft: rgb(62 207 142 / .14); }
@@ -35,6 +55,9 @@
 :root[data-theme="light"][data-accent="violet"] { --accent: #6a5ae0; --accent-2: #9b6ae0; --accent-rgb: 106 90 224; --accent-soft: rgb(106 90 224 / .12); }
 :root[data-theme="light"][data-accent="green"] { --accent: #1f9d5a; --accent-2: #2a9fd4; --accent-rgb: 31 157 90; --accent-soft: rgb(31 157 90 / .12); }
 :root[data-theme="light"][data-accent="orange"] { --accent: #c7773d; --accent-2: #d45d5d; --accent-rgb: 199 119 61; --accent-soft: rgb(199 119 61 / .14); }
+:root[data-scheme="classic"][data-theme="light"][data-accent="violet"] { --accent-text: #5445c4; }
+:root[data-scheme="classic"][data-theme="light"][data-accent="green"] { --accent-text: #16733e; }
+:root[data-scheme="classic"][data-theme="light"][data-accent="orange"] { --accent-text: #8f4f1d; }
 @media (prefers-reduced-motion: reduce) { :root { --dur: 0s; } }
 
 /* ---------- base ---------- */
@@ -65,8 +88,8 @@ button.primary, .btn.primary { background: var(--accent); border-color: transpar
 button.primary:hover { filter: brightness(1.08); }
 button.ghost, .btn.ghost { background: transparent; border-color: transparent; color: var(--fg-2); }
 button.ghost:hover { background: var(--bg-3); color: var(--fg-1); }
-button.ghost.active { background: var(--accent-soft); color: var(--accent); }
-button.danger, .btn.danger { color: var(--bad); }
+button.ghost.active { background: var(--accent-soft); color: var(--accent-text); }
+button.danger, .btn.danger { color: var(--bad-text); }
 button.danger:hover { background: var(--bad-soft); border-color: rgb(242 109 109 / .4); }
 button.icon, .btn.icon { width: 32px; padding: 0; } button.icon.sm { width: 28px; } button.icon.xs { width: 24px; }
 button.link { background: none; border: 0; padding: 0; height: auto; color: var(--fg-2); text-decoration: underline dotted; }
@@ -76,6 +99,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--line-3); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: rgb(var(--accent-rgb) / .7); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .18); }
 input.sm, select.sm, .field.sm { height: 28px; font-size: 12.5px; padding: 0 8px; }
 select { appearance: none; padding-right: 26px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f7890' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 14px; }
+select.sm { padding-right: 26px; }   /* (the small one kept 8 px there, and the arrow lay over the last letters) */
 textarea { height: auto; padding: 8px 10px; resize: none; line-height: 1.45; }
 input[type="checkbox"], input[type="radio"] { height: auto; width: auto; accent-color: var(--accent); }
 input[type="file"] { height: auto; }
@@ -97,19 +121,21 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .stack { display: grid; gap: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: var(--fg-2); background: var(--bg-3); border: 1px solid var(--line-1); white-space: nowrap; max-width: 100%; }
 .chip.click { cursor: pointer; } .chip.click:hover { border-color: var(--line-3); color: var(--fg-1); }
-.chip.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
-.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
-.chip.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.chip.accent { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+.chip.ok { background: var(--ok-soft); color: var(--ok-text); border-color: transparent; }
+.chip.warn { background: var(--warn-soft); color: var(--warn-text); border-color: transparent; }
+.chip.bad { background: var(--bad-soft); color: var(--bad-text); border-color: transparent; }
 .chip.mono { font-family: var(--mono); font-weight: 400; }
 .badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11px; background: var(--bg-3); color: var(--fg-2); border: 1px solid var(--line-1); }
-.badge.warn { color: var(--warn); border-color: rgb(242 184 75 / .4); }
-/* workspace memory label (ADR-009): "tight" — amber, "stalled" — red; shown only under pressure */
+.badge.warn { color: var(--warn-text); border-color: rgb(242 184 75 / .4); }
+/* workspace memory label: "tight" — amber, "stalled" — red; shown only under pressure */
 .badge.memtag { flex: none; cursor: help; }
 .badge.memtag.tight { color: var(--warn); border-color: rgb(242 184 75 / .4); }
 .badge.memtag.stalled { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); font-weight: 600; }
 .count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--bg-3); color: var(--fg-2); }
 .count.warn { background: var(--warn); color: #0a0c10; }
+/* the bots' calls the owner has not opened yet, on "Bots" */
+.count.call-n { background: var(--accent); color: var(--accent-fg); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3); flex: none; display: inline-block; opacity: .55; }
 .dot.ok { background: var(--ok); opacity: 1; }
 .dot.working { background: var(--accent); opacity: 1; animation: pulse 1.4s ease-in-out infinite; }
@@ -117,7 +143,7 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .dot.failed { background: var(--bad); opacity: 1; }
 @keyframes pulse { 50% { opacity: .35; } }
 .av { width: 24px; height: 24px; border-radius: 8px; display: inline-grid; place-items: center; flex: none; background: var(--bg-3); color: var(--fg-2); }
-.av.claude { background: rgb(226 160 109 / .16); color: var(--claude); } .av.gemini { background: rgb(96 165 250 / .16); color: #60a5fa; } .av.pi { background: rgb(192 132 252 / .16); color: #c084fc; } .av.codex { background: rgb(127 209 192 / .16); color: var(--codex); } .av.antigravity { background: rgb(56 189 248 / .16); color: #38bdf8; } .av.omp { background: rgb(251 191 36 / .16); color: #fbbf24; } .av.shell { background: rgb(154 166 191 / .16); color: var(--shell); } .av.routine { background: var(--accent-soft); color: var(--accent); }
+.av.claude { background: rgb(226 160 109 / .16); color: var(--claude); } .av.gemini { background: rgb(96 165 250 / .16); color: #60a5fa; } .av.pi { background: rgb(192 132 252 / .16); color: #c084fc; } .av.codex { background: rgb(127 209 192 / .16); color: var(--codex); } .av.antigravity { background: rgb(56 189 248 / .16); color: #38bdf8; } .av.omp { background: rgb(251 191 36 / .16); color: #fbbf24; } .av.dsh { background: rgb(111 140 255 / .16); color: #6f8cff; } .av.shell { background: rgb(154 166 191 / .16); color: var(--shell); } .av.routine { background: var(--accent-soft); color: var(--accent); }
 .av.lg { width: 32px; height: 32px; border-radius: 10px; }
 /* usage/limit bar: only `.bar` with a `> i` fill (the "Files" panel has its own `.bar` — a toolbar, it does not need these rules) */
 .bar:has(> i) { height: 6px; border-radius: 999px; background: var(--line-2); overflow: hidden; min-width: 60px; flex: 1; }
@@ -135,15 +161,21 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .empty b { color: var(--fg-1); font-size: 15px; }
 .err { color: var(--bad); font-size: 12.5px; }
 [data-tip] { position: relative; }
-@media (hover: hover) { [data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); background: #1f2430; color: #e8ebf1; font-size: 11.5px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 80; box-shadow: var(--shadow-2); pointer-events: none; } .rail [data-tip]:hover::after { left: calc(100% + 10px); top: 50%; transform: translateY(-50%); } }
+/* (at the edge of a column the hint moves along it and, with no room under the button, goes above it: lib/tips.ts) */
+@media (hover: hover) { [data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(calc(-50% + var(--tip-dx, 0px))); background: #1f2430; color: #e8ebf1; font-size: 11.5px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 80; box-shadow: var(--shadow-2); pointer-events: none; } [data-tip][data-tip-up]:hover::after { top: auto; bottom: calc(100% + 6px); } .rail [data-tip]:hover::after { left: calc(100% + 10px); top: 50%; transform: translateY(-50%); } }
 
 /* ---------- frame ---------- */
 .app { display: grid; grid-template-columns: var(--rail-w) var(--panel-w) minmax(0, 1fr) 0; grid-template-rows: minmax(0, 1fr); height: 100dvh; position: relative; overflow: hidden; }
+/* The insets in one place: a border of the colour of the bars around the frame. A border and not a padding — what is placed
+   in the frame absolutely (the drawer of workspaces, the inspector over the conversation, their scrims) is placed in its
+   padding box, inside the border, and keeps clear of the insets with no rule of its own. On a phone the bottom one is the
+   tab bar's (its own height takes the home bar in, below). */
+.app { border: 0 solid var(--bg-1); border-width: var(--sat) var(--sar) var(--sab) var(--sal); }
 .app.insp { grid-template-columns: var(--rail-w) var(--panel-w) minmax(0, 1fr) var(--insp-w); }
 .app.nopanel { grid-template-columns: var(--rail-w) 0 minmax(0, 1fr) 0; }
 .app.nopanel.insp { grid-template-columns: var(--rail-w) 0 minmax(0, 1fr) var(--insp-w); }
 .rail { grid-column: 1; grid-row: 1; background: var(--bg-1); border-right: 1px solid var(--line-1); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 2px; }
-/* the "Monogram A" logo (agents/ui/public/icon.svg, slice 47) — the same as the installed app's */
+/* the "Monogram A" logo (agents/ui/public/icon.svg) — the same as the installed app's */
 .rail .logo { display: block; width: 32px; height: 32px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 6px 16px rgb(var(--accent-rgb) / .35); object-fit: cover; user-select: none; -webkit-user-drag: none; }
 .rail .nav { position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; background: transparent; border: 0; border-radius: 11px; color: var(--fg-3); }
 .rail .nav:hover { background: var(--bg-3); color: var(--fg-1); }
@@ -184,40 +216,64 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .chat-composer:focus-within { border-color: rgb(var(--accent-rgb) / .65); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .12); }
 .chat-composer.dragging { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .18); }
 .composer-state { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; min-width: 0; }
-.composer-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--fg-2); }
-.composer-status.warn { color: var(--warn); }
+/* The words of the state never reach over what stands after them. Squeezed, the line gives up the mode's words first — the mode shrinks
+   100000 times as fast as the state, which loses nothing a browser can lay out, so its words stay in their one line —, and only a line
+   that has no mode left to give takes the state's words to a second line: whole, never under the next mark (`min-width: min-content` —
+   the box is never narrower than its longest word). Before, the state's box gave way while its words did not: in a card of the canvas
+   290 px wide "ready" lay 13 px over the mode's mark and "waiting for you" stood in two lines. */
+.composer-status { display: inline-flex; align-items: center; gap: 6px; min-width: min-content; font-size: 12px; color: var(--fg-2); }
+.composer-status.warn { color: var(--warn-text); }
 .composer-narrow { display: none; }
-.composer-mode-summary { align-items: center; gap: 5px; min-width: 0; max-width: 120px; height: 26px; padding: 0 4px; font-size: 12px; color: var(--fg-2); background: transparent; border-color: transparent; }
+.composer-mode-summary { align-items: center; gap: 5px; flex-shrink: 100000; min-width: 0; overflow: hidden; height: 26px; padding: 0 4px; font-size: 12px; color: var(--fg-2); background: transparent; border-color: transparent; }
 .composer-context { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 5px; flex: none; font-size: 12px; color: var(--fg-2); background: transparent; border-color: transparent; }
 .composer-context b { font-weight: 600; color: var(--fg-1); }
-.composer-context.warn, .composer-context.warn b { color: var(--warn); }
-/* subscription limit chip (slice 61): like the context chip; on the phone and a short screen shown only on a warning or exhaustion */
+.composer-context.warn, .composer-context.warn b { color: var(--warn-text); }
+/* subscription limit chip: like the context chip; on the phone and a short screen shown only on a warning or exhaustion */
 .composer-limit { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 5px; flex: none; font-size: 12px; color: var(--fg-2); background: transparent; border-color: transparent; }
 .composer-limit b { font-weight: 600; color: var(--fg-1); }
-.composer-limit.warn, .composer-limit.warn b { color: var(--warn); }
-.composer-limit.bad, .composer-limit.bad b { color: var(--bad); }
-/* MCP server health (slice 70): a badge in the server row */
-.mcp-row .chip.mcp-health.ok { color: var(--ok); } .mcp-row .chip.mcp-health.auth { color: var(--warn); } .mcp-row .chip.mcp-health.fail { color: var(--bad); }
-/* feed from the cache (§4.3.16): a quiet mark above the feed, the "show whole" button on truncated results */
+.composer-limit.warn, .composer-limit.warn b { color: var(--warn-text); }
+.composer-limit.bad, .composer-limit.bad b { color: var(--bad-text); }
+/* feed from the cache: a quiet mark above the feed, the "show whole" button on truncated results */
 .chat .cached-mark { display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 11.5px; color: var(--fg-3); background: var(--bg-2); border-bottom: 1px solid var(--line-1); }
 .chat .m.tool .expand { margin: 2px 10px 8px; }
-/* auto read-aloud (slice 68): the "reading…" chip with a stop while the sentence queue is playing */
+/* auto read-aloud: the "reading…" chip with a stop while the sentence queue is playing */
 .composer-reading { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 6px; flex: none; font-size: 12px; color: var(--accent); background: transparent; border-color: transparent; }
-/* spending limits (§8.3): the bar in the composer — yellow from 80 %, red on stop */
-.composer-notice.budget { color: var(--warn); } .composer-notice.budget.bad { color: var(--bad); background: var(--bad-soft, rgb(242 109 109 / .14)); }
+/* spending limits: the bar in the composer — yellow from 80 %, red on stop */
+.composer-notice.budget { color: var(--warn-text); } .composer-notice.budget.bad { color: var(--bad-text); background: var(--bad-soft, rgb(242 109 109 / .14)); }
 .composer-notice.budget button { margin-left: auto; }
 .composer-input { display: flex; min-width: 0; }
 .chat-composer .composer-input textarea { display: block; width: 100%; min-width: 0; min-height: 56px; max-height: 180px; padding: 5px 3px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 14px; line-height: 1.5; resize: none; }
 .chat-composer .composer-input textarea:focus { outline: none; box-shadow: none; }
 .chat-composer .composer-input textarea::placeholder { color: var(--fg-3); opacity: 1; }
-.composer-toolbar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; min-width: 0; }
-.composer-controls { display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; max-width: 100%; }
-.composer-control { display: inline-flex; align-items: center; gap: 5px; height: 32px; max-width: 220px; padding: 0 8px; font-size: 12px; color: var(--fg-2); background: var(--bg-2); border: 1px solid var(--line-1); border-radius: 8px; }
+/* The row under the field is one line. The chip of the model also says how hard and by which route ("Fable 5.2 · 1M · xhigh ·
+   subscription" — 241 px), and with it the row no longer fitted a composer of 571 px under a finger: its actions went to a second
+   line. Now: · in a narrow composer — to 700 px, under a finger to 900 — the gear has no word at all (the rules after the tiers
+   below): a row that holds the word at rest loses 47 px to the stop button and "Queue" when the agent starts, and the word would
+   come and go with every turn; · wider, what does not fit gives way in this order: the word "Parameters" beside the gear — the whole
+   of it at once (below) —, then the words of the mode and of the skills, last the chip of the model (its name, then a route that
+   does not warn, then how hard, last a route that warns of a limit);
+   · nothing goes to a second line down to a composer of 174 px (below). The factors of `flex-shrink` stand that far apart so that
+   what gives way later does not lose a fraction of a pixel — and get an ellipsis — while what gives way first still has something to
+   give. */
+.composer-toolbar { display: flex; align-items: center; flex-wrap: nowrap; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+.composer-controls { display: flex; flex: 1 1 0; align-items: center; flex-wrap: nowrap; gap: 5px; min-width: 0; max-width: 100%; }
+.composer-control { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 32px; max-width: 220px; padding: 0 8px; font-size: 12px; color: var(--fg-2); background: var(--bg-2); border: 1px solid var(--line-1); border-radius: 8px; }
 .composer-control .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .composer-control:hover { color: var(--fg-1); border-color: var(--line-3); }
 .composer-control.on { color: var(--accent); border-color: rgb(var(--accent-rgb) / .4); background: var(--accent-soft); }
 .composer-control.off { opacity: .6; }
-.composer-more { background: transparent; border-color: transparent; }
+.composer-control.model, .composer-control.mono { flex: 0 100000 auto; min-width: 44px; }
+/* (only a chip whose words are an element of their own can give way: the tools of the simple chat hold bare text) */
+.composer-secondary:has(> .lbl) { flex: 0 10000000000 auto; min-width: 44px; }
+/* The gear and its word. In a composer wide enough to show the word (see above) it is there while the row has room for all of it:
+   the button gives way before anything else, and a button narrower than its mark and its word puts the word on a second line of
+   its own, out of sight — whole, not cut ("Param…" would say less than the gear alone). The empty first item is as high as the
+   button, so the first line is all of it and the mark stands in its middle; the mark keeps its place at the left when the word
+   goes. (Between "the word fits" and "nothing left to give" the button is wider than its mark — it has no box of its own at rest,
+   and the room is the row's own spare room.) */
+.composer-more { flex: 0 1000000000000000 auto; min-width: 32px; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; overflow: hidden; background: transparent; border-color: transparent; }
+.composer-more::before { content: ''; flex: none; width: 0; height: 100%; margin-right: -5px; }
+.composer-more .more-label { flex: none; white-space: nowrap; }
 .composer-actions { display: flex; flex: none; align-items: center; gap: 5px; margin-left: auto; }
 .composer-actions input[hidden] { display: none; }
 .composer-attach { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; flex: none; border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--fg-2); }
@@ -226,19 +282,45 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .composer-send { height: 32px; padding: 0 12px; border-radius: 9px; font-size: 12px; font-weight: 600; }
 .composer-send:disabled { opacity: .4; }
 .composer-hint { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; color: var(--fg-3); font-size: 11px; }
-.composer-notice { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px; font-size: 12px; color: var(--warn); background: var(--warn-soft); overflow-wrap: anywhere; }
+.composer-notice { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px; font-size: 12px; color: var(--warn-text); background: var(--warn-soft); overflow-wrap: anywhere; }
 .composer-notice > span { flex: 1; min-width: 0; }
 .composer-notice button { flex: none; color: inherit; }
 .composer-notice.info { color: var(--fg-2); background: var(--bg-3); }
+/* a bot's conversation whose queued messages wait for one of the bot's slots: why — not a warning, nothing is wrong */
+.composer-notice.slot { align-items: flex-start; color: var(--fg-2); background: var(--bg-3); line-height: 1.4; }
+.composer-notice.slot .hourglass { flex: none; }
+/* the budget of a bot's conversation holds the bot's events for the owner's word: why and how much — it waits for the
+   owner: the warning's tone, its words readable */
+.composer-notice.thread-budget { align-items: flex-start; color: var(--fg-1); line-height: 1.4; }
+/* a live region that is always there and says nothing now: in the tree of a screen reader, out of the layout — no box, no gap of
+   its column */
+.live-slot:empty { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.composer-notice.thread-budget > svg { flex: none; margin-top: 1px; color: var(--warn-text); }
+/* what holds a bot's conversation: the owner's pause or the wait of its settings — nothing is wrong, the owner's word goes; the
+   usage limit of the sign-in — the owner's message waits for its reset: the warning's tone, its words readable */
+.composer-notice.held-why { align-items: flex-start; color: var(--fg-1); background: var(--bg-3); line-height: 1.4; }
+.composer-notice.held-why > svg { flex: none; margin-top: 1px; color: var(--fg-3); }
+.composer-notice.held-why.limit { background: var(--warn-soft); }
+.composer-notice.held-why.limit > svg { color: var(--warn-text); }
+/* what came of the owner's end of a wait: said where the wake stood; its words take the keyboard's focus, as on the card */
+.composer-notice.wait-ended { color: var(--fg-1); background: var(--bg-3); }
+.composer-notice.wait-ended:focus { outline: none; }
+.composer-notice.wait-ended.bad { color: var(--bad); background: var(--bad-soft); }
+/* (the classic scheme's light --bad is 4 : 1 on its whites: its small text darker) */
+:root[data-scheme="classic"][data-theme="light"] .composer-notice.wait-ended.bad { color: #b22e2e; }
 .composer-error { padding: 7px 8px; border-radius: 8px; color: var(--bad); background: var(--bad-soft); font-size: 12px; overflow-wrap: anywhere; }
-/* Session mark (Mark.svelte, docs/agents-ux.md §4.8): 12 hues × 8 shapes from the id; lightness per theme to keep the contrast */
+/* "Allow and retry" the core's spending limit refused: its words under the button, the classic scheme's light red darker */
+.allow-refused { margin: 6px 0 0; padding: 6px 8px; border-radius: 8px; color: var(--bad); background: var(--bad-soft); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+:root[data-scheme="classic"][data-theme="light"] .allow-refused { color: #b22e2e; }
+/* Session mark (Mark.svelte): 12 hues × 8 shapes from the id; lightness per theme to keep the contrast */
 .smark { flex: none; display: inline-block; vertical-align: -2px; color: hsl(var(--mark-h) 70% 62%); }
 .smark path { fill: currentColor; }
 :root[data-theme="light"] .smark { color: hsl(var(--mark-h) 62% 42%); }
 .c-head > .smark { margin-right: -2px; }
 .sess .t .smark { vertical-align: -1px; margin-right: 5px; }
+.thread-heading h2 .smark, .inspector .smark { margin-right: 5px; }   /* (the space after it is dropped at the end of an `{#if}`) */
 /* The "Session name" dialog (Rename.svelte) */
-.rename-scrim { position: fixed; inset: 0; z-index: 110; background: rgb(0 0 0 / .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 16px; }
+.rename-scrim { position: fixed; inset: 0; z-index: 110; background: rgb(0 0 0 / .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: max(16px, var(--sat)) max(16px, var(--sar)) max(16px, var(--sab)) max(16px, var(--sal)); }
 .rename-dlg { width: min(460px, 100%); padding: 16px; border-radius: var(--r-3, 14px); background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: 0 18px 50px rgb(0 0 0 / .4); animation: pop var(--dur) ease-out; }
 .rename-dlg form { display: flex; flex-direction: column; gap: 8px; }
 .rename-dlg h3 { margin: 0 0 4px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
@@ -247,7 +329,7 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .rename-acts { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .rename-acts .sp { flex: 1; }
 @media (pointer: coarse) { .rename-dlg .rename-input, .rename-acts button { min-height: 44px; } }
-/* Push-to-talk dictation (Mic.svelte, docs/agents-ux.md §4.7): the button, the recording ring, the status pill above the button */
+/* Push-to-talk dictation (Mic.svelte): the button, the recording ring, the status pill above the button */
 .ptt { position: relative; display: inline-flex; flex: none; }
 .ptt-btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ptt-btn.on, .ptt.rec .ptt-btn { color: #fff; background: var(--bad); border-color: var(--bad); box-shadow: 0 0 0 0 rgb(220 60 60 / .55); animation: ptt-ring 1.2s ease-out infinite; }
@@ -269,7 +351,30 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 @container composer (max-width: 700px) {
   .composer-narrow { display: inline-flex; }
   .composer-secondary { display: none !important; }
+  /* …and the gear is its mark alone: the mode went into it, the row is tight, and a word that fits only at rest would come and
+     go with every turn. (With skills chosen the word held their count here, "Parameters · 2"; it is in the menu of the gear,
+     "Skills · 2", as on a phone.) */
+  .composer-more .more-label { display: none; }
+  .composer-more { flex: none; justify-content: center; }
 }
+/* Under a finger a button is 44 px, and the row of an unfolded Fold lying (747 px: the model, the mode, the gear, four actions)
+   holds the word only at rest — the same rule to 900 px. */
+@media (pointer: coarse) {
+  @container composer (max-width: 900px) {
+    .composer-more .more-label { display: none; }
+    .composer-more { flex: none; justify-content: center; }
+  }
+}
+/* From 441 to 700 px the chip of the model is not asked for less than its marks need — its engine, the mark of the fast mode, the
+   edge of the route, the arrow with their gaps: 92 px. A row that cannot give even that (a phone 441–491 px wide with its camera
+   and "Resume and send") puts its actions on a second line, as every row did before: the controls ask for the chip and the gear
+   at the least (129 px, under a finger 141), and what does not fit beside that goes down. */
+@container composer (min-width: 440.01px) and (max-width: 700px) {
+  .composer-toolbar { flex-wrap: wrap; }
+  .composer-controls { min-width: 129px; }
+  .composer-control.model { min-width: 92px; }
+}
+@media (pointer: coarse) { @container composer (min-width: 440.01px) and (max-width: 700px) { .composer-controls { min-width: 141px; } } }
 @container composer (max-width: 560px) {
   .composer-control.model, .composer-control.mono { max-width: 180px; }
   .composer-hint { display: none; }
@@ -284,43 +389,176 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
   .composer-more .more-label { display: none; }
   .composer-more { width: 32px; padding: 0; justify-content: center; }
   .composer-control.model, .composer-control.mono { max-width: 145px; }
-  /* Every action is an icon here, the queue one too ("+" instead of the arrow). Its label used to stay — "В очередь" is 102 px
-     against 44 — and together with the stop button that appears during a turn the actions no longer fitted the row: they
-     dropped to a second line and the composer grew by 36 px every time the agent started working. */
+  /* Every action is an icon here, the queue one too ("+" instead of the arrow). Its label used to stay — "Queue" in Russian is
+     102 px against 44 — and together with the stop button that appears during a turn the actions no longer fitted the row:
+     they dropped to a second line and the composer grew by 36 px every time the agent started working. */
   .composer-send .action-label { display: none; }
   .composer-send { min-width: 32px; padding: 0 9px; }
   /* Nothing to queue while the field is empty: the stop button alone stands in the action's place (as in the simple chat),
      and the row is exactly as wide as at rest. The queue button comes with the first character or image. */
   .composer-send.queueing.no-draft { display: none; }
   .composer-toolbar { gap: 6px; }
-  /* One line: when the row is short of room the model button gives way (ellipsis, down to its icon) — the actions do not
-     drop to a second line under the fingers. */
-  .composer-toolbar, .composer-controls { flex-wrap: nowrap; }
-  .composer-controls { flex: 1 1 0; }
-  .composer-control.model, .composer-control.mono { flex: 0 1 auto; min-width: 44px; }
+  /* (One line, the model button giving way down to its icon — that is the rule of every width, above; here the gear never has its
+     word.) */
   .composer-more { flex: none; }
 }
-/* Five 44-pixel actions (stop next to the action: something typed or a message edited during a turn) and the two controls
-   need 339 px with the usual gaps and 326 px with 3-pixel ones — that keeps the 360-pixel phones on one line too. */
-@container composer (max-width: 339px) {
+/* The chip of the model: the model, then how hard, the mark of the fast mode and the route in one word — "subscription",
+   "gate", "key". Only the name of the model is cut. In a narrower composer the route goes first — unless it warns of a
+   limit —, then the effort; the name gives way last. */
+/* (the row no longer goes to a second line, so the chip may be asked for less than its words need — a composer of 441–560 px
+   with "Resume and send" and a route that warns. Then the chip's own parts give way inside it, in the same manner: the name
+   first, then the word of a route that does not warn, then how hard, last a route that warns — below 561 px it is drawn only
+   because it warns; each with an ellipsis. Nothing is drawn past the chip's box and onto the gear.) */
+.composer-control.model { max-width: 340px; overflow: hidden; }
+.composer-control.model .lbl { flex: 0 1000000000000000 auto; }
+.composer-control.model .mk-eff { flex: 0 100000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11.5px; color: var(--fg-1); }
+.composer-control.model .mk-zap { display: inline-grid; flex: none; color: var(--warn); }
+.composer-control.model .mk-route { flex: 0 10000000000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: 6px; border-left: 1px solid var(--line-2); color: var(--fg-3); white-space: nowrap; }
+.composer-control.model .mk-route.warn, .composer-control.model .mk-route.bad { flex-shrink: 1; }
+.composer-control.model .mk-route.warn { color: var(--warn-text); }
+.composer-control.model .mk-route.bad { color: var(--bad-text); }
+@container composer (max-width: 560px) {
+  .composer-control.model { max-width: 250px; }
+  .composer-control.model .mk-route:not(.warn):not(.bad) { display: none; }
+}
+/* …to 560 px a route that warns is a dot of its colour, not a word: "subscription" in red took the place of the model's name on a phone, not a letter
+   of it was seen. The frame is red once the limit stops the work. To 440 px how hard gives way to the dot — it is in the menu of the gear —, and the
+   arrow goes. The words of the warning are in the chip's hint and its name for a screen reader, the limit in full — in its window. */
+@container composer (max-width: 560px) { .composer-control.model:has(> .mk-route.bad) { border-color: rgb(242 109 109 / .55); } }
+@container composer (min-width: 339.02px) and (max-width: 560px) {
+  .composer-control.model > .mk-route:is(.warn, .bad) { flex: none; width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: currentColor; text-indent: 20px; text-overflow: clip; }
+}
+@container composer (max-width: 440px) {
+  .composer-control.model { max-width: 200px; }
+  .composer-control.model > svg:last-child { display: none; }
+  .composer-control.model:has(> .mk-route:is(.warn, .bad)) > .mk-eff { display: none; }
+}
+/* (under a finger, with buttons of 44 px and a phone's camera, "Send" in words left the chip 92 px in a composer up to 500 px — a phone 480 px wide, a card
+   of a large tablet —: the action is its mark there too, the name has its room) */
+@media (pointer: coarse) {
+  @container composer (min-width: 440.01px) and (max-width: 500px) { .composer-send .action-label { display: none; } .composer-send { min-width: 44px; padding: 0 9px; } }
+}
+/* The line of the state in a narrow composer. (The mode's words were kept to 120 px, on a phone to 84, and were cut beside three hundred free ones;
+   now they are as long as the line has room for, and still the first to give way.) The state, the mode's words (120 px of them), "context 22%" and
+   the subscription's window need 406 px in one line, 297 without the window (measured on "ready", "Accept edits", "7 days 64%"); under a finger,
+   where a button is 44 px at the least, a long window ("7 days · Sonnet 82%") takes them to 396. The mode gives way first by itself
+   (`flex-shrink`), the rest by the width of the line — the composer between its paddings: · narrower than 360 px (a card of the canvas of an
+   unfolded Fold lying: 334; the column of a conversation laid out in width on a phone lying: 300–420), under a finger narrower than 400 — the
+   window is shown only once it warns, as on a phone; beside a window that warns the ring and the number stand for the context (the word stays in
+   the chip's hint and in its name for a screen reader); · narrower than 300 px (a card of the Fold upright: 250) — the ring and the number always;
+   beside a window that warns the state and the window alone (with the mode and the context "ready · 38% · 5 h 91%" in Ukrainian went 9 px past a
+   line of 229 px, measured);
+   · narrower than 240 px (a card of three columns beside the inspector on a laptop of 1440 px: 176) — the state and the context: the mode's words
+     would be a mark and a letter, and "reconnecting…" with them went past the line;
+   · while an answer is read aloud ("reading", with its stop) a line narrower than 460 px holds the state, that and a window that warns; narrower
+     than 260 px the state and "reading" alone (with the window the three went 67 px past a line of 176 px, measured). */
+@container composer (max-width: 459.98px) {
+  .composer-state:has(> .composer-reading) > :is(.composer-mode-summary, .composer-context, .composer-limit:not(.warn):not(.bad)) { display: none; }
+}
+@container composer (max-width: 359.98px) {
+  .composer-state > .composer-limit:not(.warn):not(.bad) { display: none; }
+  .composer-state:has(> .composer-limit.warn, > .composer-limit.bad) .composer-context .cw { display: none; }
+}
+@media (pointer: coarse) { @container composer (max-width: 399.98px) { .composer-state > .composer-limit:not(.warn):not(.bad) { display: none; } } }
+@container composer (max-width: 299.98px) {
+  .composer-context .cw { display: none; }
+  .composer-state:has(> .composer-limit.warn, > .composer-limit.bad) > :is(.composer-mode-summary, .composer-context) { display: none; }
+}
+@container composer (max-width: 259.98px) {
+  .composer-state:has(> .composer-reading) > .composer-limit { display: none; }
+}
+@container composer (max-width: 239.98px) {
+  .composer-state > .composer-mode-summary { display: none; }
+  /* …and "reading" is its mark and its stop there (its name for a screen reader says what it stops): beside "thinking…" the word took
+     the line 2 px past its end */
+  .composer-reading .lbl { display: none; }
+}
+@container composer (max-width: 339px) { .composer-control.model .mk-eff, .composer-control.model .mk-route { display: none; } }
+/* Five 44-pixel actions (stop next to the action: something typed or a message edited during a turn) and the two controls need 339 px with the
+   usual gaps and 326 px with 3-pixel ones — that keeps the 360-pixel phones on one line too. (To 380 px, with the chip's own paddings: a phone
+   390 px wide has 13 px more for the name of the model — "Fable 5.2 · 1M" whole beside its camera.) */
+@container composer (max-width: 380px) {
   .chat-composer .composer-toolbar, .composer-controls, .composer-actions { gap: 3px; }
+  .composer-control.model { padding: 0 6px; }
 }
-/* Narrower than that this one state wraps; `flex-basis: auto` gives the controls their width back, otherwise the line
-   "fits" and the buttons overlap. */
+/* Narrower than that the row stays one line as well (on the canvas of an unfolded Fold a composer is 250 px wide). Before, a composer
+   under 326 px sent its actions to a second line while the agent worked and something was typed, and one under 282 px always. Now the
+   buttons are narrower there — 36 px under a finger (below), 32 px in a composer of 231 px —, the chip of the model gives up its arrow,
+   and where even that is not enough for the stop button beside "Queue"
+   — 270 px with the camera of a phone, 209 px without it — the chip steps aside until the turn ends: the model stays in the menu of the
+   gear ("Model and effort"). (Not while its window is open: the window stands by it.) */
 @container composer (max-width: 325px) {
-  .composer-toolbar:has(.stop):not(:has(.composer-send.queueing.no-draft)) { flex-wrap: wrap; }
-  .composer-toolbar:has(.stop):not(:has(.composer-send.queueing.no-draft)) .composer-controls { flex: 1 1 auto; }
-}
-/* Four actions and the two controls need 282 px: a narrower composer (the 280-pixel cover screen of the first Fold) wraps in
-   every state, as it did before. */
-@container composer (max-width: 281px) {
-  .composer-toolbar { flex-wrap: wrap; }
-  .composer-controls { flex: 1 1 auto; }
+  .composer-control.model { min-width: 32px; padding: 0 6px; }
+  .composer-control.model > svg:last-child { display: none; }
 }
 @media (pointer: coarse) {
-  .composer-control, .composer-attach, .composer-send { height: 44px; }
-  .composer-attach, .composer-more { min-width: 44px; }
-  .composer-context { min-height: 36px; }
+  @container composer (max-width: 325px) { .chat-composer .composer-toolbar button { min-width: 36px !important; } }
+  @container composer (max-width: 231px) { .chat-composer .composer-toolbar button { min-width: 32px !important; } }
+}
+/* …and in a card of three columns beside the inspector of a laptop, a composer of 198 px, one letter of the name was left ("F.", "G."): the mark of the
+   engine alone says more; the name is in the chip's hint and in its window */
+@container composer (max-width: 240px) { .composer-control.model > :is(.lbl, .mk-zap) { display: none; } }
+@container composer (max-width: 270px) {
+  .composer-toolbar:has(.stop):has(.cam):not(:has(.composer-send.queueing.no-draft)) .composer-control.model:not([aria-expanded="true"]) { display: none; }
+}
+@container composer (max-width: 209px) {
+  .composer-toolbar:has(.stop):not(:has(.composer-send.queueing.no-draft)) .composer-control.model:not([aria-expanded="true"]) { display: none; }
+}
+/* Four buttons and the chip's mark need 174 px: a narrower composer wraps in every state (`flex-basis: auto` gives the controls their
+   width back, otherwise the line "fits" and the buttons overlap). */
+@container composer (max-width: 173px) {
+  .composer-toolbar { flex-wrap: wrap; }
+  .composer-controls { flex: 1 1 auto; }
+  /* …and the actions themselves wrap where their row is wider than the composer: a card of the canvas in three columns on a tablet on
+     its side is some 150 px, and under a finger "Dictation · Attach · Send" are 138 px against 113 — "Send" went 5 px past the card.
+     "Send" stays last, at the right; a row that fits stays as it was. */
+  .composer-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
+}
+/* A narrow card gives its composer the paddings of a phone: the row above needs the width, the feed the height. */
+@container card (max-width: 299.98px) { .card .chat-composer { padding: 6px; } }
+/* Narrower still — a card in three columns on a tablet, in two on Surface Duo: 110–160 px — a notice of the composer puts its button under
+   its words: beside "View request" the words "A decision is needed · Bash" stood a letter or two a line, and the composer grew taller than
+   the card. */
+@container composer (max-width: 200px) {
+  .chat-composer .composer-notice { flex-wrap: wrap; }
+  .chat-composer .composer-notice > span { flex: 1 1 calc(100% - 30px); }
+  .chat-composer .composer-notice > button { margin-left: auto; }
+}
+/* …and where the composer is still higher than what such a card has under its header and its tabs (a waiting agent: its notice and three
+   rows of buttons), the conversation scrolls inside the card: "Queue" is reached, not hidden under the card's edge. Only then (`spills`,
+   Chat.svelte: the composer alone higher than the conversation's box): a box that scrolls cuts what stands out of it — the list of
+   commands "/" above the field of an idle agent's card, cut by the card alone before. An idle agent's composer some pixels short of the
+   card's room with the feed's least height keeps the card's cut. */
+@container card (max-width: 240px) { .card .chat.spills { overflow-y: auto; overscroll-behavior: contain; } }
+/* A card of the canvas says "waiting for you" over the field already: of the notice under it only its button is drawn there, the whole line of
+   28 px (the words took 46–64 px of a card on an unfolded Fold, 86–122 on a laptop with three columns). The words stay for a screen reader.
+   The other notices — a budget, a lost connection — say what the line does not, and keep theirs. */
+@container card (max-width: 480px) {
+  .card .chat-composer .composer-notice.decision { position: relative; flex-wrap: nowrap; padding: 0; }
+  .card .chat-composer .composer-notice.decision > svg { position: absolute; left: 8px; pointer-events: none; }
+  .card .chat-composer .composer-notice.decision > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .card .chat-composer .composer-notice.decision > button { flex: 1 1 auto; min-width: 0; height: 28px; margin: 0; padding: 0 8px 0 29px; justify-content: space-between; font-size: 12px; }
+}
+/* A finger needs 44 px to press, the eye does not. Every button under a finger is 44 px high (`button { min-height: 44px !important }`,
+   below), so the line of the state — words of 16 px, some of them buttons — stood 44 px high, and the row under the field too: some 80
+   px of the composer were air, and a card of the canvas left its conversation 95 px of 442. The composer is drawn as low as on a phone —
+   26 px for the line of the state, 32 px for the row —, and its buttons are pressed over the same 44 px: the hit area (`::after`)
+   reaches over the paddings beside them and a few pixels of the field. A chip that cuts what does not fit cuts it at its sides only, or
+   it would cut the hit area too. */
+@media (pointer: coarse) {
+  .chat-composer { padding: 8px; gap: 4px; }
+  .chat-composer .composer-input textarea { min-height: 44px; padding: 2px 3px; line-height: 1.4; }
+  .composer-hint { display: none; }
+  .composer-state { min-height: 26px; }
+  .chat-composer .composer-state button { min-height: 26px !important; }
+  .chat-composer .composer-notice { padding: 5px 8px; }
+  .chat-composer .composer-notice button { min-height: 28px !important; }
+  .chat-composer :is(.composer-state, .composer-toolbar, .composer-notice) button { position: relative; }
+  .chat-composer :is(.composer-state, .composer-toolbar, .composer-notice) button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
+  .composer-mode-summary, .composer-control.model { overflow: clip visible; }
+  /* ("View request" of a card has no padding of the notice around it: 40 px of its own, so that the buttons of the state over it keep 34) */
+  @container card (max-width: 480px) { .card .chat-composer .composer-notice.decision > button::after { top: -6px; height: 40px; margin-top: 0; } }
+  @container composer (max-width: 900px) { .composer-more { overflow: visible; } }
 }
 @media (max-width: 599px) {
   .chat-composer { padding: 8px; gap: 6px; }
@@ -329,9 +567,16 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .inspector { grid-column: 4; grid-row: 1; background: var(--bg-1); border-left: 1px solid var(--line-1); display: none; flex-direction: column; min-height: 0; overflow: auto; }
 .insp .inspector { display: flex; }
 .inspector .i-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; position: sticky; top: 0; background: var(--bg-1); z-index: 2; }
+/* (the header of the inspector is as high as the bar beside it — under a finger 44 px, its tabs as low as the switch there) */
+@media (pointer: coarse) {
+  .inspector .i-head { height: var(--top-h); padding-block: 0; }
+  .inspector .i-head .seg { padding: 2px; }
+  .inspector .i-head .seg button { position: relative; height: 28px; min-height: 28px !important; }
+  .inspector .i-head .seg button::after { content: ''; position: absolute; inset: -9px -1px; }
+}
 .inspector .i-head h2 { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); flex: 1; }
 .inspector section { padding: 12px 16px; border-bottom: 1px solid var(--line-1); display: grid; gap: 8px; }
-.inspector .kv { display: grid; grid-template-columns: 84px 1fr; gap: 6px 10px; font-size: 12.5px; align-items: center; }
+.inspector .kv { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 10px; font-size: 12.5px; align-items: center; }
 .inspector .kv > span:first-child { color: var(--fg-3); }
 .inspector .kv select { height: 28px; font-size: 12.5px; }
 .burger, .tabbar, .scrim, .insp-scrim { display: none; }
@@ -343,11 +588,14 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .ws .wrow .chev { color: var(--fg-3); transition: transform var(--dur); }
 .ws.closed .wrow .chev { transform: rotate(-90deg); }
 .ws .wname { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* an owner's server in the tree (ADR-008): a server glyph before the name */
+/* an owner's server in the tree: a server glyph before the name */
 .ws .hostglyph { display: inline-flex; color: var(--fg-3); margin-right: -2px; }
 .ws.host.stopped .wrow { opacity: .75; }
-/* settings → servers (ADR-008) */
-.host-row { padding: 8px 0; border-top: 1px solid var(--line-2); }
+/* settings → servers */
+.host-row { padding: 8px 0; border-top: 1px solid var(--line-2); container: hostrow / inline-size; }
+/* (where its buttons do not stand beside its name they have a line of their own, from its left edge) */
+.host-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@container hostrow (max-width: 699.98px) { .host-acts { flex: 1 0 100%; margin-left: 0; } }
 .host-row:first-of-type { border-top: 0; }
 .host-row.off .mono, .host-row.off .muted { opacity: .7; }
 .host-cmd { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-2); background: var(--bg-2); }
@@ -357,18 +605,26 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .ws.stopped .wname { color: var(--fg-3); }
 .sess-more { display: block; width: calc(100% - 22px); margin: 2px 0 6px 12px; height: 26px; border: 0; background: transparent; color: var(--fg-3); font-size: 12px; text-align: left; padding: 0 10px; border-radius: var(--r-1); }
 .sess-more:hover { background: var(--bg-3); color: var(--fg-1); }
-.sess { position: relative; display: grid; grid-template-columns: 24px 1fr auto; column-gap: 8px; align-items: center; text-align: left; height: auto; background: transparent; border: 1px solid transparent; padding: 6px 8px 6px 10px; margin-left: 12px; width: calc(100% - 12px); border-radius: var(--r-2); cursor: pointer; transition: background var(--dur); white-space: normal; }
+/* (the two lines stand close: the gap of a button — 6 px — is not the gap of its lines, and the engine's mark, 24 px, stands beside both of them
+   instead of stretching the first one: a row was 61 px for 38 of words) */
+.sess { position: relative; display: grid; grid-template-columns: 24px 1fr auto; column-gap: 8px; row-gap: 0; align-items: center; text-align: left; height: auto; background: transparent; border: 1px solid transparent; padding: 5px 8px 5px 10px; margin-left: 12px; width: calc(100% - 12px); border-radius: var(--r-2); cursor: pointer; transition: background var(--dur); white-space: normal; }
 .sess:hover { background: var(--bg-3); border-color: transparent; }
 .sess.active { background: var(--accent-soft); }
 .sess.active::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--accent); }
 .sess .t { font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-1); text-align: left; }
 .sess .sub { grid-column: 2 / 4; font-size: 11.5px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .sess.active .sub { color: var(--fg-2); }
+.sess > .av { grid-row: 1 / span 2; }
 .sess .st { display: flex; align-items: center; gap: 6px; }
 .sess.exited .t { color: var(--fg-3); }
 
 /* ---------- menu, sheet, palette ---------- */
-.menu { position: fixed; z-index: 60; min-width: 220px; max-width: min(560px, calc(100vw - 16px)); max-height: min(70vh, calc(100vh - 24px)); overflow: auto; overscroll-behavior: contain; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); padding: 6px; display: grid; gap: 1px; box-shadow: var(--shadow-3); animation: pop var(--dur) ease-out; }
+/* Heights of the window really seen (`dvh`, it follows the browser's bars) keep a `vh` fallback for a browser without `dvh`
+   (Chrome < 108, Safari < 15.4, Firefox < 101): a plain declaration stands after its `vh` twin; one with `var()` is not dropped
+   by such a browser but fails when computed and leaves the property unset, so its `vh` twin stands alone in the rule and the
+   `dvh` one in `@supports (height: 1dvh)` right after it (the menu, the palette; the list of modes in Chat.svelte). */
+.menu { position: fixed; z-index: 60; min-width: 220px; max-width: min(560px, calc(100vw - 16px - var(--sal) - var(--sar))); max-height: min(70vh, calc(100vh - 24px - var(--sat) - var(--sab))); overflow: auto; overscroll-behavior: contain; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); padding: 6px; display: grid; gap: 1px; box-shadow: var(--shadow-3); animation: pop var(--dur) ease-out; }
+@supports (height: 1dvh) { .menu { max-height: min(70dvh, calc(100dvh - 24px - var(--sat) - var(--sab))); } }
 @keyframes pop { from { transform: translateY(-4px); opacity: 0; } }
 .menu .mi { display: flex; align-items: center; gap: 10px; text-align: left; justify-content: flex-start; height: auto; background: transparent; border: 0; padding: 8px 10px; border-radius: var(--r-1); color: var(--fg-1); font-size: 13px; }
 .menu .mi:hover { background: var(--bg-3); }
@@ -376,11 +632,13 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .menu .mi.on::after { content: "✓"; margin-left: auto; }
 .menu .mi.danger { color: var(--bad); }
 .menu .mi.dis { opacity: .45; cursor: not-allowed; }
-.menu .mi .k { margin-left: auto; color: var(--fg-3); font-size: 11px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu .mi .k { margin-left: auto; color: var(--fg-3); font-size: 11px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .menu .mi .k.warn { color: var(--warn-text); }
 /* phone: the item hint wraps under the label, the menu is no wider than the screen */
 @media (max-width: 599px) {
-  .menu .mi { flex-wrap: wrap; position: relative; padding-right: 28px; }
+  .menu .mi { flex-wrap: wrap; position: relative; padding-right: 28px; gap: 0 10px; }
   .menu .mi .k { flex-basis: 100%; margin-left: 0; max-width: none; white-space: normal; line-height: 1.3; }
+  /* (the hint stands right under its words, not under their mark and half-way to the next item) */
+  .menu .mi:has(> .i) > .k { padding-left: 26px; } .menu .mi:has(> .av) > .k { padding-left: 34px; } .menu .mi:has(> .bot-ava) > .k { padding-left: 32px; }
   .menu .mi.on::after { position: absolute; right: 10px; top: 8px; margin: 0; }
 }
 .menu .mh { padding: 4px 10px 6px; font-size: 11px; color: var(--fg-3); }
@@ -389,37 +647,83 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .menu input.ms { position: sticky; top: 0; z-index: 1; width: 100%; height: 34px; margin: 0 0 4px; padding: 0 10px; border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; background: var(--bg-2); font-size: 13px; }
 .menu input.ms:focus { box-shadow: none; outline: none; }
 .menu hr { border: 0; border-top: 1px solid var(--line-1); margin: 4px 0; }
-.sheet { position: fixed; inset: 0; z-index: 95; background: rgb(0 0 0 / .45); display: grid; align-items: end; }
+.sheet { position: fixed; inset: 0; z-index: 95; background: rgb(0 0 0 / .45); display: grid; align-items: end; padding: var(--sat) var(--sar) 0 var(--sal); }
 .sheet .box { background: var(--bg-2); border-radius: 18px 18px 0 0; padding: 10px 10px calc(14px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-3); display: grid; gap: 2px; animation: up .2s ease-out; }
 @keyframes up { from { transform: translateY(24px); opacity: 0; } }
 .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line-3); margin: 0 auto 8px; }
 .sheet .mi { display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 48px; padding: 0 12px; border: 0; background: transparent; border-radius: 10px; font-size: 15px; color: var(--fg-1); text-align: left; }
 .sheet .mi:active { background: var(--bg-3); }
-.palette { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / .5); backdrop-filter: blur(4px); display: grid; place-items: start center; padding-top: 12vh; }
-.palette .box { width: min(640px, 92vw); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); box-shadow: var(--shadow-3); overflow: hidden; }
+.palette { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / .5); backdrop-filter: blur(4px); display: grid; place-items: start center; padding: max(12vh, calc(var(--sat) + 8px)) var(--sar) var(--sab) var(--sal); }
+@supports (height: 1dvh) { .palette { padding-top: max(12dvh, calc(var(--sat) + 8px)); } }
+.palette .box { width: min(640px, 92vw, 100%); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); box-shadow: var(--shadow-3); overflow: hidden; }
 .palette .q { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line-1); color: var(--fg-3); }
 .palette input { flex: 1; border: 0; background: transparent; padding: 14px 0; font-size: 15px; color: var(--fg-1); height: auto; }
 .palette input:focus { outline: none; box-shadow: none; }
-.palette .res { max-height: 50vh; overflow: auto; padding: 6px; }
+.palette .res { max-height: 50vh; max-height: 50dvh; overflow: auto; padding: 6px; }
 .palette .res .mi { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; height: auto; background: transparent; border: 0; border-radius: var(--r-1); padding: 9px 12px; font-size: 13.5px; color: var(--fg-1); }
 .palette .res .mi:hover, .palette .res .mi.sel { background: var(--bg-3); }
 .palette .res .k { margin-left: auto; color: var(--fg-3); font-size: 11.5px; }
 .palette .foot { display: flex; gap: 14px; padding: 8px 16px; border-top: 1px solid var(--line-1); font-size: 11.5px; color: var(--fg-3); }
-.toasts { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 8px; z-index: 90; }
+.toasts { position: fixed; right: calc(16px + var(--sar)); bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 8px; z-index: 90; }
 .toast { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-2); box-shadow: var(--shadow-3); font-size: 13px; animation: in .2s ease-out; max-width: min(420px, 90vw); }
 .toast .ic { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); flex: none; }
 /* an error text may carry a word longer than the toast (a URL, a metric name): it breaks instead of running off the screen */
 .toast > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+/* a toast with a button: the words take the room, the button stays whole */
+.toast > span:nth-child(2) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.toast .toast-act { flex: none; }
+/* a toast that waits for the owner (a bot's call) closes by its cross */
+.toast .toast-x { flex: none; }
 .toast.bad .ic { background: var(--bad-soft); color: var(--bad); } .toast.info .ic { background: var(--accent-soft); color: var(--accent); }
 @keyframes in { from { transform: translateY(8px); opacity: 0; } }
+/* On a phone and on an unfolded Fold what pops up stands over what is pressed at the bottom: over the navigation, in a chat over the field with its buttons, in a
+   room over all that stands under the talk. Where that is the browser finds itself (anchor positioning); one that cannot keeps to the navigation. The field of a
+   card of the canvas is none of these: there are many. On a phone on its side the field has a column of its own at the right: the messages stand beside it. Never
+   higher than leaves two of them on the screen. */
+@media (max-width: 599px) { .toasts { right: 8px; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); } html.kbd .toasts { bottom: 8px; } }
+@supports (bottom: anchor(top)) {
+  :is(.t-body, .chat-main) .chat-composer, .room-main .room-low { anchor-name: --field; }
+  @media (max-width: 859.9px) { .app:has(:is(.t-body, .chat-main) .chat-composer, .room-main .room-low) ~ .toasts { bottom: min(calc(anchor(--field top, 0px) + 8px), calc(100dvh - 150px)); } }
+  .app:has([data-side-lower] :is(.chat-composer, .room-low), [data-side-lower] > .room-low) ~ .toasts { bottom: calc(env(safe-area-inset-bottom) + 8px); right: calc(anchor(--field left, 0px) + 8px); }
+}
 
 /* ---------- canvas and cards ---------- */
-/* a 100 px row with a 14 gap: the card is `grid-row: span h` (§4.11), 4 rows ≈ 442 px like the previous height */
-.canvas { display: grid; gap: 14px; grid-auto-rows: 100px; grid-auto-flow: dense; align-content: start; }
-.canvas.c0 { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
-.canvas.c1 { grid-template-columns: minmax(0, 1fr); }
-.canvas.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.canvas.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* A card is `h` rows of 100 px with 14-px gaps: 4 rows — 442 px. The grid itself has rows of 6 px and no gap between them, and
+   what stands on it leaves the 14 px under itself as a margin: an open card takes 19 of the grid's rows for each of its own (114
+   px — the row and its gap; Card.svelte, `fineRows`), so its height and its place are what they were, and a collapsed card takes
+   what its header needs. Before, a collapsed card stood in a row of 100 px like any other: 64 px of nothing under each under a
+   finger, 76 with a mouse; now collapsed cards stand 14–19 px apart, seven of them beside an open card of four rows. The grid
+   gives the last 14 px back, so what follows it stands where it stood. */
+.canvas { display: grid; gap: 0 14px; grid-auto-rows: 6px; grid-auto-flow: dense; align-content: start; }
+.canvas > .card, .canvas > .group, .group > .card { margin-bottom: 14px; }
+.canvas:has(> .card, > .group) { margin-bottom: -14px; }
+/* (the words of an empty canvas are no card: their row is as high as they are) */
+.canvas:has(> .empty) { grid-auto-rows: auto; }
+/* (a canvas narrower than one column of 420 px — Surface Duo with the tree and the inspector open — has one column as wide as
+   itself: the card does not run out of it and lose the buttons at its end) */
+.canvas.c0, .boards.c0 { grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); }
+.canvas.c1, .boards.c1 { grid-template-columns: minmax(0, 1fr); }
+/* "2" and "3" are at most so many: the number is one for all the owner's devices, and a canvas between the tree and the inspector of a window 1200 px wide has 492
+   px — three columns there were 155 px each. A column is its share of the canvas and never narrower than 210 px (three beside the inspector of a laptop of 1440 px
+   have 216, as they had), so as many stand as fit; the half pixel keeps the shares from rounding over the width */
+.canvas.c2, .boards.c2 { grid-template-columns: repeat(auto-fill, minmax(max(min(210px, 100%), calc((100% - 14px) / 2 - .5px)), 1fr)); }
+.canvas.c3, .boards.c3 { grid-template-columns: repeat(auto-fill, minmax(max(min(210px, 100%), calc((100% - 28px) / 3 - .5px)), 1fr)); }
+/* "By status" and "By workspace" (Boards.svelte) stand in the same columns: a group of several cards takes the whole width, one of a single card — the
+   columns of that card, and the next such group stands beside it. (It was so for the two columns of an unfolded Fold alone; on a laptop "Working · 1"
+   and "In background · 1" still took a row each, two thirds of it empty) */
+.boards { position: relative; flex-shrink: 0; display: grid; gap: 18px 14px; align-items: start; min-width: 0; container: boards / inline-size; }
+.boards > * { grid-column: 1 / -1; min-width: 0; }
+.boards > .lane.one { grid-column: auto; }
+.boards > .lane-pool { position: absolute; left: 0; right: 0; bottom: 0; }   /* (where the cards are made: drawn, as wide as the canvas, and no row of the grid — an empty row had a gap of its own) */
+.boards > .lane.one > .lane-grid { grid-template-columns: minmax(0, 1fr); }
+.boards > .lane.one .card { grid-column: auto !important; }   /* (its width is the group's) */
+@media (min-width: 860px) {
+  .boards:is(.c2, .c3) > .lane.one.w2, .boards.c2 > .lane.one.w3 { grid-column: span 2; } .boards.c3 > .lane.one.w3 { grid-column: span 3; }
+  @container boards (max-width: 433.98px) { .boards:is(.c2, .c3) > .lane.one { grid-column: 1 / -1; } }
+  @container boards (min-width: 434px) and (max-width: 657.98px) { .boards.c3 > .lane.one.w3 { grid-column: span 2; } }
+  @container boards (min-width: 854px) { .boards.c0 > .lane.one:is(.w2, .w3) { grid-column: span 2; } }
+  @container boards (min-width: 1288px) { .boards.c0 > .lane.one.w3 { grid-column: span 3; } }
+}
 .canvas.drop-target { outline: 2px dashed rgb(var(--accent-rgb) / .5); outline-offset: -2px; border-radius: var(--r-3); }
 .card { position: relative; display: flex; flex-direction: column; min-height: 0; max-height: 100%; min-width: 0; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); overflow: hidden; box-shadow: var(--shadow-1); transition: box-shadow var(--dur), border-color var(--dur); container-type: inline-size; container-name: card; }
 .card:hover { border-color: var(--line-3); }
@@ -433,6 +737,9 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .group { container: cgroup / inline-size; }
 @media (min-width: 860px) {
   .canvas.c2 > .card.w3 { grid-column: span 2 !important; }
+  /* (two columns of 210 px and their gap — 434 px, three — 658) */
+  @container canvas (max-width: 433.98px) { .canvas.c2 > .card, .canvas.c2 > .card.w3, .canvas.c3 > .card { grid-column: auto !important; } }
+  @container canvas (min-width: 434px) and (max-width: 657.98px) { .canvas.c3 > .card.w3 { grid-column: span 2 !important; } }
   @container canvas (max-width: 853.98px) { .canvas.c0 > .card { grid-column: auto !important; } }
   @container canvas (min-width: 854px) and (max-width: 1287.98px) { .canvas.c0 > .card.w3 { grid-column: span 2 !important; } }
   @container cgroup (max-width: 853.98px) { .group > .card { grid-column: auto !important; } }
@@ -445,8 +752,8 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .c-head { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--line-1); background: var(--bg-1); cursor: grab; user-select: none; }
 .c-head:active { cursor: grabbing; }
 .c-head .handle { color: var(--fg-3); opacity: 0; transition: opacity var(--dur); margin-right: -4px; }
-/* collapsible cards (docs/agents-ux.md §4.5): the chevron on the left, a collapsed one is only the header, pinned to the top of the cell; on the
-   phone the rows follow the content */
+/* collapsible cards: the chevron on the left, a collapsed one is only the header, pinned to the top of the cell; on the phone the rows follow
+   the content */
 .c-head .fold { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--fg-3); display: grid; place-items: center; border-radius: 6px; flex: none; margin-left: -4px; }
 .c-head .fold:hover { background: var(--bg-3); color: var(--fg-1); }
 .card.collapsed { align-self: start; max-height: none; }
@@ -459,21 +766,135 @@ svg.i.s { width: 14px; height: 14px; } svg.i.l { width: 20px; height: 20px; }
 .c-head .acts { display: flex; gap: 2px; margin-left: auto; opacity: 0; transition: opacity var(--dur); }
 .card:hover .c-head .acts, .card.active .c-head .acts, .c-head .acts:focus-within { opacity: 1; }
 @media (hover: none) { .c-head .acts { opacity: 1; } }
-.c-head .meta { display: flex; gap: 6px; align-items: center; }
-@container card (max-width: 480px) { .c-head .meta .chip.model { display: none; } }
-@container card (max-width: 400px) { .c-head .meta { display: none; } .c-head .acts .opt { display: none; } }
+/* The name of the chat, and the chips of its model and its sum only where they fit beside the whole of it (as in the header of a conversation, `.t-mid`:
+   the row of the two wraps and is as high as the header, so the chips of a narrow card are in a second line and not seen). Before, they gave way by the
+   width of the card, and a card of 589 px on a screen of 2560 said less of the name than one of 460 */
+.c-head .c-mid { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 8px; overflow: hidden; overflow: clip; overflow-clip-margin: 3px; }
+.c-head .c-mid > .ttl { flex: 0 1 auto; max-width: 100%; height: 100%; align-content: center; }
+.c-head .c-mid > .meta { flex: none; height: 100%; margin-left: auto; display: flex; gap: 6px; align-items: center; }
+@container card (max-width: 400px) { .c-head .acts .opt { display: none; } }
+/* Under a finger every button of a card's header is 44 px (`pointer: coarse`, below), and a narrow card cut off what did not fit:
+   "Remove from canvas" on a tablet, on a phone on its side "⋯" too. Now what does not fit goes to "⋯", where all of them are
+   (Card.svelte `more`), one at a time as the card narrows, in this order: "Width" first (and wherever the canvas does not widen a
+   card: one column, a window under 860 px, the auto columns of a canvas under 854 px), then "Remove from canvas", then "Height";
+   "Full screen" and "⋯" always stay. The numbers: the header less its title and its buttons is 138 px (the chevron 44, the dot,
+   the agent, the mark, the gaps and the paddings; the glyph of dragging is not drawn — a finger does not drag a card, as on a
+   phone), the title keeps 64 px, a button takes 46: two buttons need 292 px, three 338, four 384, five 430 (measured). Narrower
+   than 272 px (an open card on the 280-pixel cover screen) the mark gives its 20 px to the title, which a finger needs 44 px of.
+   A collapsed card keeps its own rule (only "Remove from canvas"). */
+@media (pointer: coarse) {
+  .c-head > .i { display: none; }
+  .card:not(.collapsed) .c-head .acts .opt { display: inline-flex; }
+  @container card (max-width: 429.98px) { .card:not(.collapsed) .c-head .acts .wider { display: none; } }
+  @container card (max-width: 337.98px) { .card:not(.collapsed) .c-head .acts .taller { display: none; } }
+  @container card (max-width: 271.98px) { .card:not(.collapsed) .c-head > .smark { display: none; } }
+  .canvas.c1 .card:not(.collapsed) .c-head .acts .wider { display: none; }
+}
+@media (pointer: coarse) and (min-width: 600px) { @container card (max-width: 383.98px) { .card:not(.collapsed) .c-head .acts .remove-card { display: none; } } }
+/* Narrower than one row of the header holds under a finger — "Full screen · ⋯" with a title of 44 px need 252 px of an open
+   card, "Remove from canvas" alone 226 of a folded one; such cards come from the columns the owner chose (three on a tablet on
+   its side, two on a Surface Duo: 150–196 px), and the choice travels with the layout of the devices — the header takes two
+   rows: the chevron, the dot, the agent and the title above (4-px gaps: 142 px), the buttons below at the right. The row of
+   buttons has the whole card less 14 px of paddings, and what fits there is drawn again in the same order: "Height" from 150 px
+   (three buttons), "Remove from canvas" from 196 (four), "Width" from 242 (five) — and only where it acts: the rules below hide
+   it still. The title's basis is 0 (its 44 px of a finger, not its text, decide the rows: with `auto` a long title went to a row
+   of its own); narrower than 142 px it takes a row of its own; nothing is cut. */
+@media (pointer: coarse) {
+  @container card (max-width: 251.98px) {
+    .card:not(.collapsed) .c-head { flex-wrap: wrap; gap: 0 4px; }
+    .card:not(.collapsed) .c-head .c-mid { flex: 1 1 0; min-width: 44px; }
+    .card:not(.collapsed) .c-head .acts { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; }
+  }
+  @container card (min-width: 150px) and (max-width: 251.98px) { .card:not(.collapsed) .c-head .acts .taller { display: inline-flex; } }
+  @container card (min-width: 196px) and (max-width: 251.98px) { .card:not(.collapsed) .c-head .acts .remove-card { display: inline-flex; } }
+  @container card (min-width: 242px) and (max-width: 251.98px) { .card:not(.collapsed) .c-head .acts .wider { display: inline-flex; } }
+  @container card (max-width: 225.98px) {
+    .card.collapsed .c-head { flex-wrap: wrap; gap: 0 4px; }
+    .card.collapsed .c-head .c-mid { flex: 1 1 0; min-width: 44px; }
+    .card.collapsed .c-head > .smark { display: none; }
+    .card.collapsed .c-head .acts { flex: 1 0 100%; justify-content: flex-end; }
+  }
+}
+/* (the two rows were 44 px each, 89 of a card whose feed had a third of it. 36 and 28 px to the eye; a finger has the rows' edges besides) */
+@media (pointer: coarse) {
+  @container card (max-width: 251.98px) {
+    .card:not(.collapsed) .c-head { min-height: 65px; }
+    .card:not(.collapsed) .c-head :is(.fold, .ttl) { height: 36px; min-height: 36px !important; }
+    .card:not(.collapsed) .c-head .fold::after { bottom: -28px; }   /* (the left of the second row is empty) */
+    .card:not(.collapsed) .c-head .acts button { width: 44px; min-width: 44px !important; height: 28px; min-height: 28px !important; }
+    .card:not(.collapsed) .c-head .acts button::after { content: ''; position: absolute; inset: -6px 0 -4px; }
+  }
+}
+/* A phone upright keeps the header it had: "Full screen · ⋯ · Remove from canvas". Its card has a height of its own (70vh,
+   below) — "Height" does nothing there and is not drawn, as "Width" wherever a card cannot widen —, and "Remove from canvas"
+   keeps its place wherever it fitted: 318 px, the three buttons with the title at its 44 px of a finger (the Z Fold5 cover
+   screen, 344 px, keeps it with a title of 56). Narrower — a 320-pixel phone, the 280-pixel cover screen — it was cut off
+   before and goes to "⋯". */
+@media (pointer: coarse) and (max-width: 599px) {
+  .card:not(.collapsed) .c-head .acts .taller { display: none; }
+  @container card (max-width: 317.98px) { .card:not(.collapsed) .c-head .acts .remove-card { display: none; } }
+}
+/* The name of the chat has what the marks and the buttons gave up (on a card of an unfolded Fold 60 px of a name of 317 were seen, on a laptop
+   with three columns beside the inspector not a letter of it): under a finger the chevron and the buttons are narrower than their hit areas, and
+   in a card narrower than 430 px the dot of the state stands on the corner of the engine's mark, as on a bot's portrait. The widths at which a
+   button goes to "⋯" are those of before: what is spared is the name's. */
+.c-head { --ring: var(--bg-1); }
+@media (pointer: coarse) {
+  .card .c-head { gap: 6px; padding: 0 2px 0 8px; }
+  .card .c-head .fold { position: relative; width: 24px; min-width: 24px !important; }
+  .c-head .fold::after { content: ''; position: absolute; inset: 0 -14px 0 -8px; }
+  .c-head .acts { gap: 0; }
+  .c-head .acts button { position: relative; width: 36px; min-width: 36px !important; }
+  /* ("Full screen", the first one drawn in a card narrower than 338 px, reaches over the gap before it) */
+  @container card (min-width: 252px) and (max-width: 337.98px) { .card:not(.collapsed) .c-head .acts .expand-card::after { content: ''; position: absolute; inset: 0 0 0 -8px; } }
+  @media (max-width: 599px) { .card:not(.collapsed) .c-head .acts .expand-card::after { content: ''; position: absolute; inset: 0 0 0 -8px; } }
+}
+@container card (max-width: 429.98px) {
+  .card .c-head > .dot { position: relative; z-index: 1; width: 9px; height: 9px; margin-right: -15px; transform: translate(17px, 8px); box-shadow: 0 0 0 2px var(--ring); }
+}
+/* (it stands out of the mark by 4 px: in a card with no mark of the chat after it, it touched the first letter of the name) */
+@media (pointer: coarse) { @container card (max-width: 271.98px) { .card .c-head > .av { margin-right: 5px; } } }
+/* …with a mouse in any card but the widest (to 640 px; it was 300, and in a card of 313 px half of the name went for buttons that are not seen): the
+   buttons come over the end of the name while the pointer or the keyboard is on the card. To 430 px there is no hand (the header is dragged all the same) */
+@media (pointer: fine) {
+  @container card (max-width: 429.98px) { .c-head > .i { display: none; } }
+  @container card (max-width: 639.98px) {
+    .c-head { position: relative; }
+    /* (their plate is as high as the header: the letters of the name stood out over it and under it) */
+    .card .c-head .acts { position: absolute; top: 0; bottom: 0; right: 4px; align-items: center; margin: 0; padding-left: 18px; background: linear-gradient(90deg, transparent, var(--plate, var(--ring)) 18px); }
+    .c-head .ttl:hover { background: none; }
+    /* (not seen — not pressed: the name under them is) */
+    .card .c-head .acts, .card.active .c-head .acts, .card .c-head .acts button { opacity: 0; pointer-events: none; }
+    .card:hover .c-head .acts, .card .c-head .acts:focus-within { opacity: 1; }
+    .card:hover .c-head .acts button, .card .c-head .acts:focus-within button { opacity: 1; pointer-events: auto; }
+  }
+}
+@media (pointer: coarse) and (max-width: 859px) { .card:not(.collapsed) .c-head .acts .wider { display: none; } }
+@media (pointer: coarse) and (min-width: 860px) {
+  @container canvas (max-width: 853.98px) { .canvas.c0 > .card:not(.collapsed) .c-head .acts .wider { display: none; } }
+  @container canvas (max-width: 433.98px) { .canvas.c2 > .card:not(.collapsed) .c-head .acts .wider, .canvas.c3 > .card:not(.collapsed) .c-head .acts .wider { display: none; } }
+  @container cgroup (max-width: 853.98px) { .group > .card:not(.collapsed) .c-head .acts .wider { display: none; } }
+}
 .c-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 2px 8px 8px; }
 .c-body > * { flex: 1; min-height: 0; }
 .card .grip { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; display: grid; place-items: center; cursor: nwse-resize; color: var(--fg-3); opacity: 0; transition: opacity var(--dur); touch-action: none; }
 .card:hover .grip, .card.sized .grip, .card.sizing .grip { opacity: .9; }
 .card.sized .grip, .card.sizing .grip { color: var(--accent); }
-.group { grid-column: 1 / -1; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); grid-auto-rows: 100px; padding: 40px 12px 12px; border: 1px dashed var(--line-3); border-radius: var(--r-4); position: relative; background: rgb(var(--accent-rgb) / .03); }
+.group { grid-column: 1 / -1; align-self: start; display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); grid-auto-rows: 6px; padding: 40px 12px 0; border: 1px dashed var(--line-3); border-radius: var(--r-4); position: relative; background: rgb(var(--accent-rgb) / .03); }
 .group .g-head { position: absolute; left: 12px; right: 12px; top: 8px; height: 24px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 /* the conversation is no wider than 1600px and centered: on an ultra-wide screen the owner's and agent's bubbles otherwise drift to the edges */
 .thread { display: flex; flex-direction: column; height: 100%; min-height: 0; width: 100%; max-width: 1600px; margin: 0 auto; container: thread / inline-size; }
-.thread .t-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+/* The header of a conversation is one row on every screen: on a laptop with the inspector shut, on 1920 px and on a tablet upright the chips and the buttons
+   went to a second one, and the feed began 38–54 px lower. The buttons keep their words; the rest is the name's (`.t-mid`). The chips — the model and the
+   mode are in the composer too — are drawn only where they fit beside the whole name: the row of the two wraps and is as high as its first line, so what went
+   to a second one is not seen. The name counts for no less than 240 px, for the line under it. */
+.thread .t-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.thread .t-head > :not(.t-mid) { flex: none; }
 .thread .t-head h2 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
-.thread .t-head .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.t-mid { flex: 1 1 0; min-width: 0; height: 40px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 10px; overflow: hidden; }
+.t-mid > .meta { flex: none; height: 100%; display: flex; align-items: center; gap: 6px; }
+:where(.t-mid) > .thread-heading { flex: 1 1 auto; min-width: min(100%, 240px); max-width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+:where(.t-mid) .thread-summary { width: 0; min-width: 100%; }   /* (its length does not count: a long folder is cut before a chip goes) */
 .thread .t-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .thread .t-body > * { flex: 1; min-height: 0; }
 
@@ -488,9 +909,10 @@ tr.open td { background: var(--accent-soft); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tbl { border: 1px solid var(--line-1); border-radius: var(--r-3); overflow: hidden; background: var(--bg-2); }
 .tbl .tw { overflow: auto; }
+@media (min-width: 860px) and (max-width: 1099px) { .tbl.models :is(td, th) { padding-inline: 6px; } }   /* (the price and the arrow of a row stood past the frame) */
 .tbl td.note { color: var(--fg-3); text-align: right; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
-.kpi { padding: 14px 16px; display: grid; gap: 6px; }
+.kpi { padding: 14px 16px; display: grid; align-content: start; gap: 6px; }
 .kpi .lbl { font-size: 11.5px; color: var(--fg-3); font-weight: 500; }
 .kpi .val { font-size: 22px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
 .kpi .sub { font-size: 12px; color: var(--fg-3); }
@@ -503,40 +925,70 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .kv2 > span:first-child { color: var(--fg-3); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .mcards { display: none; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-.mcard { padding: 14px 16px; display: grid; gap: 8px; }
+.mcard { padding: 14px 16px; display: grid; align-content: start; gap: 8px; }   /* (as high as its neighbour, its rows at the height of the neighbour's; `.fs` too) */
 .mcard .m-top { display: flex; align-items: center; gap: 8px; }
 .mcard .m-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 12px; color: var(--fg-3); }
 .mcard .m-stats b { display: block; color: var(--fg-1); font-size: 14px; font-variant-numeric: tabular-nums; }
 .inbox { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; max-width: 920px; }
 .inbox .col { min-width: 0; }
-.inbox .item { position: relative; overflow: hidden; padding: 12px 16px 12px 18px; margin-bottom: 10px; display: grid; gap: 8px; }
+/* the column of a card is the card: a field's own width (20 characters of 16 px under a finger) no longer widens it past a
+   280-pixel screen, where the card cut off "open" and the field of an own answer */
+.inbox .item { position: relative; overflow: hidden; padding: 9px 16px 10px 18px; margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .inbox .item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--warn); }
 .inbox .item.failed::before, .inbox .item.mem.killed::before, .inbox .item.mem.oom::before, .inbox .item.mem.live::before { background: var(--bad); } .inbox .item.done::before { background: var(--ok); } .inbox .item.answered { opacity: .6; } .inbox .item.answered::before { background: var(--fg-3); }
 .inbox .who { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--fg-3); flex-wrap: wrap; }
 .inbox .who b { color: var(--fg-1); font-weight: 600; }
+/* A chat that waits, fell or is done: one line — its state, when, its workspace and engine, "open" at its end —, its name whole on a line of its
+   own, and what came of it beside its sign. Before, the parts of the line wrapped each on its own, and one began with "·": a chat that was done took
+   154–244 px of a phone. */
+.inbox .who.one { flex-wrap: nowrap; gap: 6px; min-height: 28px; }
+.inbox .who.one > .w { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox .who.one > button { flex: none; }
+.inbox .who > button:last-child { margin: 0 -8px 0 auto; }   /* (at the edge of the words under it in every card; on a line of its own — at the right too) */
+.inbox .nm { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--fg-1); overflow-wrap: anywhere; }
+.inbox .nm > :is(.bot-ava, .inbox-bot) { vertical-align: -4px; }
+.inbox .item:is(.done, .failed) .what { flex-wrap: nowrap; align-items: baseline; font-size: 13px; }
+.inbox .item.done .what { color: var(--fg-2); }
+.inbox .item:is(.done, .failed) .what > svg { align-self: flex-start; margin-top: 3px; }
+.inbox .item.done .what > .ell { flex: 1 1 0; }
+.inbox .item.failed .what > .said { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.inbox .item.done .what > .chip { flex: none; height: 20px; }
+.inbox .acts { margin-top: 2px; }
+/* (a command that runs long: its line is code in a box of its own, the sign beside it stood alone on a line) */
+.inbox .item.long .what > svg { display: none; }
+@media (pointer: coarse) {
+  .inbox .item .who button { position: relative; height: 28px; min-height: 28px !important; }
+  .inbox .item .who button::after { content: ''; position: absolute; inset: -9px -1px; }
+}
 .inbox .what { font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.inbox .what code.block { display: block; width: 100%; padding: 8px 10px; background: var(--bg-4); border-radius: var(--r-1); border: 1px solid var(--line-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.inbox .what code.block { display: block; width: 100%; max-height: 300px; overflow: auto; padding: 8px 10px; background: var(--bg-4); border-radius: var(--r-1); border: 1px solid var(--line-1); white-space: pre-wrap; overflow-wrap: anywhere; }
 .inbox .acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .opts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.opts button.active { background: var(--accent-soft); border-color: rgb(var(--accent-rgb) / .5); color: var(--accent); }
+.opts button.active { background: var(--accent-soft); border-color: rgb(var(--accent-rgb) / .5); color: var(--accent-text); }
 .subnav { display: flex; flex-direction: column; gap: 2px; }
 .subnav button { justify-content: flex-start; background: transparent; border-color: transparent; color: var(--fg-2); height: 34px; }
-.subnav button.active { background: var(--accent-soft); color: var(--accent); }
+.subnav button.active { background: var(--accent-soft); color: var(--accent-text); }
 .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
-.fs { padding: 16px 18px; display: grid; gap: 12px; }
+.fs { padding: 16px 18px; display: grid; align-content: start; gap: 12px; }
 .fs > h3 { font-size: 14px; font-weight: 600; }
 .fs > p { color: var(--fg-3); font-size: 12.5px; margin-top: -8px; }
 .frm { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: 13px; }
 .frm > span { color: var(--fg-2); }
+.frm > .seg { justify-self: start; }
+.push-prefs label > input { flex: none; }   /* (a long line of words squeezed the box to 5–10 px) */
+.settings .card-s.fs + .card-s.fs { margin-top: 14px; }   /* (the cards of "Permissions" touched one another) */
 .frm select { min-width: 150px; }
 .frm .radios { display: flex; gap: 14px; flex-wrap: wrap; }
 .frm .radios label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .swatches { display: flex; gap: 8px; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; background: var(--sw); border: 2px solid transparent; cursor: pointer; padding: 0; box-shadow: inset 0 0 0 2px var(--bg-2); }
 .swatch.on { border-color: var(--fg-1); }
-/* sections without a side panel on a wide screen (§9.3): "Models" and "Agents" — content no wider than 1400px and centered */
+/* sections without a side panel on a wide screen: "Models" and "Agents" — content no wider than 1400px and centered */
 .content.page > * { max-width: 1400px; margin-left: auto; margin-right: auto; }
-/* settings (§9.3): content no wider than 1200px and centered on a wide screen; accounts — cards in a grid */
+/* (the routes and the models of "Models": a block of their own for the right page of a book, no box elsewhere) */
+.content.page > .mpage-r { display: contents; }
+.content.page > .mpage-r > * { max-width: 1400px; margin-left: auto; margin-right: auto; }
+/* settings: content no wider than 1200px and centered on a wide screen; accounts — cards in a grid */
 .settings { max-width: 1200px; margin: 0 auto; }
 .acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 12px; }
 .acct-card { background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); box-shadow: var(--shadow-1); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; align-content: start; }
@@ -544,7 +996,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .acct-card .ah .ttl { min-width: 0; } .acct-card .ah .ttl b { display: block; font-size: 14px; }
 .acct-card .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
 .acct-card .badges .chip, .glogin-row .chip.plan { height: 20px; padding: 0 7px; font-size: 11px; color: var(--fg-2); }
-.acct-card .badges .chip.plan, .glogin-row .chip.plan { color: var(--accent); border-color: rgb(var(--accent-rgb) / .35); }
+.acct-card .badges .chip.plan, .glogin-row .chip.plan { color: var(--accent-text); border-color: rgb(var(--accent-rgb) / .35); }
 .acct-card .badges .chip.muted { color: var(--fg-3); }
 .acct-card .acts { display: inline-flex; gap: 4px; }
 /* limit row: label · bar · percent · reset; ≥80% a warning, ≥95% red */
@@ -553,14 +1005,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lrow .bar { height: 6px; border-radius: 3px; background: var(--bg-4); overflow: hidden; }
 .lrow .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .lrow.warn .bar i { background: var(--warn); } .lrow.bad .bar i { background: var(--bad); }
-.lrow .pct { text-align: right; font-variant-numeric: tabular-nums; } .lrow.warn .pct { color: var(--warn); } .lrow.bad .pct { color: var(--bad); }
+.lrow .pct { text-align: right; font-variant-numeric: tabular-nums; } .lrow.warn .pct { color: var(--warn-text); } .lrow.bad .pct { color: var(--bad-text); }
 .lrow .rst { color: var(--fg-3); font-size: 12px; white-space: nowrap; min-width: 0; }
-.acct-card .lerr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--warn); font-size: 12.5px; }
+.acct-card .lerr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--warn-text); font-size: 12.5px; }
 .acct-card .af { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--fg-3); font-size: 12px; }
-/* auto-switch pool (§9.7): a small toggle on the right in the card footer; a block — as a warning line */
+/* auto-switch pool: a small toggle on the right in the card footer; a block — as a warning line */
 .acct-card .pool-row { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; cursor: pointer; }
 .acct-card .pool-switch { width: 30px; height: 18px; } .acct-card .pool-switch::after { width: 14px; height: 14px; } .acct-card .pool-switch.on::after { transform: translateX(12px); }
-.acct-card .pool-blocked { color: var(--danger, var(--warn)); }
+.acct-card .pool-blocked { color: var(--danger, var(--warn-text)); }
 .acct-card .af code { font-size: 11.5px; max-width: 100%; }
 .frm select { max-width: 360px; }
 @media (max-width: 859px) { .acct-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -594,14 +1046,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 859px) {
   .app, .app.insp, .app.nopanel, .app.nopanel.insp { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
   .main { grid-column: 2; }
-  .panel { display: flex !important; grid-column: 1; position: absolute; top: 0; bottom: 0; left: var(--rail-w); width: min(320px, 85vw); z-index: 40; transform: translateX(calc(-100% - var(--rail-w))); transition: transform .22s ease; box-shadow: var(--shadow-3); }
+  /* (shut, it moves past the left inset too: a phone on its side keeps nothing of it under the notch, not even clipped) */
+  .panel { display: flex !important; grid-column: 1; position: absolute; top: 0; bottom: 0; left: var(--rail-w); width: min(320px, 85vw); z-index: 40; transform: translateX(calc(-100% - var(--rail-w) - var(--sal))); transition: transform .22s ease; box-shadow: var(--shadow-3); }
   .app.popen .panel { transform: none; }
   .scrim { display: block; position: absolute; inset: 0; z-index: 39; background: rgb(0 0 0 / .45); }
   .app:not(.popen) .scrim { display: none; }
   .burger { display: inline-flex; }
   .nopanel .burger { display: none !important; }
-  /* narrow screen from 600 px (tablet, an unfolded foldable phone — §4.11): two columns, cards without stretching */
-  .canvas.c0, .canvas.c2, .canvas.c3, .group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* narrow screen from 600 px (tablet, an unfolded foldable phone): two columns, cards without stretching */
+  /* "columns: 1" too: the number of columns is one for all the owner's devices (the layout of the canvas is kept in the core), and
+     to 859 px its choice is not shown (`.hide-m` below) — chosen on a desktop, "1" left an unfolded Fold with one column and no way
+     to change it there */
+  .canvas.c0, .canvas.c1, .canvas.c2, .canvas.c3, .group, .boards:is(.c0, .c1, .c2, .c3) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .card { grid-column: auto !important; }
   .settings { grid-template-columns: minmax(0, 1fr); }
   .subnav { flex-direction: row; overflow: auto; gap: 4px; padding-bottom: 4px; }
@@ -609,6 +1065,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .two { grid-template-columns: minmax(0, 1fr); }
   .tbl.models { display: none; } .mcards { display: grid; }
   .frm { grid-template-columns: minmax(0, 1fr); }
+  /* (from 600 px a label and its field stand in one row, as on a laptop: one under the other left the right half of an unfolded Fold empty. Not
+     in a book: the part of the settings has one page of it, some 300 px) */
+  @media (min-width: 600px) { :root:not([data-span="book"]) .settings .frm { grid-template-columns: 180px minmax(0, 1fr); } }
+  /* (the kinds of a push have no labels before them: their list stands at the edge, not after an empty column) */
+  :root .settings .frm.push-prefs.push-prefs { grid-template-columns: minmax(0, 1fr); } .push-prefs > span:empty { display: none; }
   .hide-m { display: none !important; }
   .only-m { display: inline-flex !important; }
   .content { padding: 12px; }
@@ -616,6 +1077,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 599px) {
   :root { --top-h: 48px; }
   .app, .app.insp, .app.nopanel, .app.nopanel.insp { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  .app { border-bottom-width: 0; }   /* the tab bar's height takes the home bar in, its colour reaches the edge */
   .rail { display: none; }
   .main { grid-column: 1; }
   .panel { left: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); width: min(320px, 86vw); transform: translateX(-100%); }
@@ -624,7 +1086,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .tabbar .tb { position: relative; height: auto; background: transparent; border: 0; color: var(--fg-3); display: grid; place-items: center; gap: 3px; font-size: 10.5px; padding: 4px 8px; min-width: 56px; border-radius: 10px; }
   .tabbar .tb.active { color: var(--accent); }
   .tabbar .tb .count { position: absolute; top: 0; right: 6px; }
-  .canvas.c0, .canvas.c2, .canvas.c3, .group { grid-template-columns: minmax(0, 1fr); }
+  .canvas.c0, .canvas.c1, .canvas.c2, .canvas.c3, .group, .boards:is(.c0, .c1, .c2, .c3) { grid-template-columns: minmax(0, 1fr); }
   .canvas, .group { grid-auto-rows: auto; }
   .card { grid-row: auto !important; grid-column: auto !important; }
   .card:not(.collapsed) { height: 70vh; }
@@ -685,22 +1147,47 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .m.user:hover .macts, .m.user:focus-within .macts { opacity: 1; }
 .m.user .ma { width: 22px; height: 22px; border: 0; border-radius: 6px; background: rgb(0 0 0 / .25); color: inherit; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .m.user .ma:hover { background: rgb(0 0 0 / .45); }
-/* answer read-aloud (slice 64): a button in the corner of the agent bubble, visible on hover, on touch — always */
+/* answer read-aloud: a button in the corner of the agent bubble, visible on hover, on touch — always */
 .m.agent { position: relative; }
 .m.agent .macts { position: absolute; top: 4px; right: 6px; display: flex; gap: 2px; opacity: 0; transition: opacity var(--dur); }
 .m.agent:hover .macts, .m.agent:focus-within .macts, .m.agent .macts:has(.ma.on), .m.agent .macts:has(.ma.busy) { opacity: 1; }
 .m.agent .ma { width: 22px; height: 22px; border: 0; border-radius: 6px; background: var(--bg-3); color: var(--fg-2); display: grid; place-items: center; cursor: pointer; padding: 0; }
 .m.agent .ma:hover { color: var(--fg-1); } .m.agent .ma.on { color: var(--accent); } .m.agent .ma.busy { opacity: .6; animation: pulse 1s infinite; }
-/* Without hover (phone, tablet) the buttons do not overlay the text — a row under it, at the right edge. There a button is a
-   bare icon: the touch rule further down makes every button at least 44×44, and the dark plate of the 22-pixel hover button
-   grew into two black squares inside the owner's message (the agent's never showed: their plate has the bubble's colour).
-   The row is pulled into the bubble's padding — the finger target stays 44 px, the message does not grow by a whole row.
-   This block stands after the rules above on purpose: the selectors are equally specific, the later one wins. */
+/* With a pointer the buttons come on the upper edge of the message, not on its first line (in 11 messages of 16 they hid from two to six
+   letters of it) — a plate of their own; the first message of a feed stands lower by what they rise. */
+@media (hover: hover) {
+  .m.user .macts, .m.agent .macts { top: -13px; right: 8px; }
+  .m.user .ma, .m.user .ma:hover, .m.agent .ma { background: var(--bg-3); color: var(--fg-2); box-shadow: 0 0 0 1px var(--line-2); }
+  .m.user .ma:hover { color: var(--fg-1); }
+  :is(.log, .msgs) > :is(.m.user, .m.agent):first-child { margin-top: 12px; }
+}
+/* Without hover (phone, tablet) they stand in the last line of the message, at its end. They lay over the words of a short message once and were
+   given a row of their own under it — 36 px more in every message, an answer of one line was 77 px high for 41. Now what ends the message keeps
+   their place free: a spacer after its last word as wide as they are, so that the words never go under them, and where the line has no room for it
+   the spacer takes them to a line of 21 px. A button is a bare icon (the dark plate of the hover button grew into black squares under a finger),
+   30×24 px to the eye and 44×44 to the finger. What does not end with words — a table, code, a quote, a formula, a diagram, a picture — keeps the
+   row of its own under it. This block stands after the rules above on purpose: the selectors are equally specific, the later one wins. */
 @media (hover: none) {
-  .m.user .macts, .m.agent .macts { position: static; opacity: .8; justify-content: flex-end; margin: 0 -9px -8px 0; }
+  .m.user, .m.agent { --macts: 0px; }
+  .m:has(> .macts > .ma) { --macts: 24px; }
+  .m:has(> .macts > .ma:nth-child(2)) { --macts: 66px; }
+  .m:has(> .macts > .ma:nth-child(3)) { --macts: 110px; }
+  .m.user .macts, .m.agent .macts { top: auto; right: 4px; bottom: 6px; gap: 14px; opacity: .8; }
   .m.user .macts:empty { display: none; }
-  .m.user .ma, .m.user .ma:hover, .m.agent .ma { background: transparent; }
+  .m.user .ma, .m.user .ma:hover, .m.agent .ma { position: relative; width: 30px; height: 24px; min-width: 30px !important; min-height: 24px !important; background: transparent; }
   .m.user .ma:active, .m.agent .ma:active { background: rgb(0 0 0 / .2); }
+  .m > .macts > .ma::after { content: ''; position: absolute; inset: -10px -7px; }
+  .m > .macts > .ma:last-child::after { right: -4px; }   /* (to the edge of the message: past it the feed would scroll sideways) */
+  /* (the hit area reaches over the end of the line above: a link there is pressed, not the button) */
+  .m:is(.user, .agent) { isolation: isolate; } .m.agent > .md a { position: relative; z-index: 1; }
+  /* the words of the owner (or the line under them: a file, a picture, "delivered"); the last paragraph, item or heading of the agent */
+  .m.user > :nth-last-child(2):not(.atts, .talk-part)::after,
+  .m.agent > .md:nth-last-child(2) > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+  .m.agent > .md:nth-last-child(2) > :is(ul, ol):last-child > li:last-child::after,
+  .m.agent > .meta:last-child::after { content: ''; display: inline-block; flex: none; width: var(--macts); height: 1px; }
+  /* …anything else ends above the buttons */
+  .m.user:has(> :is(.atts, .talk-part):nth-last-child(2)):has(> .macts > .ma) { padding-bottom: 36px; }
+  .m.agent:has(> .md:nth-last-child(2) + .macts > .ma):not(:has(> .md > :is(p, h1, h2, h3, h4, h5, h6, ul, ol):last-child)) { padding-bottom: 36px; }
 }
 .editbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin-bottom: 6px; border-radius: var(--r-2); background: var(--warn-soft); color: var(--warn); font-size: 12.5px; }
 .qcard { display: flex; align-items: center; gap: 8px; padding: 5px 10px; margin-bottom: 6px; border-radius: var(--r-2); background: var(--bg-3); border: 1px solid var(--line-1); font-size: 12.5px; }
@@ -709,11 +1196,74 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .qcard .asl:hover { text-decoration: underline; }
 .qcard .x { border: 0; background: transparent; color: var(--fg-3); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
 .qcard .x:hover { color: var(--bad); }
+/* the owner's answer to a bot's question waits without "×": when it goes, said in its place */
+.qcard .q-after { flex: none; white-space: nowrap; }
 .qcard.sched { border-style: dashed; }
+/* a queued message that waits for a slot of its bot, not only for the turn of its own conversation */
+.qcard.slot { border-style: dashed; }
+.qcard.slot > .muted { flex: none; white-space: nowrap; }
+.qcard.held > .muted { flex: none; white-space: nowrap; color: var(--warn-text); }
+/* the words of a hold and of a continuation wrap — "scheduled — waits for the pause to be lifted" is no short label; "×" that ends a bot's wait is a
+   press of 44 px under a finger or in a window as narrow as a phone, and the card wraps there */
+.qcard[data-queue-kind] > .muted, .qcard[data-waits="pause"] > .muted, .qcard[data-waits="limit"] > .muted, .qcard[data-waits="settings"] > .muted { flex: 0 1 auto; white-space: normal; }
+@media (any-pointer: coarse), (max-width: 599px) { .qcard { flex-wrap: wrap; } .qcard .x[data-wait-end] { min-width: 44px; min-height: 44px; } .qcard .end-sure { min-height: 44px; } }
+/* "End the wait?" in the place of "×" at a wake pressed once */
+.qcard .end-sure { flex: none; height: auto; min-height: 24px; padding: 2px 8px; font-size: 12px; white-space: nowrap; color: var(--fg-1); background: var(--bg-2); border: 1px solid var(--line-3); border-radius: 7px; }
+.qcard .end-sure[aria-disabled="true"] { opacity: .6; cursor: progress; }
+/* the queue's cards stand in the composer as before; one a hold keeps, on a phone or with its keyboard open — a height of its own and
+   a scroll of its own, and the words of the hold two lines at most: the field of the message stays on the screen */
+.qlist { display: contents; }
+@media (max-width: 599px), (pointer: coarse) and (max-height: 500px) {
+  .qlist.held { display: flex; flex-direction: column; flex: none; max-height: 124px; overflow-y: auto; overscroll-behavior: contain; }
+  html.kbd .qlist.held { max-height: 96px; }
+  .qlist.held .qcard:last-child { margin-bottom: 0; }
+  .composer-notice.held-why > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  /* (…and open whole at a touch, as the words below do — lib/unfold.ts) */
+  .chat-composer .composer-notice.held-why > span[aria-expanded="true"] { display: block; -webkit-line-clamp: none; max-height: 5.6em; max-height: 4lh; overflow-y: auto; overscroll-behavior: contain; --unfolded: 1; }
+  /* …and so are the words of a send that failed, of what a press of the host's inbox came to and of the outbox (whole in their
+     title): three lines of each took the feed's last room on a phone with its keyboard open */
+  .chat-composer .composer-error > span, .chat-composer [data-inbox-answer] > span, .chat-composer .composer-notice.outbox > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  /* …and cut words open whole at a touch, a click, Enter or the space bar, and fold again at the next (lib/unfold.ts: the element is a
+     button only while its words are cut; item 25 of the same reading): no cut by lines, four lines at most, the rest scrolls in its
+     place — the row with "Send" stays on the screen */
+  .chat-composer .composer-error > span[aria-expanded="true"], .chat-composer [data-inbox-answer] > span[aria-expanded="true"], .chat-composer .composer-notice.outbox > span[aria-expanded="true"] { display: block; -webkit-line-clamp: none; max-height: 5.6em; max-height: 4lh; overflow-y: auto; overscroll-behavior: contain; --unfolded: 1; }
+}
+html.kbd .chat-composer .composer-error > span, html.kbd .chat-composer [data-inbox-answer] > span, html.kbd .chat-composer .composer-notice.outbox > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html.kbd .chat-composer .composer-error > span[aria-expanded="true"], html.kbd .chat-composer [data-inbox-answer] > span[aria-expanded="true"], html.kbd .chat-composer .composer-notice.outbox > span[aria-expanded="true"] { display: block; -webkit-line-clamp: none; max-height: 5.6em; max-height: 4lh; overflow-y: auto; overscroll-behavior: contain; --unfolded: 1; }
+/* (words that are a button: the pointer says so, and the keyboard's ring keeps to their lines) */
+.chat-composer .composer-error > span[role="button"], .chat-composer [data-inbox-answer] > span[role="button"], .chat-composer .composer-notice.outbox > span[role="button"], .chat-composer .composer-notice.held-why > span[role="button"] { cursor: pointer; }
+.chat-composer .composer-error > span[role="button"]:focus-visible, .chat-composer [data-inbox-answer] > span[role="button"]:focus-visible, .chat-composer .composer-notice.outbox > span[role="button"]:focus-visible, .chat-composer .composer-notice.held-why > span[role="button"]:focus-visible { outline-offset: 1px; border-radius: 4px; }
+/* (with the keyboard open and such words over it the queue's place gives up a third of its height: the feed keeps a line of a message) */
+html.kbd .chat-composer:has(> .composer-error, > .live-slot > [data-inbox-answer]:not(.vh), > .composer-notice.outbox) .qlist.held { max-height: 64px; }
+/* (…and while words are open there — one at a time, two lines more at most — it gives up those two lines as well: the feed keeps its
+   line, the row with "Send" its place) */
+html.kbd .chat-composer:has(> .composer-error > span[aria-expanded="true"], > .live-slot > [data-inbox-answer] > span[aria-expanded="true"], > .composer-notice.outbox > span[aria-expanded="true"]) .qlist.held { max-height: 30px; }
+/* (the words of a hold opened with the keyboard open: the queue under them gives up the two lines they take — the row with "Send"
+   keeps its place) */
+html.kbd .chat-composer:has(> .live-slot > .composer-notice.held-why > span[aria-expanded="true"]) .qlist.held { max-height: 56px; }
 .composer .sched { color: var(--fg-3); }
 .m.sys.cut { color: var(--warn); }
+/* the host's inbox in a bot's conversation — "Host's inbox: queued 2 · not delivered 1" over its cards (in the queue's place, under its height
+   on a phone), "delivered" at a message of the feed that came through it, the words of a workspace that takes no message */
+.ib-count { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; padding: 0 2px; overflow-wrap: anywhere; }
+.ib-count > span { min-width: 0; }
+/* many records do not push the feed off the screen: their list has a height of its own and scrolls in itself (on a phone the queue's
+   place scrolls as a whole) */
+.ib-list { display: flex; flex-direction: column; flex: none; max-height: min(260px, 34vh); max-height: min(260px, 34dvh); overflow-y: auto; overscroll-behavior: contain; margin-bottom: 6px; }
+.ib-list > .ibc { flex: none; margin-bottom: 6px; }
+.ib-list > .ibc:last-child { margin-bottom: 0; }
+@media (max-width: 599px), (pointer: coarse) and (max-height: 500px) { .qlist.held > .ib-list { max-height: none; overflow: visible; margin-bottom: 0; } }
+/* words for a screen reader alone (what a send came to, when its record stands under the composer anyway): a plain span, nothing
+   in it for the keyboard; its live region takes no room and no gap of the composer then */
+.live-slot > .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.live-slot:has(> .vh:only-child) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* what stands behind the owner's words out of a messenger — the start of the message he replied to, a text he has forwarded */
+.m.user .talk-part { display: grid; gap: 1px; margin: 4px 0; padding: 2px 0 2px 9px; border: 0; border-left: 2px solid var(--line-3); color: var(--fg-2); font-size: 12.5px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12em; overflow: auto; }
+.m.user .talk-part > span { color: var(--fg-3); }
+.m.user .ib-done { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; font-size: 11px; color: var(--fg-3); }
+.composer-notice.ib-down > svg { color: var(--info-text); }
 
-/* worktree chip on a session in the tree (§4.3.6) */
+/* worktree chip on a session in the tree */
 .sess .wt { flex: none; font-size: 10.5px; color: var(--accent); border: 1px solid rgb(var(--accent-rgb) / .35); border-radius: 999px; padding: 0 5px; margin-left: 4px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the "Chat" section: the engine switch and the icons of the simple/incognito chat */
@@ -722,14 +1272,47 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .av.simple { background: rgb(var(--accent-rgb) / .14); color: var(--accent); }
 .av.incog { background: var(--bg-4); color: var(--fg-2); border: 1px dashed var(--line-3); }
 
-/* phone: height by visualViewport with the keyboard open (App.svelte), 16px input fields against iOS auto-zoom */
+/* The on-screen keyboard is open (App.svelte, `html.kbd`): the app is as high as what is seen of it. The home bar is under the
+   keyboard — the frame keeps no inset for it. */
+html.kbd .app { height: var(--app-h, 100dvh); border-bottom-width: 0; }
+/* …and the screen is low (a phone on its side; an unfolded Fold lying, where some 300 px are seen — `data-short`,
+   viewport.svelte.ts `lowScreen`): some 160 px are seen, and the top bar, the header of the conversation and its tabs (138 px
+   together) would leave the field no room. While the owner types in a conversation they step aside; the keyboard gone, they are
+   back. `data-kbd` (App.svelte) is either keyboard: the one of iOS (`kbd`) and the one of Chrome on Android, which shrinks the
+   window itself (`interactive-widget=resizes-content`, viewport.svelte.ts) — there, too, the frame keeps no inset for the home bar
+   under it. A phone upright with Chrome's keyboard is not a low screen: its section bar stays, as it did. */
+html[data-kbd][data-short] .app { border-bottom-width: 0; }
+html[data-kbd][data-short] .main:has(.thread .chat-composer:focus-within) > .top,
+html[data-kbd][data-short] .thread:has(.chat-composer:focus-within) > .t-head,
+html[data-kbd][data-short] .thread .pane:has(.chat-composer:focus-within) > .tabs { display: none; }
+/* …and so does the notice "Your decision is needed · … To the request" of a conversation that waits: in a column of 300 px it is two lines, and
+   the field with its row of buttons no longer fitted the 160 px. The line of the state over the field says "waiting for you" the while (and so
+   does the mark on "Chat" of a bot's row once the keyboard is gone), the request is a card of the feed */
+html[data-kbd][data-short] .thread .chat-composer:focus-within > .composer-notice.decision { display: none; }
+/* A low screen under a finger (`data-short`). Its top bar was 44 px before the other screens' (now every bar under a finger is as high,
+   below). With a mouse a low window keeps its bar. */
+@media (pointer: coarse) {
+  /* …and the composer of a conversation is low there. An unfolded Fold lying (841×600) is a low screen whose conversation stays in
+     height — the field under the feed, the whole width: laid out in width the field stood in the lower right corner under an empty
+     column. The feed gets what the composer gives up: the paddings of a phone (the low rows and the field from one line are the rule of
+     every finger). Its line of the state is as on any screen — the context and the subscription's window are buttons with their menus
+     there; the rules of a screen lower than 500 px below, which the keyboard brings, make that line words. A card of the canvas keeps
+     its composer. */
+  html[data-short] .thread .chat-composer { padding: 6px; }
+}
+/* …and a conversation laid out in width there (Chat.svelte, SimpleChat.svelte: `data-side-lower`) keeps its vertical paddings small:
+   the height is the feed's. The header and the tabs stay above it, the whole width. */
+html .content:has(> .thread .chat[data-side-lower]) { padding-top: 4px; padding-bottom: 4px; }
+html .thread:has(.chat[data-side-lower]) > .t-head { margin-bottom: 2px; }
+html .thread .pane:has(.chat[data-side-lower]) > .tabs { margin-bottom: 0; }
+/* phone: with the keyboard open the bottom section bar is hidden; 16px input fields against iOS auto-zoom */
 @media (max-width: 599px) {
-  html.kbd .app, html.kbd .app.insp, html.kbd .app.nopanel, html.kbd .app.nopanel.insp { height: var(--app-h, 100dvh); grid-template-rows: minmax(0, 1fr) 0; }
+  html.kbd .app, html.kbd .app.insp, html.kbd .app.nopanel, html.kbd .app.nopanel.insp { grid-template-rows: minmax(0, 1fr) 0; }
   html.kbd .tabbar { display: none; }
   textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]), select { font-size: 16px !important; }
 }
 
-/* message search (slice 34): the matches block in the panel and the highlight of the found message in the chat */
+/* message search: the matches block in the panel and the highlight of the found message in the chat */
 .panel .hits { border-bottom: 1px solid var(--line-1); padding: 4px 0 4px; }
 .panel .hits .hh { padding: 4px 10px 2px; display: flex; align-items: center; gap: 6px; }
 .panel .hits .hit { display: flex; gap: 8px; align-items: flex-start; width: 100%; height: auto; min-height: 0; text-align: left; padding: 6px 10px; border: 0; background: transparent; color: var(--fg-1); cursor: pointer; border-radius: 0; line-height: 1.35; }
@@ -743,44 +1326,64 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .chat .m.hit { outline: 2px solid var(--accent); outline-offset: 2px; animation: hitfade 3s ease-out forwards; }
 @keyframes hitfade { 0%, 60% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
 .kpi .csv { margin-left: 6px; font-size: 10.5px; padding: 1px 6px; vertical-align: middle; }
+/* ("Export CSV" made the first label as high as a button — 24 px, under a finger 44 —, and its number stood 5–13 px under its
+   neighbours'; the four numbers of an unfolded Fold and a tablet stand two and two, not three and one) */
+.kpi .csv { position: relative; height: 18px; margin-block: -1px; }
+@media (pointer: coarse) { .kpi .csv { min-height: 18px !important; } .kpi .csv::after { content: ''; position: absolute; inset: -14px -4px; } }
+@media (min-width: 600px) and (max-width: 859px) { :root:not([data-span="book"]) .kpis { grid-template-columns: 1fr 1fr; } }
 
-/* MCP servers (slice 36): the list and form in "Settings", chips and the skills popup in the composer */
-.mcp-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; }
-.mcp-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--line-1); border-radius: var(--r-1); background: var(--bg-3); font-size: 12.5px; }
-.mcp-form textarea { min-height: 44px; font-size: 12px; }
+/* the skills chip and popup in the composer (the MCP servers of "Settings" — lib/mcpskills.css) */
 .chat .tools .ctl.skills.on { color: var(--accent); }
 .chat .modes.skills-pop label.mode { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .chat .modes.skills-pop label.mode input { margin: 0; }
+/* "Manage skills" at the foot of the popup: a link to "Settings → Skills"; 44 px high under a finger */
+.chat .modes.skills-pop .skills-manage { display: inline-flex; align-items: center; gap: 6px; margin: 0 10px 8px; color: var(--fg-2); text-decoration: underline dotted rgb(var(--accent-rgb) / .7); text-underline-offset: 3px; }
+.chat .modes.skills-pop .skills-manage:hover { color: var(--accent); }
+@media (pointer: coarse) { .chat .modes.skills-pop .skills-manage { min-height: 44px; } }
 .chat .m.user .sk { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
-@media (max-width: 599px) { .mcp-row { grid-template-columns: 1fr auto; } .mcp-row .ell { grid-column: 1 / -1; } }
 
 /* the "UI updated" banner — above everything, centered at the top */
-.upd-banner { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 999px; background: var(--bg-2); border: 1px solid rgb(var(--accent-rgb) / .5); box-shadow: var(--shadow-3); font-size: 13px; max-width: calc(100vw - 24px); }
+.upd-banner { position: fixed; top: calc(10px + var(--sat)); left: 50%; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 999px; background: var(--bg-2); border: 1px solid rgb(var(--accent-rgb) / .5); box-shadow: var(--shadow-3); font-size: 13px; max-width: calc(100vw - 24px - 2 * max(var(--sal), var(--sar))); }
 .upd-banner .sm.primary { border-radius: 999px; }
 
 /* Failed refreshes leave the last data visible and offer a reachable retry. */
 .load-warning { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--warn); border-radius: var(--r-2); background: var(--warn-soft); color: var(--fg-1); }
 .load-warning > span { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
-.inbox .who, .inbox .opts, .inbox .acts { flex-wrap: wrap; }
+.inbox .who:not(.one), .inbox .opts, .inbox .acts { flex-wrap: wrap; }
+/* (its sign or "open" stood alone on a line, and the head was up to 96 px high) */
+@media (max-width: 599px) { .inbox .item .who:not(.one) > .ask-task { order: 1; flex: 1 0 100%; max-width: none; } }
 .mcard > button { margin-top: 10px; width: 100%; }
 
 /* Keep the compact desktop density, but provide finger-sized hit areas on touch devices. */
+/* The bars: the top bar is as high as its buttons are to a finger, 44 px, on every screen — it was 56 px, on a phone 52, on a low screen 44
+   with a switch that had lost the top and the bottom of its frame. The switch in it is 34 px high to the eye; what is pressed is 44 px
+   (`::after`). */
 @media (pointer: coarse) {
-  :root, :root[data-density="compact"] { --row-h: 44px; --top-h: 56px; }
+  :root, :root[data-density="compact"] { --row-h: 44px; --top-h: 44px; }
   button { min-height: 44px !important; min-width: 44px !important; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select { min-height: 44px !important; font-size: 16px !important; }
   textarea { font-size: 16px !important; }
   summary { min-height: 44px; }
   .seg { height: auto; }
-  .p-head { min-height: 56px; }
+  /* (what is framed in the bar — a list, "Open in advanced", "Resume" — is as high as the switch. A list can have no `::after`: what is seen of it is
+     its padding box, and its transparent border is pressed as well) */
+  .top button:not(.switch) { position: relative; height: 34px; min-height: 34px !important; }
+  .top button:not(.switch)::after { content: ''; position: absolute; inset: -6px 0; }
+  .top select, .top select:is(:hover, :focus) { height: 44px; margin-inline: -4px; border: 5px solid transparent; border-radius: 15px; background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--line-2); }
+  .top select:focus { box-shadow: inset 0 0 0 2px rgb(var(--accent-rgb) / .6); }
+  .top .seg { padding: 2px; }
+  .top .seg button { position: relative; height: 28px; min-height: 28px !important; }
+  .top .seg button::after { content: ''; position: absolute; inset: -9px -1px; }
+  .panel .p-head { min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
   .p-head .icon, .c-head .icon, .top .icon { flex-shrink: 0; }
-  /* card header on touch is one row: the title with an ellipsis, buttons in a row; a collapsed card (§4.5) — only this row */
+  .filters button { position: relative; height: 28px; min-height: 28px !important; min-width: 36px !important; }
+  .filters button::after { content: ''; position: absolute; inset: -9px -3px; }
+  /* card header on touch is one row: the title with an ellipsis, buttons in a row; a collapsed card — only this row */
   .c-head { height: auto; min-height: 48px; flex-wrap: nowrap; }
   .c-head .acts { margin-left: auto; flex: none; }
-  .c-head .ttl { min-width: 0; flex: 1 1 auto; }
-  .c-head .meta { display: none; }
+  .c-head .c-mid > .ttl { min-width: 0; flex: 1 1 auto; }
+  .c-head .c-mid > .meta { display: none; }
   .card.collapsed .c-head .acts > button:not(:last-child) { display: none; }
-  .m.user .macts { gap: 4px; }
   .tabbar .tb { flex: 1 1 0; min-width: 44px !important; }
   .palette .mi, .menu .mi, .sheet .mi { white-space: normal; }
   .qcard { flex-wrap: wrap; }
@@ -793,10 +1396,27 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .card:focus-within .grip { opacity: .9; }
 
+/* Two lines of "Workspaces" made the bar 72 px high on every phone, for 0.6 px the words lacked at 412 px. The words stand in one line and the bar is 58
+   px while every one of them fits its button — with Inter from 375 px, 7.37 of the letters' size for the longest —; App.svelte (`barLines`) looks whether
+   they do, and where they do not — a narrower phone, a wider font of a scheme or of the owner's — the bar is 72 px and the words take two lines
+   (`data-bar`). (In Spanish the bar says "Puestos": state.svelte.ts `SECTIONS`, `tab`.) */
 @media (max-width: 599px) {
-  :root { --tabbar-h: 72px; }
-  .tabbar .tb { flex: 1 1 0; min-width: 44px; padding: 4px 2px; }
-  .tabbar .tb > span:not(.count) { white-space: normal; max-width: 100%; line-height: 1.15; }
+  :root { --tabbar-h: 58px; } :root[data-bar="two"] { --tabbar-h: 72px; }
+  .tabbar .tb { flex: 1 1 0; min-width: 44px; padding: 4px 0; font-size: clamp(9.9px, 2.64vw, 10.5px); }
+  .tabbar .tb > span:not(.count) { max-width: 100%; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :root[data-bar="two"] .tabbar .tb { font-size: 10.5px; }
+  :root[data-bar="two"] .tabbar .tb > span:not(.count) { white-space: normal; overflow: visible; }
+}
+
+/* A small phone on its side, 568×320: it is as narrow as a phone upright and has a third of its height. The lower bar goes without its words, the list of the
+   chats without its foot, the field without the notice of a request that stands beside it (the buttons of the field were out of its 141 px, and not one chat
+   of the list was seen) */
+@media (pointer: coarse) and (max-width: 599px) and (max-height: 360px) {
+  :root, :root[data-bar="two"] { --tabbar-h: 44px; }
+  .tabbar { padding-block: 0 env(safe-area-inset-bottom); align-items: center; }
+  .tabbar .tb { padding: 0; min-height: 44px !important; }
+  .tabbar .tb > span:not(.count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* (not seen, and said: the names of the buttons) */
+  .panel .p-foot, .composer-notice.decision { display: none; }
 }
 
 @media (pointer: coarse) { .rail { overflow-y: auto; } .rail .nav { flex-shrink: 0; } }
@@ -815,50 +1435,245 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .switch::before { content: ""; position: absolute; width: 36px; height: 20px; top: 12px; left: 4px; border-radius: 999px; background: var(--line-3); transition: background var(--dur); }
   .switch.on::before { background: var(--accent); }
   .switch::after { top: 14px; left: 6px; }
-  .chat .slider { flex-wrap: wrap; max-width: 100%; }
-  .chat .slider .dot { position: relative; background: transparent !important; box-shadow: none !important; }
-  .chat .slider .dot::before { content: ""; position: absolute; width: 14px; height: 14px; top: calc(50% - 7px); left: calc(50% - 7px); border-radius: 50%; background: var(--line-3); }
-  .chat .slider .dot.past::before { background: rgb(var(--accent-rgb) / .45); }
-  .chat .slider .dot.on::before { background: var(--accent); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .25); }
+  /* (one that is only drawn, in a row that is pressed whole: as it is under a mouse) */
+  span.switch::before { content: none; }
+  span.switch::after { top: 2px; left: 2px; }
 }
 
 @media (pointer: coarse) {
   input[type="range"] { min-height: 44px; }
-  .chat .range { background-size: 100% 8px; background-repeat: no-repeat; background-position: center; }
-  .chat .ep-steps { flex-wrap: wrap; gap: 4px; }
 }
 
 .composer-short-context { display: none; }
 @media (pointer: coarse) and (max-height: 500px) {
   .composer-state { min-height: 20px; }
   .composer-state .composer-context, .composer-state .composer-mode-summary, .composer-state .composer-limit:not(.warn):not(.bad) { display: none; }
-  .composer-short-context { display: inline-flex; gap: 4px; font-size: 12px; color: var(--fg-2); }
+  .composer-short-context { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-2); }
   .chat-composer .composer-input textarea { max-height: 60px !important; }
 }
 
 /* Phone chat spacing: compact information and action rows. */
 .composer-compact-mode { display: none; }
-.composer-short-context.warn { color: var(--warn); }
+/* (a phone on its side is wider than the rule below asks: the mode had 156 px free over the field and was not said) */
+@media (pointer: coarse) and (max-height: 500px) { .composer-compact-mode { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; font-size: 12px; color: var(--fg-2); } }
+.composer-short-context.warn { color: var(--warn-text); }
 @media (max-width: 599px) {
-  .work-top, .chat-top { height: 52px; }
   .work-top .seg, .chat-top .seg { padding: 2px; }
   .chat-composer { padding: 6px; gap: 4px; }
   .composer-state { min-height: 20px; gap: 6px; }
   .composer-state .composer-context, .composer-state .composer-mode-summary, .composer-state .composer-limit:not(.warn):not(.bad) { display: none; }
   .composer-state .composer-limit { height: 22px; padding: 0 3px; }
-  .composer-status { flex: 1; overflow: hidden; white-space: nowrap; }
-  .composer-compact-mode { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 84px; font-size: 12px; color: var(--fg-2); }
+  .composer-status { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .composer-compact-mode { display: inline-flex; flex: 0 100000 auto; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--fg-2); }
   .composer-short-context { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; color: var(--fg-2); }
   .chat-composer .composer-input textarea { min-height: 44px; padding: 2px 3px; line-height: 1.4; }
   .composer-toolbar { gap: 4px; }
 }
-@media (max-width: 599px), (pointer: coarse) and (max-height: 500px) and (max-width: 1099px) {
+@media (max-width: 599px), (pointer: coarse) {
   .chat-composer .composer-toolbar button { height: 32px; min-height: 32px !important; }
 }
 
-/* tree from the offline snapshot (docs/agents-ux.md §9.8): the same strip as on a refresh failure, but with the snapshot time */
+/* tree from the offline snapshot: the same strip as on a refresh failure, but with the snapshot time */
 .load-warning.ws-offline { background: var(--warn-soft); }
 
-/* outbox without a network (docs/agents-ux.md §9.9) */
+/* outbox without a network */
 .chat-composer .composer-notice.outbox { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-color: var(--warn); background: var(--warn-soft); }
 .chat-composer .composer-notice.outbox > span { flex: 1; min-width: 120px; }
+
+/* ---------- a fold ---------- lib/fold.svelte.ts and index.html say it on the root: `data-span`, and where the fold lies —
+   `--fold-x`, `--fold-w` (book), `--fold-y`, `--fold-h` (tabletop). Nothing — no text, no button, no part of a field — lies on the
+   band of the fold; a background and a line may. */
+/* book: two pages side by side. The rail and the list of the section ("Workspaces", "Chat", "Bots") on the left page, up to the fold;
+   the main area on the right page, from the end of the fold. The list is a column there whatever the width of the window (a Fold of 690
+   px would make it a drawer): it has a page of its own, and the button that slides it out is not needed. The inspector does not stand
+   beside the conversation: opened, it takes the right page, as on a narrow screen (App.svelte shuts it when the screen folds). */
+:root[data-span="book"] {
+  .app:not(.nopanel) { grid-template-columns: var(--rail-w) calc(var(--fold-x) - var(--sal) - var(--rail-w)) minmax(0, 1fr) 0; }
+  .app:not(.nopanel) > .main, .app:not(.nopanel) .bots-stage { grid-column: 3; margin-left: var(--fold-w); }
+  .app:not(.nopanel) .panel { display: flex !important; grid-column: 2; position: relative; inset: auto; width: auto; transform: none; transition: none; box-shadow: none; z-index: auto; }
+  .scrim, .burger { display: none !important; }
+  /* …the inspector is the right page while it is open: the conversation under it is put away (it keeps its place and its scroll), the
+     list on the left page stays at hand — no veil over it; it is shut by its "×". Its width is the page's: no "wider" and "narrower" */
+  .inspector { grid-column: 3; grid-row: 1; position: absolute; top: 0; bottom: 0; right: 0; left: var(--fold-w); width: auto; z-index: 45; box-shadow: none; }
+  .insp .insp-scrim, .side-wider, .side-narrower { display: none; }
+  .app.insp > .main { visibility: hidden; }
+  /* the main area is one page (338 px on a Fold5, 540 on a Duo): it is laid out as a phone of its width — the canvas in one column
+     where two would not fit, the cards in their place; the title of "Chat" gives way to its buttons, as on a phone */
+  .canvas.c0, .canvas.c1, .canvas.c2, .canvas.c3, .group, .boards:is(.c0, .c1, .c2, .c3) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .card { grid-column: auto !important; }
+  .chat-top .title { display: none; }
+  /* A section without a list ("Inbox", "Models", "Settings", the places of "Automations" but its bots): its main area lies on both
+     pages, and the content decides how — two columns, one a page, where it divides ("Inbox": what waits on the left, what is done on the
+     right; "Models": the numbers and the defaults on the left, the routes and the models on the right; "Settings": the list of its parts
+     on the left, the part on the right), else the right page alone (the routines, the runs, the templates, the skills). The top bar: its
+     title on the left page, its buttons on the right one. `--page-l` — what the left page has beside the rail, `--page-r` — the right
+     page. */
+  --page-l: calc(var(--fold-x) - var(--sal) - var(--rail-w));
+  --page-r: calc(100vw - var(--fold-x) - var(--fold-w) - var(--sar));
+  .app.nopanel > .main > .top > .title { flex: 0 1 auto; min-width: 0; max-width: calc(var(--page-l) - 28px); }
+  .app.nopanel > .main > .top > .sp { flex: 1 0 calc(var(--fold-w) + 28px); }
+  .app.nopanel > .main > .top > :is(.seg, select) { max-width: calc(var(--page-r) - 28px); overflow: auto hidden; scrollbar-width: none; }
+  /* (a switch that scrolls sideways cuts the hit area of its buttons: they are as high as the bar themselves) */
+  @media (pointer: coarse) { .app.nopanel > .main > .top > .seg { padding-block: 0; } .app.nopanel > .main > .top > .seg button { height: 40px; min-height: 40px !important; } }
+  .app.nopanel > .main > .content { padding-left: 14px; padding-right: 14px; }
+  .app.nopanel > .main > .content .inbox, .app.nopanel > .main > .content .settings, .app.nopanel > .main > .content.page.numbers { display: grid; grid-template-columns: calc(var(--page-l) - 28px) minmax(0, 1fr); column-gap: calc(var(--fold-w) + 28px); max-width: none; margin: 0; align-items: start; }
+  .app.nopanel > .main > .content .settings > .subnav { flex-direction: column; overflow: visible; padding-bottom: 0; }
+  .app.nopanel > .main > .content .settings > .subnav button { flex: none; }
+  /* (`.numbers` is said by Models.svelte itself, and `.asked` below by the composer. Asked of the page with `:has()`, they ended in a compound that names nothing —
+     `> *`, `> :not(…)` —, and one such rule has the browser restyle all there is on the page at every change of it: each conversation drawn on a canvas of 34 cost
+     half a second) */
+  /* …"Models": the two pages are two columns that do not share rows — the numbers, the defaults and the budget one under the other on the
+     left, the routes and the models (`.mpage-r`, Models.svelte) a column of their own on the right, across all the rows of the left; the last
+     row takes what the right column is higher by */
+  .app.nopanel > .main > .content.page.numbers { grid-auto-flow: row; grid-template-rows: auto auto auto 1fr; row-gap: 0; }
+  .app.nopanel > .main > .content.page.numbers > * { grid-column: 1; max-width: none; margin: 0 0 16px; min-width: 0; }
+  .app.nopanel > .main > .content.page.numbers > .mpage-r { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 16px; margin: 0; }
+  .app.nopanel > .main > .content.page.numbers > .mpage-r > * { max-width: none; margin: 0; min-width: 0; }
+  .app.nopanel > .main > .content.page.numbers > .two { grid-template-columns: minmax(0, 1fr); }
+  .app.nopanel > .main > .content.page.numbers .h-sec { flex-wrap: wrap; }
+  .app.nopanel > .main.routines-main { margin-left: calc(var(--page-l) + var(--fold-w)); }
+  /* …and the workflows: a strip or a list is one page wide. Their main area stands in the wrapper of the section (`.bots`, no box of its own), where a rule of
+     `.app > .main` does not find it */
+  .app .bots > .main.flows-main { margin-left: calc(var(--page-l) + var(--fold-w)); }
+}
+/* tabletop: one half above the other — the upper one is for reading, the lower one for the hands. The layout is the phone's at any
+   width: one area at a time, the sections in the bar at the bottom (no rail), the list and the inspector slide out over the screen. The
+   main area ends at the fold, and a section scrolls above it. Under the fold — what is pressed and typed: the composer of the
+   conversation with the agent's request at its top (Chat.svelte, SimpleChat.svelte: `data-lower`), the head, the search, the switches
+   and the filters of a list, the navigation. A section with none of that has the navigation alone there. No box here is fixed to the
+   window: the conversation's pane and its thread are containers (SessionPane `pane`, `.thread`), and a container holds a fixed box of
+   its own — the halves are rows of a grid, measured from a top that is known. */
+:root[data-span="tabletop"] {
+  --low-top: calc(var(--fold-y) + var(--fold-h));
+  .app, .app.insp, .app.nopanel, .app.nopanel.insp { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(var(--fold-y) - var(--sat)) minmax(0, 1fr) calc(var(--tabbar-h) + var(--sab)); border-bottom-width: 0; }
+  .rail { display: none; }
+  .app > .main, .app .bots-stage, .app .bots > .main.flows-main { grid-column: 1; grid-row: 1; margin-left: 0; }
+  /* …a conversation shown in the main area takes the lower half too: its composer stands there (a bot's view over the conversation
+     — `.vconv.off`, Bots.svelte — is a section of its own) */
+  .app > .main:has(.chat[data-lower]):not(:has(.vconv.off)), .app .bots-stage:has(.chat[data-lower]):not(:has(.vconv.off)) { grid-row: 1 / 3; }
+  .app .panel { display: flex !important; grid-column: 1; grid-row: 1 / 3; position: absolute; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); z-index: 40; transform: translateX(calc(-100% - var(--sal))); transition: transform .22s ease; box-shadow: var(--shadow-3); }
+  .app.popen .panel { transform: none; }
+  .app.nopanel .panel { display: none !important; }
+  .scrim { display: block; position: absolute; inset: 0; z-index: 39; background: rgb(0 0 0 / .45); }
+  .app:not(.popen) .scrim { display: none; }
+  .burger { display: inline-flex; }
+  .nopanel .burger { display: none !important; }
+  /* (both lines of the row: an absolutely placed item of a grid with one line given reaches the container's edge from it) */
+  .inspector { grid-column: 1; grid-row: 1 / 2; position: absolute; top: 0; bottom: 0; right: 0; left: auto; height: auto; width: min(360px, 100%); z-index: 45; box-shadow: var(--shadow-3); }
+  .insp .insp-scrim { display: block; position: absolute; inset: 0; background: rgb(0 0 0 / .35); z-index: 44; }
+  .tabbar { display: flex; grid-row: 3; grid-column: 1; border-top: 1px solid var(--line-1); background: var(--bg-1); justify-content: space-around; align-items: flex-start; padding: 6px 4px calc(6px + var(--sab)); }
+  .tabbar .tb { position: relative; height: auto; background: transparent; border: 0; color: var(--fg-3); display: grid; place-items: center; gap: 3px; font-size: 10.5px; padding: 4px 8px; min-width: 56px; border-radius: 10px; }
+  .tabbar .tb.active { color: var(--accent); }
+  .tabbar .tb .count { position: absolute; top: 0; right: 6px; }
+  /* the list in its drawer (its top is the frame's): the rows above the fold; its head, search, switches and filters and its foot
+     under it */
+  .app .panel > .p-body { order: -1; flex: none; height: calc(var(--fold-y) - var(--sat)); margin-bottom: var(--fold-h); border-bottom: 1px solid var(--line-1); }
+  .app .panel > .p-head { padding-top: 10px; }
+  /* the conversation of the main area: the feed ends at the fold, the composer — with the agent's open request at its top — stands
+     at the top of the lower half; a long request scrolls there, the field stays in sight. `--el-top` — the top of the conversation
+     (fold.svelte.ts `foldTop`): its rows above the fold are as high as the fold leaves them */
+  .chat[data-lower] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) var(--fold-h) calc(100% + var(--el-top, 0px) - var(--fold-y) - var(--fold-h)); row-gap: 0; }
+  .chat[data-lower] > * { grid-column: 1; grid-row: 2; }
+  .chat[data-lower] > :is(.tasks, .incog) { grid-row: 1; margin-bottom: 6px; }
+  .chat[data-lower] > :is(.cached-mark, .load-warning) { margin-bottom: 6px; }
+  .chat[data-lower] > :is(.log, .msgs) { grid-row: 3; }
+  .chat[data-lower] > :is(.jump, .latest) { grid-row: 3; align-self: end; justify-self: center; margin-bottom: 8px; }
+  .chat[data-lower] > .chat-composer { grid-row: 5; align-self: start; margin-top: 8px; max-height: calc(100% - 16px); min-height: 0; }
+  .chat[data-lower] > .chat-composer > * { flex-shrink: 0; }
+  .chat[data-lower] > .chat-composer.overfull { overflow: hidden auto; overscroll-behavior: contain; }
+  /* …and what pops over the field — the commands "/", the skills, the system prompt of the simple chat — lies on the lower half too, the
+     half of the field and of the button it came from: the composer goes to the bottom of the half while it is open, and it stands over the
+     field up to the end of the fold, scrolling in itself when it is higher (Chat.svelte `fitAbove`, SimpleChat.svelte `fitSystem`); the
+     composer does not cut it. With the keyboard up the halves give way (below). */
+  .chat[data-lower] > .chat-composer:has(> .popup, > .skills-pop, > .syspop) { overflow: visible; align-self: end; }
+  .chat[data-lower] > .chat-composer > .lower-ask { flex: 0 1 auto; min-height: 64px; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+  .chat[data-lower] > .chat-composer > .lower-ask > .m { margin: 0; }
+  /* …the lower half is low (278–480 px on the folding screens of the measurement): the composer is as compact as on a low screen
+     (`max-height: 480px` and `(pointer: coarse) and (max-height: 500px)` above) — no hints, the mode and the effort in "Parameters",
+     the field up to three lines — so the request and the field are seen together */
+  @media (min-width: 600px) { .chat[data-lower] .composer-narrow { display: inline-flex; } .chat[data-lower] .composer-secondary { display: none !important; } }
+  .chat[data-lower] :is(.composer-hint, .composer-notice.info) { display: none; }
+  .chat[data-lower] > .chat-composer { gap: 4px; }
+  .chat[data-lower] .composer-input textarea { min-height: 44px; max-height: 72px !important; }
+  /* …and while the agent's request stands over the field, the field gives it room: no words of the state (the card says the agent waits,
+     the mode is in "Parameters"), smaller paddings — the card with its buttons and the field fit the lower half of a Fold5. What the line
+     holds to press stays, as a phone keeps it: "Stop reading" and the warning of a limit with its menu; the line is gone while it holds
+     neither */
+  .chat[data-lower] > .chat-composer.asked { padding-top: 6px; padding-bottom: 6px; }
+  .chat[data-lower] > .chat-composer.asked > .composer-state { justify-content: flex-end; min-height: 0; }
+  .chat[data-lower] > .chat-composer.asked > .composer-state > :not(.composer-reading, .composer-limit.warn, .composer-limit.bad) { display: none; }
+  .chat[data-lower] > .chat-composer.asked > .composer-state:not(:has(> .composer-reading, > .composer-limit.warn, > .composer-limit.bad)) { display: none; }
+  .chat[data-lower] > .chat-composer.asked .composer-input textarea { min-height: 44px; height: 44px; }   /* (one line until typed in, a target of 44 px: it grows as it is typed in, to three lines) */
+  .chat[data-lower] > .chat-composer.asked { margin-top: 4px; max-height: calc(100% - 8px); }
+  .chat[data-lower] > .chat-composer > .lower-ask .m.perm { padding-top: 6px; padding-bottom: 6px; }
+  .chat[data-lower] > .chat-composer > .lower-ask .m.perm pre { margin-top: 4px; margin-bottom: 4px; }
+  /* …and what stands under the conversation in its area keeps no padding below it: the lower half is the composer's */
+  .content:has(> .thread .chat[data-lower]) { padding-bottom: 0; }
+  /* the list of bots of a phone (Bots.svelte `phoneList`): the rows above the fold; the switch, "＋" and the filters under it */
+  .app .bots-stage:has(.bots-phone-list) { grid-row: 1 / 3; }
+  .bots-main:has(> .bots-phone-list) > .bots-phone-list { order: -1; flex: none; height: calc(var(--fold-y) - var(--sat)); margin-bottom: var(--fold-h); border-bottom: 1px solid var(--line-1); }
+  .bots-main:has(> .bots-phone-list) > .bots-top { border-bottom: 0; }
+  .bots-main > .bots-lower { padding: 4px 10px 8px; }
+  /* the form of a bot ("New bot", a bot's "Settings"): its cards scroll above the fold, its line of buttons stands under it, at the top of
+     the lower half. `--el-top` — the top of the form (BotForm.svelte, `foldTop`); a form too low for a field over its line (`loose`) scrolls
+     whole, as it does anywhere */
+  .app .bots-stage:has(.bots-main .bot-form) { grid-row: 1 / 3; }
+  .bots-main .bot-form:not(.loose) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(var(--fold-y) - var(--el-top, 0px)) var(--fold-h) minmax(0, 1fr); }
+  .bots-main .bot-form:not(.loose) > .fscroll { grid-row: 1; }
+  .bots-main .bot-form:not(.loose) > .foot { grid-row: 3; align-self: start; }
+}
+/* A tabletop with an on-screen keyboard up (`data-kbd`, App.svelte: either keyboard): the keyboard covers the lower half, so the halves
+   give way while the owner types — the main area takes what is seen, the field the owner types in at its bottom, above the keyboard
+   (the rules for the keyboard act as everywhere); the keyboard gone, the halves are back. The fold itself stays: its thresholds are
+   measured without the keyboard (fold.svelte.ts). */
+:root[data-span="tabletop"][data-kbd] {
+  .app, .app.insp, .app.nopanel, .app.nopanel.insp { grid-template-rows: minmax(0, 1fr) 0 0; }
+  .tabbar { display: none; }
+  .app > .main, .app .bots-stage, .app .bots > .main.flows-main, .app > .main:has(.chat[data-lower]):not(:has(.vconv.off)), .app .bots-stage:has(.chat[data-lower]):not(:has(.vconv.off)) { grid-row: 1 / -1; }
+  .chat[data-lower] { display: flex; flex-direction: column; gap: 6px; }
+  /* (the composer is no higher than what is seen — it gives way in the column, the feed first: the agent's request over the field scrolls in
+     its place, and the field and its row of buttons stay seen over the keyboard — a long request pushed them under it) */
+  .chat[data-lower] > .chat-composer { margin-top: 0; flex: 0 1 auto; min-height: 0; max-height: 100%; align-self: stretch; }
+  .chat[data-lower] > :is(.jump, .latest) { align-self: center; margin-bottom: 0; }
+  .app .panel { grid-row: 1 / -1; }
+  .app .panel > .p-body { order: 0; flex: 1 1 auto; height: auto; margin-bottom: 0; }
+  /* …and what is seen is low (the upper half): while the owner types in a conversation, its top bar, header and tabs step aside, as on a
+     low screen with a keyboard (`html[data-kbd][data-short]` above) — the field and some of the feed stay seen */
+  .main:has(.thread .chat-composer:focus-within) > .top, .thread:has(.chat-composer:focus-within) > .t-head, .thread .pane:has(.chat-composer:focus-within) > .tabs { display: none; }
+  .bots-main:has(.chat-composer:focus-within) > .top { display: none; }
+  .main.chat-main:has(.chat-composer:focus-within) > .top { display: none; }
+  /* …and the form of a bot is one column again: its line of buttons at the bottom of what is seen, over the keyboard */
+  .bots-main .bot-form { display: flex; }
+}
+/* What opens over the app lies on one page of a book and on one half of a tabletop, never across the fold; the veil under a sheet or a
+   window covers the whole screen, as it does elsewhere. A book: the sheet ("More"), the palette, the windows (a name, the channels of
+   a conversation), the form of a mode as a sheet (ModePanel.svelte), the messages and the bar of an update — on the right page; a menu
+   opens on the page of its button (menu.svelte.ts). A tabletop: the sheets and the windows on the lower half, the palette on the upper
+   one; a menu on the half of its button. */
+:root[data-span="book"] {
+  .sheet:not(.mode-panel) { padding-left: calc(var(--fold-x) + var(--fold-w)); }
+  .palette { padding-left: calc(var(--fold-x) + var(--fold-w) + 8px); padding-right: calc(var(--sar) + 8px); }
+  :is(.rename-scrim, .ntf-scrim) { padding-left: calc(var(--fold-x) + var(--fold-w) + 16px); }
+  .mode-panel.sheet { left: calc(var(--fold-x) + var(--fold-w)); right: 0; width: auto; max-width: none; margin: 0; }
+  .toasts { max-width: calc(var(--page-r) - 32px); }
+  .upd-banner { left: calc(var(--fold-x) + var(--fold-w) + var(--page-r) / 2); max-width: calc(var(--page-r) - 16px); }
+}
+:root[data-span="tabletop"] {
+  .sheet:not(.mode-panel) .box { max-height: calc(100dvh - var(--fold-y) - var(--fold-h) - 8px); overflow: auto; }
+  :is(.rename-scrim, .ntf-scrim) { padding-top: calc(var(--fold-y) + var(--fold-h) + 8px); }
+  :is(.rename-dlg, .ntf-dlg) { max-height: calc(100dvh - var(--fold-y) - var(--fold-h) - 16px - var(--sab)); overflow: auto; }
+  .mode-panel.sheet { max-height: calc(100dvh - var(--fold-y) - var(--fold-h) - 8px); }
+  .palette { padding-top: calc(var(--sat) + 8px); }
+  .palette .res { max-height: calc(var(--fold-y) - var(--sat) - 16px - 110px); }
+  /* the messages: over the navigation and no higher than the lower half — as many as fit it, the older scroll up out of it, the newest in
+     sight (Toasts.svelte). (The padding and the margin keep their shadows uncut by the box.) */
+  .toasts { bottom: calc(var(--tabbar-h) + var(--sab) + 12px); max-height: calc(100dvh - var(--fold-y) - var(--fold-h) - 4px - var(--tabbar-h) - var(--sab)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 12px; margin: -12px; }
+}
+/* …and with the on-screen keyboard up (`data-kbd`) the lower half is under it: a window — the name of a conversation puts the focus in its
+   field at once, and under a finger the keyboard comes up — stands on what is seen, the upper half, its field and its buttons over the
+   keyboard; its veil covers what is seen. (The palette stands on the upper half anyway; a menu with a search is put on what is seen —
+   menu.svelte.ts.) */
+:root[data-span="tabletop"][data-kbd] {
+  :is(.rename-scrim, .ntf-scrim) { bottom: auto; height: var(--app-h, 100dvh); padding-top: max(8px, var(--sat)); padding-bottom: max(8px, calc(var(--app-h, 100dvh) - var(--fold-y) + 8px)); }
+  :is(.rename-dlg, .ntf-dlg) { max-height: calc(min(var(--app-h, 100dvh), var(--fold-y)) - max(8px, var(--sat)) - 8px); overflow: auto; }
+}

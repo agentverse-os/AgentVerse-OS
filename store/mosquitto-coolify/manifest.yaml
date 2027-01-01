@@ -29,7 +29,7 @@ login:
   user: null
 name: mosquitto-coolify
 notes:
-- 'порт 8883:8883 (mosquitto) не публикуется: доступ только через edge/gate'
+- 'port 8883:8883 (mosquitto) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -40,13 +40,13 @@ route:
 schema: 1
 settings:
 - env: REQUIRE_CERTIFICATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: require certificate
   options: null
   required: false
   type: text
 - env: ALLOW_ANONYMOUS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: allow anonymous
   options: null
   required: false

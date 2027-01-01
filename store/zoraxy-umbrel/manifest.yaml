@@ -27,8 +27,8 @@ login:
   user: null
 name: zoraxy-umbrel
 notes:
-- 'порт 41080:80 (server) не публикуется: доступ только через edge/gate'
-- 'порт 41443:443 (server) не публикуется: доступ только через edge/gate'
+- 'port 41080:80 (server) is not published: access only through edge/gate'
+- 'port 41443:443 (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

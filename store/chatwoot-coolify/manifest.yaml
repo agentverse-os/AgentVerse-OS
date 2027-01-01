@@ -69,55 +69,55 @@ settings:
   required: false
   type: text
 - env: FORCE_SSL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: force ssl
   options: null
   required: false
   type: text
 - env: ENABLE_ACCOUNT_SIGNUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: enable account signup
   options: null
   required: false
   type: text
 - env: REDIS_OPENSSL_VERIFY_MODE
-  hint: 'по умолчанию: none'
+  hint: 'default: none'
   label: redis openssl verify mode
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: chatwoot'
+  hint: 'default: chatwoot'
   label: postgres db
   options: null
   required: false
   type: text
 - env: POSTGRES_HOST
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: postgres host
   options: null
   required: false
   type: text
 - env: RAILS_MAX_THREADS
-  hint: 'по умолчанию: 5'
+  hint: 'default: 5'
   label: rails max threads
   options: null
   required: false
   type: text
 - env: NODE_ENV
-  hint: 'по умолчанию: production'
+  hint: 'default: production'
   label: node env
   options: null
   required: false
   type: text
 - env: RAILS_ENV
-  hint: 'по умолчанию: production'
+  hint: 'default: production'
   label: rails env
   options: null
   required: false
   type: text
 - env: INSTALLATION_ENV
-  hint: 'по умолчанию: docker'
+  hint: 'default: docker'
   label: installation env
   options: null
   required: false
@@ -171,13 +171,13 @@ settings:
   required: false
   type: password
 - env: ACTIVE_STORAGE_SERVICE
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: active storage service
   options: null
   required: false
   type: text
 - env: SAFE_FETCH_ALLOW_PRIVATE_NETWORK
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: safe fetch allow private network
   options: null
   required: false

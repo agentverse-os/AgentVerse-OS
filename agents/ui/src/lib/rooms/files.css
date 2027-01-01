@@ -1,0 +1,23 @@
+/* The part "Files" of the rooms (files.ts): a file in the field, on its way and in the feed. Behind room.css, tokens of the app alone; every class here is new.
+How a file itself looks is ../filechips.css: it is one thing in a room and in a chat. */
+/* ---------- the feed, a message on its way */
+.rl-body > .rl-files { margin: 6px 0 2px; align-items: flex-start; }
+.rl-body .rl-file { min-width: min(240px, 100%); }
+/* (under an answer they stand where its words do, under a note too) */
+.rl-body > .rl-pics { justify-content: flex-start; margin: 6px 0 2px; } .rl-note + :is(.rl-pics, .rl-files) { justify-content: flex-start; align-items: flex-start; margin: -8px 0 0 38px; } .rl-note + .rl-pics + .rl-files { align-items: flex-start; margin: -8px 0 0 38px; }
+@container room (max-width: 340px) { .rl-note + :is(.rl-pics, .rl-files) { margin-left: 32px; } .rl-way > .rl-bar { flex-basis: 40px; } }
+/* (a picture is as wide as its link, or it would jump when its message has arrived) */
+.rl-pics > a { max-width: min(220px, 100%); }
+/* what was taken back: the word has the place of the button that did it */
+.rl-was { display: grid; align-items: center; min-height: 28px; } .rl-was > * { grid-area: 1 / 1; } .rl-was > i { visibility: hidden; padding: 0 9px; font-style: normal; white-space: nowrap; } .rl-way > .more { flex: 1 0 100%; }
+.rl-bar { flex: 0 0 96px; height: 4px; border-radius: 2px; background: var(--line-2); overflow: hidden; } .rl-bar > i { display: block; height: 100%; background: var(--accent); }
+/* ---------- the field */
+.rc-thumbs.files { gap: 6px; padding: 4px 2px 2px; max-height: 190px; }
+/* (the pictures stand first, in a row of their own, whatever the order they were chosen in; their "×" sticks out over it) */
+.rc-thumb img { min-width: 44px; } .rc-thumbs.files > .rc-thumb { order: -1; margin: 5px 4px 2px 0; } .rc-thumbs.files:has(> .rc-thumb)::after { content: ''; order: -1; flex: 0 0 100%; margin-top: -6px; }
+/* (what does not fit stands before everything: it is what he is to find, and the message waits for it) */
+.rc-thumbs.files > .rc-file.no { order: -2; }
+/* while the owner types on a phone, on a low screen too, two of them are seen, and of the third as much as says that there are more: the rest are scrolled to */
+:root:is([data-kbd], [data-short]) .rc-thumbs.files { max-height: 122px; } :root[data-kbd][data-short] .rc-thumbs.files { max-height: 50px; }
+/* (a wide field has two beside each other; a phone lying on its side has a wide room and a narrow field) */
+@container room (min-width: 560px) { .room:not([data-side-lower]) .rc-thumbs.files > .rc-file { flex: 1 1 240px; max-width: calc(50% - 3px); } }

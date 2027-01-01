@@ -16,7 +16,7 @@ services:
     image: cloudos/pipecat-voice:1.8.1-2
     network_mode: host
     restart: unless-stopped
-    command: ["/bin/sh", "-c", "if [ -f /edge-ca/caddy/pki/authorities/local/root.crt ]; then cat /edge-ca/caddy/pki/authorities/local/root.crt >> /etc/ssl/certs/ca-certificates.crt; fi; exec python /app/bot.py -t webrtc --host 0.0.0.0 --port 7860"]
+    command: ["/bin/sh", "-c", "if [ -f /edge-ca/root.crt ]; then cat /edge-ca/root.crt >> /etc/ssl/certs/ca-certificates.crt; fi; exec python /app/bot.py -t webrtc --host 0.0.0.0 --port 7860"]
     environment:
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
       LLM_BASE_URL: ${LLM_BASE_URL}
@@ -33,8 +33,11 @@ services:
     configs:
       - source: bot_py
         target: /app/bot.py
+    # The root certificate of the edge's CA, to call another app of this server by its https address: the core's directory
+    # that holds that one file (`${EDGE_CA_DIR}`, empty when the edge has no CA of its own), read-only. Not the edge's data
+    # volume, which this used to mount: the CA's private keys and the server's certificate keys lie there too.
     volumes:
-      - edge_ca:/edge-ca:ro
+      - ${EDGE_CA_DIR}:/edge-ca:ro
   speech:
     image: ghcr.io/speaches-ai/speaches:0.9.0-rc.3-cpu
     user: "0:0"
@@ -93,25 +96,25 @@ configs:
                               break
                       req = urllib.request.Request(base + "/models/" + model, method="POST")
                       with urllib.request.urlopen(req, timeout=1800) as r:
-                          logger.info(f"модель {model}: {r.read(200).decode(errors='ignore')}")
+                          logger.info(f"model {model}: {r.read(200).decode(errors='ignore')}")
                       break
                   except urllib.error.HTTPError as e:
-                      logger.warning(f"модель {model}: HTTP {e.code} {e.read(200).decode(errors='ignore')}")
+                      logger.warning(f"model {model}: HTTP {e.code} {e.read(200).decode(errors='ignore')}")
                       break
                   except Exception as e:
-                      logger.info(f"жду speaches ({e.__class__.__name__}), попытка {attempt + 1}")
+                      logger.info(f"waiting for speaches ({e.__class__.__name__}), attempt {attempt + 1}")
                       time.sleep(5)
 
       LANGS = {"ru": Language.RU, "en": Language.EN, "de": Language.DE, "fr": Language.FR, "es": Language.ES, "it": Language.IT, "pt": Language.PT, "uk": getattr(Language, "UK", Language.RU)}
       LANG = LANGS.get(env("VOICE_LANGUAGE", "ru"), Language.RU)
-      GREETING = {"ru": "Поздоровайся одной фразой и предложи помощь.", "uk": "Привітайся одним реченням і запропонуй допомогу."}.get(env("VOICE_LANGUAGE", "ru"), "Say hello in one sentence and offer help.")
+      GREETING = f"Say hello in one sentence in the language '{env('VOICE_LANGUAGE', 'en')}' and offer help."
 
       async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
           stt = OpenAISTTService(api_key="none", base_url=env("STT_BASE_URL", "http://127.0.0.1:18000/v1"), model=env("STT_MODEL", "Systran/faster-whisper-small"), language=LANG)
           tts = OpenAITTSService(api_key="none", base_url=env("TTS_BASE_URL", "http://127.0.0.1:18000/v1"), model=env("TTS_MODEL", "speaches-ai/piper-ru_RU-irina-medium"), voice=env("TTS_VOICE", "ru_RU-irina-medium"), sample_rate=int(env("TTS_SAMPLE_RATE", "22050")))
           if not env("LLM_BASE_URL") or not env("LLM_API_KEY"):
-              logger.warning("LLM_BASE_URL / LLM_API_KEY не заданы: укажите их в настройках приложения Cloud OS")
-          llm = OpenAILLMService(api_key=env("LLM_API_KEY", "none"), base_url=env("LLM_BASE_URL") or None, model=env("LLM_MODEL", "gemini-2.5-flash"), settings=OpenAILLMService.Settings(system_instruction=env("SYSTEM_PROMPT", "Ты голосовой ассистент. Отвечай коротко.")))
+              logger.warning("LLM_BASE_URL / LLM_API_KEY are not set: give them in the settings of the app in Cloud OS")
+          llm = OpenAILLMService(api_key=env("LLM_API_KEY", "none"), base_url=env("LLM_BASE_URL") or None, model=env("LLM_MODEL", "gemini-2.5-flash"), settings=OpenAILLMService.Settings(system_instruction=env("SYSTEM_PROMPT", "You are a voice assistant. Answer briefly.")))
           context = LLMContext()
           user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context, user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer()))
           pipeline = Pipeline([transport.input(), stt, user_aggregator, llm, tts, transport.output(), assistant_aggregator])
@@ -119,13 +122,13 @@ configs:
 
           @transport.event_handler("on_client_connected")
           async def on_client_connected(transport, client):
-              logger.info("клиент подключился")
+              logger.info("a client has connected")
               context.add_message({"role": "user", "content": GREETING})
               await task.queue_frames([LLMRunFrame()])
 
           @transport.event_handler("on_client_disconnected")
           async def on_client_disconnected(transport, client):
-              logger.info("клиент отключился")
+              logger.info("a client has gone")
               await task.cancel()
 
           runner = PipelineRunner(handle_sigint=runner_args.handle_sigint)
@@ -139,10 +142,6 @@ configs:
           ensure_models()
           from pipecat.runner.run import main
           main()
-volumes:
-  edge_ca:
-    external: true
-    name: 03-edge_caddy-data
 networks:
   appnet:
     external: true

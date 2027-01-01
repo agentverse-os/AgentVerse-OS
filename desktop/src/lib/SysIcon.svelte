@@ -1,7 +1,7 @@
 <script lang="ts">
   // System app icons for the umbrel look: a rounded square with a gradient and a white glyph in a soft shadow —
-  // like the "3D" umbrelOS dock icons (files — a warm folder, store — a blue bag, settings — dark sliders). In the
-  // regular look system apps are shown as emoji (windows.svelte.ts → SYS_APPS.icon).
+  // like "3D" dock icons (files — a warm folder, store — a blue bag, settings — dark sliders). In the regular look
+  // system apps are shown as emoji (windows.svelte.ts → SYS_APPS.icon).
   export type SysIconName = 'projects' | 'store' | 'files' | 'system' | 'settings' | 'project' | 'vault' | 'updates' | 'setup' | 'appdetail' | 'reader' | 'appready' | 'agents';
   let { name, size = 48 }: { name: SysIconName; size?: number } = $props();
   const uid = Math.random().toString(36).slice(2, 8);

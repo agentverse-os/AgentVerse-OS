@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --outDir ../cloudd/static --emptyOutDir",
-    "check": "svelte-check --tsconfig ./tsconfig.json"
+    "check": "node scripts/schemes-check.mjs && svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.0.0",

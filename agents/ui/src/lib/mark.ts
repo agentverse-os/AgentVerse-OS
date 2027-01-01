@@ -1,5 +1,5 @@
-// Session mark (docs/agents-ux.md §4.8): a deterministic small icon from the id — 12 hues × 8 shapes, the same everywhere.
-// Nothing is stored: a 32-bit FNV-1a hash of the id → hue and shape.
+// Session mark: a deterministic small icon from the id — 12 hues × 8 shapes, the same everywhere. Nothing is stored: a
+// 32-bit FNV-1a hash of the id → hue and shape.
 export const MARK_SHAPES = ['circle', 'square', 'diamond', 'triangle', 'hexagon', 'star', 'drop', 'cross'] as const;
 export type MarkShape = (typeof MARK_SHAPES)[number];
 /** Shapes in viewBox 0 0 16 16 as a single

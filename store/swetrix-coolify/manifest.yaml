@@ -59,7 +59,7 @@ route:
 schema: 1
 settings:
 - env: DISABLE_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable registration
   options: null
   required: false
@@ -71,13 +71,13 @@ settings:
   required: false
   type: text
 - env: DEBUG_MODE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: debug mode
   options: null
   required: false
   type: text
 - env: CLIENT_IP_HEADER
-  hint: 'по умолчанию: x-forwarded-for'
+  hint: 'default: x-forwarded-for'
   label: client ip header
   options: null
   required: false
@@ -113,19 +113,19 @@ settings:
   required: false
   type: text
 - env: SMTP_MOCK
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: smtp mock
   options: null
   required: false
   type: text
 - env: OIDC_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: oidc enabled
   options: null
   required: false
   type: text
 - env: OIDC_ONLY_AUTH
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: oidc only auth
   options: null
   required: false
@@ -149,25 +149,25 @@ settings:
   required: false
   type: password
 - env: CLICKHOUSE_USER
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: clickhouse user
   options: null
   required: false
   type: text
 - env: CLICKHOUSE_DATABASE
-  hint: 'по умолчанию: analytics'
+  hint: 'default: analytics'
   label: clickhouse database
   options: null
   required: false
   type: text
 - env: REDIS_PORT
-  hint: 'по умолчанию: 6379'
+  hint: 'default: 6379'
   label: redis port
   options: null
   required: false
   type: text
 - env: REDIS_USER
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: redis user
   options: null
   required: false

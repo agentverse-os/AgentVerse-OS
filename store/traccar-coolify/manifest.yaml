@@ -42,13 +42,13 @@ route:
 schema: 1
 settings:
 - env: CONFIG_USE_ENVIRONMENT_VARIABLES
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: config use environment variables
   options: null
   required: false
   type: text
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: traccar'
+  hint: 'default: traccar'
   label: postgresql database
   options: null
   required: false

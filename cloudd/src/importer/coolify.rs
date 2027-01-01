@@ -48,10 +48,10 @@ fn import_one(file: &Path, logos: &Path, id: &str, store_dir: &Path) -> Result<b
     let re_req = regex_lite::Regex::new(r"\$\{([A-Z][A-Z0-9_]+):\?[^}]*\}").unwrap();
     let text = re_req.replace_all(&text, "${$1}").to_string();
     let yml: Value = serde_yaml_ng::from_str(&text).map_err(|e| anyhow!("yaml: {e}"))?;
-    let mut compose = yml.as_object().cloned().ok_or_else(|| anyhow!("не объект"))?;
-    let services = compose.get("services").and_then(|v| v.as_object()).cloned().ok_or_else(|| anyhow!("нет services"))?;
+    let mut compose = yml.as_object().cloned().ok_or_else(|| anyhow!("not an object"))?;
+    let services = compose.get("services").and_then(|v| v.as_object()).cloned().ok_or_else(|| anyhow!("no services"))?;
     if services.is_empty() {
-        return Err(anyhow!("пустой список сервисов"));
+        return Err(anyhow!("the list of services is empty"));
     }
     // Coolify magic variables throughout the text
     let re_magic = regex_lite::Regex::new(r"SERVICE_(FQDN|URL|USER|PASSWORD_64|PASSWORD|BASE64_128|BASE64_64|BASE64|REALBASE64_128|REALBASE64_64|REALBASE64|HEX_32|HEX_64|UUID)_([A-Z0-9]+)(?:_([0-9]{2,5}))?").unwrap();
@@ -113,7 +113,7 @@ fn import_one(file: &Path, logos: &Path, id: &str, store_dir: &Path) -> Result<b
         let default = cap.get(2).map(|d| d.as_str().to_string()).unwrap_or_default();
         let secret = var.contains("KEY") || var.contains("SECRET") || var.contains("TOKEN") || var.contains("PASSWORD");
         env.insert(var.clone(), Value::String(default.clone()));
-        settings.push(json!({ "env": var, "type": if secret { "password" } else { "text" }, "label": var.replace('_', " ").to_lowercase(), "hint": if default.is_empty() { Value::Null } else { json!(format!("по умолчанию: {default}")) }, "required": false, "options": Value::Null }));
+        settings.push(json!({ "env": var, "type": if secret { "password" } else { "text" }, "label": var.replace('_', " ").to_lowercase(), "hint": if default.is_empty() { Value::Null } else { json!(format!("default: {default}")) }, "required": false, "options": Value::Null }));
     }
     let title = meta(&text, "name").unwrap_or_else(|| id.trim_end_matches("-coolify").split('-').map(|w| { let mut c = w.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default() }).collect::<Vec<_>>().join(" "));
     let icon_file = meta(&text, "logo").and_then(|l| { let p = logos.join(l.trim_start_matches("svgs/")); std::fs::read(&p).ok().map(|b| (b, if p.extension().map(|e| e == "png").unwrap_or(false) { "png" } else { "svg" })) });

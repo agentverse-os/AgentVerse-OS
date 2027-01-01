@@ -1,10 +1,28 @@
 # Desktop screenshots for the README: the desktop with the Store and project windows, tablet, phone; the dark Monolith theme and the light one. Run inside
 # the Playwright container against the demo proxy (scripts/demo/demo_proxy.py): python3 shots.py http://host:7300 /out [language]. The UI language (en by
 # default) is set both in the appearance (language) and as the context locale — the demo proxy serves events and news in it by Accept-Language.
-import sys, time
+import os, sys, time
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:7300"
+
+def install_key():
+    """On a loopback address the core asks for the install key: read directly or through `sudo -n`; None when it cannot be
+    read or BASE is not loopback — the requests go without it. Never printed."""
+    import ipaddress, subprocess, urllib.parse
+    host = urllib.parse.urlsplit(BASE).hostname or ""
+    try: loop = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError: loop = False
+    if not loop: return None
+    path = os.environ.get("CLOUDD_INTERNAL_KEY", "/var/lib/cloudos/internal.token")
+    try:
+        with open(path) as f: return f.read().strip() or None
+    except OSError: pass
+    try: r = subprocess.run(["sudo", "-n", "cat", path], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError): return None
+    return (r.stdout.strip() or None) if r.returncode == 0 else None
+KEY = install_key()
+KEYH = {"x-cloudos-internal": KEY} if KEY else {}
 OUT = sys.argv[2] if len(sys.argv) > 2 else "."
 LANG = sys.argv[3] if len(sys.argv) > 3 else "en"
 LOCALE = {"en": "en-US", "ru": "ru-RU", "uk": "uk-UA", "es": "es-ES"}[LANG]
@@ -22,18 +40,20 @@ def prep(ctx, mode, widgets, windows):
     js += "".join(f"localStorage.setItem('cloudos.widgets.{k}', {json.dumps(json.dumps(v))}); localStorage.setItem('cloudos.widgets.{k}.cleared', '1');" for k, v in widgets.items())
     js += "".join(f"localStorage.setItem('cloudos.windows.{k}', {json.dumps(json.dumps(v))});" for k, v in windows.items())
     ctx.add_init_script(js)
+    # the page's own API requests carry the key too — only those to BASE, never another origin
+    if KEY: ctx.route(BASE + "/api/**", lambda route: route.continue_(headers={**route.request.headers, **KEYH}))
 
 SAVED = {}
 def set_remote_appearance(pg, mode):
     """The appearance lives in the core (the source of truth), so it must be set there too; the original is remembered and restored at the end."""
     if "settings" not in SAVED:
-        try: SAVED["settings"] = pg.request.get(BASE + "/api/settings/desktop").json()
+        try: SAVED["settings"] = pg.request.get(BASE + "/api/settings/desktop", headers=KEYH).json()
         except Exception: SAVED["settings"] = None
-    pg.request.put(BASE + "/api/settings/desktop", data={"appearance": appearance(mode)})
+    pg.request.put(BASE + "/api/settings/desktop", data={"appearance": appearance(mode)}, headers=KEYH)
 
 def restore_remote_appearance(pg):
     s = SAVED.get("settings")
-    if s is not None: pg.request.put(BASE + "/api/settings/desktop", data=s)
+    if s is not None: pg.request.put(BASE + "/api/settings/desktop", data=s, headers=KEYH)
 
 def settle(pg, ms=3500):
     pg.wait_for_selector(".taskbar, .mobile", timeout=30000); pg.wait_for_timeout(ms)

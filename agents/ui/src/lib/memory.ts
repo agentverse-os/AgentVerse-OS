@@ -1,4 +1,4 @@
-// Workspace memory (ADR-009, docs/agents-ux.md §4.13): sizes, time spans and the label hint in the current language
+// Workspace memory: sizes, time spans and the label hint in the current language
 import { t } from './i18n';
 import type { WsMemory } from './api';
 

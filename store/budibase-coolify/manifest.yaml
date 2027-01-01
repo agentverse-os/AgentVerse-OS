@@ -53,13 +53,13 @@ route:
 schema: 1
 settings:
 - env: BUDIBASE_ENVIRONMENT
-  hint: 'по умолчанию: PRODUCTION'
+  hint: 'default: PRODUCTION'
   label: budibase environment
   options: null
   required: false
   type: text
 - env: ENABLE_ANALYTICS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: enable analytics
   options: null
   required: false

@@ -46,31 +46,31 @@ route:
 schema: 1
 settings:
 - env: EMAIL_NOREPLY
-  hint: 'по умолчанию: noreply@example.com'
+  hint: 'default: noreply@example.com'
   label: email noreply
   options: null
   required: false
   type: text
 - env: EMAIL_SMTP_HOST
-  hint: 'по умолчанию: smtp.mailgun.com'
+  hint: 'default: smtp.mailgun.com'
   label: email smtp host
   options: null
   required: false
   type: text
 - env: EMAIL_SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: email smtp port
   options: null
   required: false
   type: text
 - env: EMAIL_SMTP_USERNAME
-  hint: 'по умолчанию: postmaster@mailgun.com'
+  hint: 'default: postmaster@mailgun.com'
   label: email smtp username
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: fider'
+  hint: 'default: fider'
   label: postgres db
   options: null
   required: false

@@ -42,19 +42,19 @@ route:
 schema: 1
 settings:
 - env: GRIMMORY_USER_ID
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: grimmory user id
   options: null
   required: false
   type: text
 - env: GRIMMORY_GROUP_ID
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: grimmory group id
   options: null
   required: false
   type: text
 - env: MARIADB_DATABASE
-  hint: 'по умолчанию: grimmory-db'
+  hint: 'default: grimmory-db'
   label: mariadb database
   options: null
   required: false

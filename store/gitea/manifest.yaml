@@ -22,7 +22,7 @@ login:
   user: null
 name: gitea
 notes:
-- 'порт 222→22 (gitea) не публикуется: доступ только через edge/gate'
+- 'port 222→22 (gitea) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

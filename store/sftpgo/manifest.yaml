@@ -29,7 +29,7 @@ login:
   user: SFTPGO_ADMIN_USERNAME
 name: sftpgo
 notes:
-- 'порт 2022→2022 (sftpgo) не публикуется: доступ только через edge/gate'
+- 'port 2022→2022 (sftpgo) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

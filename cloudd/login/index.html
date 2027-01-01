@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0c10">
+<meta name="robots" content="noindex">
+<title>Sign in — AgentVerse OS</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/login/app.css">
+<script src="/login/app.js" defer></script>
+</head>
+<body>
+<!-- The panel login page: served by the core at /login without a session (cloudd/src/login_api.rs).
+     No inline script or style: the page is served with a strict Content-Security-Policy. Its words are set by app.js in the
+     language of the browser; the Russian ones here are what shows before it runs. -->
+<svg class="defs" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="mk-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151a2a"/><stop offset="1" stop-color="#0a0c12"/></linearGradient>
+  <radialGradient id="mk-glow" cx="0.5" cy="0.45" r="0.62"><stop offset="0" stop-color="#5B8CFF" stop-opacity="0.30"/><stop offset="0.6" stop-color="#7A5CFF" stop-opacity="0.08"/><stop offset="1" stop-color="#7A5CFF" stop-opacity="0"/></radialGradient>
+  <linearGradient id="mk-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F7FF"/><stop offset="0.4" stop-color="#A2B4FF"/><stop offset="1" stop-color="#5B8CFF"/></linearGradient>
+  <linearGradient id="mk-violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A2B4FF"/><stop offset="0.45" stop-color="#7A5CFF"/><stop offset="1" stop-color="#3B2FA8"/></linearGradient>
+  <linearGradient id="mk-ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3B2FA8"/><stop offset="0.5" stop-color="#5B8CFF"/><stop offset="1" stop-color="#A2B4FF"/></linearGradient>
+  <filter id="mk-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+  <symbol id="i-fp" viewBox="0 0 24 24"><path d="M6.2 9.2A6.6 6.6 0 0 1 12 5.6a6.5 6.5 0 0 1 6.5 6.5c0 2.6-.3 4.7-.9 6.4"/><path d="M4.9 13.2c.2 1.7.1 3.3-.5 4.9"/><path d="M8.6 12.3a3.4 3.4 0 0 1 6.8 0c0 3.2-.5 5.9-1.6 8"/><path d="M12 12.2c0 3.3-.7 6-2.2 8.3"/><path d="M8.5 15.6c-.2 1.6-.7 3-1.5 4.3"/><path d="M8.2 3.9A9.4 9.4 0 0 1 12 3.1c2 0 3.8.6 5.3 1.6"/></symbol>
+</defs></svg>
+
+<main class="lp" id="lp" data-state="wait">
+  <header class="head">
+    <!-- the product mark (agents/ui/public/icon.svg) -->
+    <svg class="mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="112" fill="url(#mk-bg)"/><rect width="512" height="512" rx="112" fill="url(#mk-glow)"/><circle cx="256" cy="256" r="170" fill="none" stroke="url(#mk-ring)" stroke-width="20"/><polygon points="256,124 178,372 224,372 256,262 288,372 334,372" fill="#A2B4FF" opacity="0.35" filter="url(#mk-soft)"/><polygon points="256,124 178,372 224,372 256,262 288,372 334,372" fill="url(#mk-blue)"/><circle cx="392" cy="150" r="21" fill="url(#mk-violet)"/><circle cx="392" cy="150" r="21" fill="none" stroke="#0a0c12" stroke-width="6"/></svg>
+    <p class="brand">AgentVerse OS</p>
+    <p class="srv" id="srv" hidden></p>
+  </header>
+
+  <section class="view" id="v-wait" aria-busy="true">
+    <p class="p wait" data-t="wait">Checking the sign-in…</p>
+  </section>
+
+  <section class="view" id="v-login" hidden>
+    <h1 tabindex="-1" data-t="loginTitle">Sign in</h1>
+    <p class="p" data-t="loginText">Confirm it is you. Your computer will ask for a fingerprint, your face or its PIN.</p>
+    <div class="grow"></div>
+    <p class="msg" id="m-login" role="status" aria-live="polite"></p>
+    <button class="btn pri" id="b-login" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-fp"/></svg><span data-t="loginGo">Sign in</span></button>
+    <div class="links">
+      <button class="link" type="button" data-go="code" data-t="toCode">Sign in with a code, without a passkey</button>
+      <button class="link" type="button" data-go="pair" data-t="toPair">This is a new device</button>
+    </div>
+    <p class="small" data-t="remember">The sign-in is remembered on this computer</p>
+  </section>
+
+  <section class="view" id="v-pair" hidden>
+    <div class="bar">
+      <button class="back" type="button" data-go="login" aria-label="Back" data-t-label="back"><span aria-hidden="true">‹</span></button>
+      <h1 tabindex="-1" data-t="pairTitle">New device</h1>
+    </div>
+    <form class="form" id="f-pair" novalidate>
+      <label class="fld"><span data-t="codeLabel">Code from the server or from another device</span>
+        <span class="code"><input class="code-in" id="c-pair" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="h-pair"><span class="cells" aria-hidden="true"></span></span>
+      </label>
+      <label class="fld"><span data-t="nameLabel">Name this device</span>
+        <input class="inp" id="n-pair" name="name" type="text" maxlength="64" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="small left" id="h-pair" data-t="codeHint">The code is shown by a device you are already signed in on, or by a command on the server.</p>
+      <div class="grow"></div>
+      <p class="msg" id="m-pair" role="status" aria-live="polite"></p>
+      <button class="btn pri" id="b-pair" type="submit"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-fp"/></svg><span data-t="pairGo">Create a passkey</span></button>
+    </form>
+  </section>
+
+  <section class="view" id="v-code" hidden>
+    <h1 tabindex="-1" id="code-title">Sign in with a code</h1>
+    <p class="p" id="code-text">This device has no passkey. Another of your devices or the server will show you a code.</p>
+    <!-- the one way to a code without a passkey where passkeys work (round 7, item 2): one issued on the server for it -->
+    <p class="cmd" id="code-cmd" hidden><code>sudo cloudd login add-device --without-key</code></p>
+    <p class="why" id="why" hidden></p>
+    <form class="form" id="f-code" novalidate>
+      <span class="code"><input class="code-in" id="c-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-label="Code from the server or from another device" data-t-label="codeLabel"><span class="cells" aria-hidden="true"></span></span>
+      <div class="grow"></div>
+      <p class="msg" id="m-code" role="status" aria-live="polite"></p>
+      <button class="btn pri" id="b-code" type="submit"><span data-t="codeGo">Sign in</span></button>
+      <div class="links" id="l-code"><button class="link" type="button" data-go="login" data-t="toPasskey">Sign in with a passkey</button></div>
+      <p class="small" data-t="codeSmall">The sign-in is remembered the same way. The sign-in and the devices are changed from a device with a passkey.</p>
+    </form>
+  </section>
+
+  <section class="view" id="v-off" hidden>
+    <h1 tabindex="-1" data-t="offTitle">Sign-in is off</h1>
+    <p class="p" data-t="offText">The panel opens without signing in right now — there is nothing to sign in to.</p>
+    <div class="grow"></div>
+    <a class="btn pri" id="a-panel" href="/agents/" data-t="offGo">Open the panel</a>
+    <div class="links"><button class="link" type="button" data-go="have-code" data-t="offCode">I have a code for this device</button></div>
+  </section>
+
+  <section class="view" id="v-going" hidden>
+    <h1 tabindex="-1" data-t="goingTitle">Signed in</h1>
+    <p class="p" data-t="goingText">Opening the panel…</p>
+  </section>
+
+  <section class="view" id="v-fail" hidden>
+    <h1 tabindex="-1" data-t="failTitle">No connection to the panel</h1>
+    <p class="p" data-t="failText">The sign-in page got no answer. Check the network and try again.</p>
+    <div class="grow"></div>
+    <button class="btn pri" id="b-retry" type="button" data-t="retry">Try again</button>
+  </section>
+
+  <noscript><p class="p">Signing in needs JavaScript. Turn it on in the browser.</p></noscript>
+</main>
+</body>
+</html>

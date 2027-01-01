@@ -45,7 +45,7 @@ settings:
   required: false
   type: password
 - env: POSTGRES_DB
-  hint: 'по умолчанию: supertokens'
+  hint: 'default: supertokens'
   label: postgres db
   options: null
   required: false

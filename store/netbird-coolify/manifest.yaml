@@ -35,7 +35,7 @@ login:
   user: null
 name: netbird-coolify
 notes:
-- 'порт 3478:3478/udp (netbird-server) не публикуется: доступ только через edge/gate'
+- 'port 3478:3478/udp (netbird-server) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -52,25 +52,25 @@ settings:
   required: false
   type: password
 - env: USE_AUTH0
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: use auth0
   options: null
   required: false
   type: text
 - env: AUTH_SUPPORTED_SCOPES
-  hint: 'по умолчанию: openid profile email groups'
+  hint: 'default: openid profile email groups'
   label: auth supported scopes
   options: null
   required: false
   type: text
 - env: LETSENCRYPT_DOMAIN
-  hint: 'по умолчанию: none'
+  hint: 'default: none'
   label: letsencrypt domain
   options: null
   required: false
   type: text
 - env: NETBIRD_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: netbird log level
   options: null
   required: false

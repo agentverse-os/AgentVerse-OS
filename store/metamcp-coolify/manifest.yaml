@@ -44,25 +44,25 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_HOST
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: postgres host
   options: null
   required: false
   type: text
 - env: POSTGRES_PORT
-  hint: 'по умолчанию: 5432'
+  hint: 'default: 5432'
   label: postgres port
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: metamcp_db'
+  hint: 'default: metamcp_db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: TRANSFORM_LOCALHOST_TO_DOCKER_INTERNAL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: transform localhost to docker internal
   options: null
   required: false

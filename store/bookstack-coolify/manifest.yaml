@@ -54,7 +54,7 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: bookstack'
+  hint: 'default: bookstack'
   label: mysql database
   options: null
   required: false
@@ -78,7 +78,7 @@ settings:
   required: false
   type: password
 - env: MAIL_DRIVER
-  hint: 'по умолчанию: smtp'
+  hint: 'default: smtp'
   label: mail driver
   options: null
   required: false
@@ -90,13 +90,13 @@ settings:
   required: false
   type: text
 - env: MAIL_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: mail port
   options: null
   required: false
   type: text
 - env: MAIL_ENCRYPTION
-  hint: 'по умолчанию: tls'
+  hint: 'default: tls'
   label: mail encryption
   options: null
   required: false
@@ -120,7 +120,7 @@ settings:
   required: false
   type: text
 - env: MAIL_FROM_NAME
-  hint: 'по умолчанию: BookStack'
+  hint: 'default: BookStack'
   label: mail from name
   options: null
   required: false

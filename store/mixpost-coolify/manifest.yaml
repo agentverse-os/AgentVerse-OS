@@ -45,13 +45,13 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: mixpost_db'
+  hint: 'default: mixpost_db'
   label: mysql database
   options: null
   required: false
   type: text
 - env: SSL_EMAIL
-  hint: 'по умолчанию: user@example.com'
+  hint: 'default: user@example.com'
   label: ssl email
   options: null
   required: false

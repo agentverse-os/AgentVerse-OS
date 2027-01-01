@@ -31,7 +31,7 @@ login:
   user: null
 name: onedev-umbrel
 notes:
-- 'порт 6611:6611 (web) не публикуется: доступ только через edge/gate'
+- 'port 6611:6611 (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
@@ -42,7 +42,7 @@ route:
 schema: 1
 settings:
 - env: APP_PROXY_PORT
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app proxy port
   options: null
   required: false

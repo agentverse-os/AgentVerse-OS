@@ -1,7 +1,7 @@
-//! Agent browser (docs/agents-ux.md §4.9, step 2): one headless Chromium per workspace with CDP on 127.0.0.1:9222. The agent works
-//! with it through Playwright MCP (`--cdp-endpoint`), the human through `GET /v1/browser/ws`: screencast (`Page.startScreencast`)
-//! and input (`Input.dispatch*`), address, tabs, window size. Off by default: `enable` starts the browser and adds the `browser`
-//! MCP server to the shared workspace list (mcp.rs), `disable` removes both.
+//! Agent browser: one headless Chromium per workspace with CDP on 127.0.0.1:9222. The agent works with it through Playwright MCP
+//! (`--cdp-endpoint`), the human through `GET /v1/browser/ws`: screencast (`Page.startScreencast`) and input (`Input.dispatch*`),
+//! address, tabs, window size. Off by default: `enable` starts the browser and adds the `browser` MCP server to the shared
+//! workspace list (mcp.rs), `disable` removes both.
 use crate::mcp;
 use anyhow::{anyhow, bail, Context, Result};
 use axum::extract::ws::{Message, WebSocket};
@@ -15,6 +15,14 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio_tungstenite::tungstenite::Message as WsMsg;
 
 pub const PORT: u16 = 9222;
+/// … a test has a Chromium of its own there (`tests::chromium`).
+#[cfg(test)]
+static MADE_UP: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+fn port() -> u16 {
+    #[cfg(test)]
+    { let p = MADE_UP.load(std::sync::atomic::Ordering::SeqCst); if p > 0 { return p } }
+    PORT
+}
 pub const MCP_NAME: &str = "browser";
 
 #[derive(Default)]
@@ -47,13 +55,13 @@ pub fn chrome_bin() -> Option<PathBuf> {
 /// Chromium install command (terminal for the user): the browser into the Playwright cache plus system libraries
 /// via sudo
 pub fn install_cmd() -> Vec<String> {
-    vec!["sh".into(), "-lc".into(), "npx -y playwright@1.55.0 install chromium && (sudo -n npx -y playwright@1.55.0 install-deps chromium || echo 'библиотеки: sudo недоступен, пропускаю')".into()]
+    vec!["sh".into(), "-lc".into(), format!("npx -y playwright@1.55.0 install chromium && (sudo -n npx -y playwright@1.55.0 install-deps chromium || echo {})", crate::session::shell_quote(t!("libraries: sudo is not available, skipping them")))]
 }
 
 /// Raw GET to CDP (http://127.0.0.1:9222/json…): no HTTP client in agentd — a short request over TCP
 async fn cdp_http(path: &str, method: &str) -> Result<Value> {
-    let mut s = tokio::time::timeout(Duration::from_secs(3), tokio::net::TcpStream::connect(("127.0.0.1", PORT))).await.context("cdp connect")??;
-    s.write_all(format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\nConnection: close\r\n\r\n").as_bytes()).await?;
+    let mut s = tokio::time::timeout(Duration::from_secs(3), tokio::net::TcpStream::connect(("127.0.0.1", port()))).await.context("cdp connect")??;
+    s.write_all(format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n", port()).as_bytes()).await?;
     // Chrome's DevTools server does not close the connection on Connection: close — read the headers, then exactly
     // Content-Length bytes
     let mut buf = Vec::new();
@@ -94,27 +102,29 @@ pub async fn status(b: &Browser) -> Value {
     let pages = if running { pages().await } else { Vec::new() };
     let own = b.child.lock().unwrap().is_some();
     json!({ "installed": bin.is_some(), "bin": bin.as_ref().map(|p| p.display().to_string()), "running": running, "own": own, "port": PORT,
-            "mcp": mcp::servers().iter().any(|s| s.name == MCP_NAME), "pages": pages })
+            "mcp": mcp::servers().iter().any(|s| s.name == MCP_NAME), "pages": pages,
+            // (`{kind: "copy"}` is answered — an app of before does not ask, and one that knows of it does not ask an adapter of before)
+            "copy": true })
 }
 
 /// Start headless Chromium with CDP unless it is already running; wait for
 /// readiness up to 10 s
 pub async fn start(b: &Browser) -> Result<()> {
     if running().await { return Ok(()) }
-    let bin = chrome_bin().ok_or_else(|| anyhow!("Chromium не установлен"))?;
+    let bin = chrome_bin().ok_or_else(|| anyhow!(said!("there is no Chromium in this workspace")))?;
     let profile = format!("{}/.cloudos/browser", home());
     let _ = std::fs::create_dir_all(&profile);
     let child = Command::new(&bin)
         .args(["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
                &format!("--remote-debugging-port={PORT}"), "--remote-allow-origins=*", &format!("--user-data-dir={profile}"), "--window-size=1280,800", "about:blank"])
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
-        .spawn().with_context(|| format!("запуск {}", bin.display()))?;
+        .spawn().with_context(|| said!("starting {}", bin.display()))?;
     *b.child.lock().unwrap() = Some(child);
     for _ in 0..40 {
         tokio::time::sleep(Duration::from_millis(250)).await;
-        if running().await { tracing::info!("браузер агента запущен: {}", bin.display()); return Ok(()) }
+        if running().await { tracing::info!("the agent's browser is running: {}", bin.display()); return Ok(()) }
     }
-    bail!("Chromium не ответил на CDP за 10 с")
+    bail!(said!("Chromium did not answer over CDP in 10 s"))
 }
 
 pub fn stop(b: &Browser) {
@@ -133,17 +143,13 @@ fn mcp_server() -> mcp::McpServer {
 /// to the CLI engines)
 pub async fn enable(b: &Browser) -> Result<Value> {
     start(b).await?;
-    let mut list = mcp::servers();
-    if !list.iter().any(|s| s.name == MCP_NAME) {
-        list.push(mcp_server());
-        mcp::save(list).await.map_err(|e| anyhow!("MCP: {e}"))?;
-    }
+    // read and written under the layout lock: a list the Agents service lays out meanwhile is not written over
+    mcp::edit(|list| { if list.iter().any(|s| s.name == MCP_NAME) { return false } list.push(mcp_server()); true }).await.map_err(|e| anyhow!("MCP: {e}"))?;
     crate::hub::touch();
     Ok(status(b).await)
 }
 pub async fn disable(b: &Browser) -> Result<Value> {
-    let list: Vec<_> = mcp::servers().into_iter().filter(|s| s.name != MCP_NAME).collect();
-    if list.len() != mcp::count() { mcp::save(list).await.map_err(|e| anyhow!("MCP: {e}"))?; }
+    mcp::edit(|list| { let n = list.len(); list.retain(|s| s.name != MCP_NAME); list.len() != n }).await.map_err(|e| anyhow!("MCP: {e}"))?;
     stop(b);
     crate::hub::touch();
     Ok(status(b).await)
@@ -162,19 +168,37 @@ impl Cdp {
         let id = self.seq.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         let (otx, orx) = tokio::sync::oneshot::channel();
         self.pending.lock().unwrap().insert(id, otx);
-        self.tx.send(json!({ "id": id, "method": method, "params": params }).to_string()).await.map_err(|_| anyhow!("CDP закрыт"))?;
-        let v = tokio::time::timeout(Duration::from_secs(15), orx).await.map_err(|_| anyhow!("CDP {method}: таймаут"))?.map_err(|_| anyhow!("CDP {method}: без ответа"))?;
-        if let Some(e) = v.get("error") { bail!("CDP {method}: {}", e.get("message").and_then(|m| m.as_str()).unwrap_or("ошибка")) }
+        self.tx.send(json!({ "id": id, "method": method, "params": params }).to_string()).await.map_err(|_| anyhow!(said!("CDP is closed")))?;
+        let v = tokio::time::timeout(Duration::from_secs(15), orx).await.map_err(|_| anyhow!(said!("CDP {method}: timed out")))?.map_err(|_| anyhow!(said!("CDP {method}: no answer")))?;
+        if let Some(e) = v.get("error") { bail!("CDP {method}: {}", e.get("message").and_then(|m| m.as_str()).unwrap_or(t!("error"))) }
         Ok(v.get("result").cloned().unwrap_or(json!({})))
     }
 }
 
-/// Tab screencast and input: client ↔ agentd ↔ page CDP session. Client messages: nav/back/forward/reload/mouse/key/text/
+/// What is selected on the page, for the clipboard of the owner's own device: in the field that has the focus, else in the page's words — in a frame of the page's
+/// own origin too. Out of a field of a password nothing, as in any browser — with the focus gone from it neither, where its dots would be the selection.
+const SELECTED: &str = r#"(() => {
+  let w = window, a = document.activeElement;
+  for (let n = 0; a && n < 8; n++) { if (a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; else if (a.tagName === 'IFRAME') { try { const d = a.contentDocument; if (!d) return ''; w = a.contentWindow; a = d.activeElement; } catch { return ''; } } else break; }
+  if (a && a.tagName === 'INPUT' && a.type === 'password') return '';
+  if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && typeof a.selectionStart === 'number' && a.selectionEnd > a.selectionStart) return a.value.slice(a.selectionStart, a.selectionEnd);
+  const s = w.getSelection(); if (!s) return '';
+  const field = s.isCollapsed && s.anchorNode && s.anchorNode.childNodes[s.anchorOffset];
+  return field && field.tagName === 'INPUT' && field.type === 'password' ? '' : String(s);
+})()"#;
+/// How much of it goes (characters).
+const SELECTED_MAX: usize = 1_000_000;
+async fn selected(cdp: &Cdp) -> Result<String> {
+    let r = cdp.call("Runtime.evaluate", json!({ "expression": SELECTED, "returnByValue": true })).await?;
+    Ok(r.pointer("/result/value").and_then(|v| v.as_str()).unwrap_or("").chars().take(SELECTED_MAX).collect())
+}
+
+/// Tab screencast and input: client ↔ agentd ↔ page CDP session. Client messages: nav/back/forward/reload/mouse/key/text/copy/
 /// viewport/newtab/close/tabs/design/hover/inspect; to the client: frame (JPEG base64), nav (url), tabs, element (Design Mode),
-/// error.
+/// copied (the text), error.
 pub async fn serve(mut client: WebSocket, target: Option<String>) {
     let id = match pick_target(target).await { Ok(id) => id, Err(e) => { let _ = client.send(Message::Text(json!({ "kind": "error", "error": e.to_string() }).to_string().into())).await; return } };
-    let url = format!("ws://127.0.0.1:{PORT}/devtools/page/{id}");
+    let url = format!("ws://127.0.0.1:{}/devtools/page/{id}", port());
     let (cdp_ws, _) = match tokio_tungstenite::connect_async(&url).await { Ok(c) => c, Err(e) => { let _ = client.send(Message::Text(json!({ "kind": "error", "error": format!("CDP: {e}") }).to_string().into())).await; return } };
     let (mut cdp_sink, mut cdp_stream) = cdp_ws.split();
     let (wtx, mut wrx) = tokio::sync::mpsc::channel::<String>(256);
@@ -197,7 +221,7 @@ pub async fn serve(mut client: WebSocket, target: Option<String>) {
                 _ => {}
             }
         }
-        let _ = ctx.send(json!({ "kind": "error", "error": "CDP закрыт" })).await;
+        let _ = ctx.send(json!({ "kind": "error", "error": t!("CDP is closed") })).await;
     }) };
     let (mut vw, mut vh) = (1024u64, 700u64);
     let screencast = |cdp: std::sync::Arc<Cdp>, w: u64, h: u64| async move { cdp.fire("Page.startScreencast", json!({ "format": "jpeg", "quality": 60, "maxWidth": w, "maxHeight": h, "everyNthFrame": 1 })).await };
@@ -238,6 +262,8 @@ pub async fn serve(mut client: WebSocket, target: Option<String>) {
                         cdp.fire("Input.dispatchKeyEvent", params).await;
                     }
                     Some("text") => { cdp.fire("Input.insertText", json!({ "text": v.get("text").cloned().unwrap_or(json!("")) })).await; }
+                    // (a page that is busy answers late: the picture and the keys do not wait for it)
+                    Some("copy") => { let (cdp, ctx) = (cdp.clone(), ctx.clone()); tokio::spawn(async move { let text = selected(&cdp).await.unwrap_or_default(); let _ = ctx.send(json!({ "kind": "copied", "text": text })).await; }); }
                     Some("viewport") => {
                         vw = v.get("w").and_then(|x| x.as_u64()).unwrap_or(1024).clamp(240, 2560); vh = v.get("h").and_then(|x| x.as_u64()).unwrap_or(700).clamp(200, 2000);
                         cdp.fire("Emulation.setDeviceMetricsOverride", json!({ "width": vw, "height": vh, "deviceScaleFactor": 1, "mobile": false })).await;
@@ -247,8 +273,7 @@ pub async fn serve(mut client: WebSocket, target: Option<String>) {
                     Some("newtab") => { let u = v.get("url").and_then(|u| u.as_str()).unwrap_or("about:blank"); let _ = cdp_http(&format!("/json/new?{u}"), "PUT").await; let _ = client.send(Message::Text(json!({ "kind": "tabs", "active": id, "list": pages().await }).to_string().into())).await; }
                     Some("close") => { if let Some(t) = v.get("id").and_then(|i| i.as_str()) { let _ = cdp_http(&format!("/json/close/{t}"), "GET").await; } let _ = client.send(Message::Text(json!({ "kind": "tabs", "active": id, "list": pages().await }).to_string().into())).await; }
                     Some("tabs") => { let _ = client.send(Message::Text(json!({ "kind": "tabs", "active": id, "list": pages().await }).to_string().into())).await; }
-                    // Design Mode (§4.9 step 3): highlight under the cursor and element capture
-                    // on click
+                    // Design Mode: highlight under the cursor and element capture on click
                     Some("design") => {
                         design = v.get("on").and_then(|b| b.as_bool()).unwrap_or(false);
                         if design { for m in ["DOM.enable", "CSS.enable", "Overlay.enable"] { cdp.fire(m, json!({})).await; } let _ = cdp.call("DOM.getDocument", json!({ "depth": 0 })).await; }
@@ -274,7 +299,7 @@ pub async fn serve(mut client: WebSocket, target: Option<String>) {
             }
             _ = tick.tick() => {
                 let list = pages().await;
-                if !list.iter().any(|p| p.get("id").and_then(|i| i.as_str()) == Some(id.as_str())) { let _ = client.send(Message::Text(json!({ "kind": "error", "error": "вкладка закрыта" }).to_string().into())).await; break }
+                if !list.iter().any(|p| p.get("id").and_then(|i| i.as_str()) == Some(id.as_str())) { let _ = client.send(Message::Text(json!({ "kind": "error", "error": t!("the tab is closed") }).to_string().into())).await; break }
                 let _ = client.send(Message::Text(json!({ "kind": "tabs", "active": id, "list": list }).to_string().into())).await;
             }
         }
@@ -286,11 +311,11 @@ pub async fn serve(mut client: WebSocket, target: Option<String>) {
 /// (Design Mode)
 async fn inspect(cdp: &Cdp, x: i64, y: i64) -> Result<Value> {
     let n = cdp.call("DOM.getNodeForLocation", json!({ "x": x, "y": y, "includeUserAgentShadowDOM": false })).await?;
-    let backend = n.get("backendNodeId").cloned().ok_or_else(|| anyhow!("под курсором нет элемента"))?;
-    let node_id = match n.get("nodeId").and_then(|i| i.as_i64()).filter(|i| *i > 0) { Some(i) => i, None => cdp.call("DOM.pushNodesByBackendIdsToFrontend", json!({ "backendNodeIds": [backend] })).await?.get("nodeIds").and_then(|a| a.as_array()).and_then(|a| a.first()).and_then(|i| i.as_i64()).ok_or_else(|| anyhow!("узел не найден"))? };
+    let backend = n.get("backendNodeId").cloned().ok_or_else(|| anyhow!(said!("there is no element under the cursor")))?;
+    let node_id = match n.get("nodeId").and_then(|i| i.as_i64()).filter(|i| *i > 0) { Some(i) => i, None => cdp.call("DOM.pushNodesByBackendIdsToFrontend", json!({ "backendNodeIds": [backend] })).await?.get("nodeIds").and_then(|a| a.as_array()).and_then(|a| a.first()).and_then(|i| i.as_i64()).ok_or_else(|| anyhow!(said!("node not found")))? };
     let html = cdp.call("DOM.getOuterHTML", json!({ "nodeId": node_id })).await?.get("outerHTML").and_then(|h| h.as_str()).unwrap_or("").to_string();
     let obj = cdp.call("DOM.resolveNode", json!({ "nodeId": node_id })).await?;
-    let object_id = obj.pointer("/object/objectId").and_then(|o| o.as_str()).ok_or_else(|| anyhow!("нет объекта элемента"))?.to_string();
+    let object_id = obj.pointer("/object/objectId").and_then(|o| o.as_str()).ok_or_else(|| anyhow!(said!("the element has no object")))?.to_string();
     let js = r#"function() {
       const el = this; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
       const props = ['display','position','width','height','margin','padding','font-family','font-size','font-weight','line-height','color','background-color','border','border-radius','gap','flex-direction','justify-content','align-items','grid-template-columns','opacity','z-index','box-shadow'];
@@ -315,12 +340,12 @@ async fn inspect(cdp: &Cdp, x: i64, y: i64) -> Result<Value> {
 /// Screencast target: the given tab, otherwise the first one; with no tabs — a new
 /// about:blank
 async fn pick_target(target: Option<String>) -> Result<String> {
-    if !running().await { bail!("браузер не запущен") }
+    if !running().await { bail!(said!("the browser is not running")) }
     let list = pages().await;
     if let Some(t) = target { if list.iter().any(|p| p.get("id").and_then(|i| i.as_str()) == Some(t.as_str())) { return Ok(t) } }
     if let Some(p) = list.first() { return Ok(p.get("id").and_then(|i| i.as_str()).unwrap_or_default().to_string()) }
     let v = cdp_http("/json/new?about:blank", "PUT").await?;
-    v.get("id").and_then(|i| i.as_str()).map(str::to_string).ok_or_else(|| anyhow!("не удалось открыть вкладку"))
+    v.get("id").and_then(|i| i.as_str()).map(str::to_string).ok_or_else(|| anyhow!(said!("could not open a tab")))
 }
 
 #[cfg(test)]
@@ -332,5 +357,42 @@ mod tests {
         assert_eq!(s.name, "browser"); assert_eq!(s.transport, "stdio"); assert_eq!(s.command, "npx");
         assert!(s.args.iter().any(|a| a == "--cdp-endpoint") && s.args.iter().any(|a| a == "http://127.0.0.1:9222"));
         assert!(install_cmd()[2].contains("playwright") && install_cmd()[2].contains("install chromium"));
+    }
+
+    /// A made-up Chromium: one tab, and what its page is told, in order; it answers what is selected.
+    async fn chromium(told: std::sync::Arc<Mutex<Vec<Value>>>) {
+        use axum::{extract::ws::{Message, WebSocketUpgrade}, routing::get, Json, Router};
+        let page = move |ws: WebSocketUpgrade| async move { ws.on_upgrade(move |mut s| async move {
+            while let Some(Ok(Message::Text(t))) = s.recv().await {
+                let v: Value = serde_json::from_str(&t).unwrap();
+                let result = if v["method"] == "Runtime.evaluate" && v["params"]["expression"] == SELECTED { json!({ "result": { "type": "string", "value": "what is selected" } }) } else { json!({}) };
+                told.lock().unwrap().push(v.clone());
+                if s.send(Message::Text(json!({ "id": v["id"], "result": result }).to_string().into())).await.is_err() { break }
+            }
+        }) };
+        let app = Router::new().route("/json/version", get(|| async { Json(json!({ "Browser": "made up" })) })).route("/json/list", get(|| async { Json(json!([{ "id": "p1", "type": "page", "url": "http://x/", "title": "x" }])) })).route("/devtools/page/{id}", get(page));
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        MADE_UP.store(l.local_addr().unwrap().port(), std::sync::atomic::Ordering::SeqCst);
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    }
+    /// What the owner does over the picture reaches the page as it is told: a wheel as far as the finger went, a text whole, Enter with the character it types — and what
+    /// is selected there comes back for his clipboard. The status says so: an app asks an adapter that answers.
+    #[tokio::test]
+    async fn what_is_done_over_the_picture_reaches_the_page_and_the_selection_comes_back() {
+        let told = std::sync::Arc::new(Mutex::new(Vec::new()));
+        chromium(told.clone()).await;
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = l.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(l, axum::Router::new().route("/ws", axum::routing::get(|ws: axum::extract::ws::WebSocketUpgrade| async { ws.on_upgrade(|s| serve(s, None)) }))).await.unwrap() });
+        assert_eq!(status(&Browser::default()).await["copy"], true);
+        let (mut c, _) = tokio_tungstenite::connect_async(format!("ws://{at}/ws")).await.unwrap();
+        for m in [json!({ "kind": "mouse", "type": "mouseWheel", "x": 5, "y": 6, "deltaX": 0, "deltaY": 240, "modifiers": 0 }), json!({ "kind": "text", "text": "hello" }), json!({ "kind": "key", "type": "keyDown", "key": "Enter", "code": "Enter", "modifiers": 0, "text": "\r", "windowsVirtualKeyCode": 13 }), json!({ "kind": "copy" })] {
+            c.send(WsMsg::Text(m.to_string().into())).await.unwrap();
+        }
+        let copied = tokio::time::timeout(Duration::from_secs(10), async { loop { if let Some(Ok(WsMsg::Text(t))) = c.next().await { let v: Value = serde_json::from_str(&t).unwrap(); if v["kind"] == "copied" { return v } } } }).await.expect("the selection comes back");
+        assert_eq!(copied, json!({ "kind": "copied", "text": "what is selected" }));
+        let told: Vec<(String, Value)> = told.lock().unwrap().iter().filter(|v| v["method"].as_str().unwrap().starts_with("Input.")).map(|v| (v["method"].as_str().unwrap().to_string(), v["params"].clone())).collect();
+        assert_eq!(told, [("Input.dispatchMouseEvent".to_string(), json!({ "type": "mouseWheel", "x": 5, "y": 6, "button": "none", "clickCount": 0, "modifiers": 0, "deltaX": 0, "deltaY": 240 })), ("Input.insertText".into(), json!({ "text": "hello" })),
+            ("Input.dispatchKeyEvent".into(), json!({ "type": "keyDown", "key": "Enter", "code": "Enter", "modifiers": 0, "text": "\r", "unmodifiedText": "\r", "windowsVirtualKeyCode": 13, "nativeVirtualKeyCode": 13 }))]);
     }
 }

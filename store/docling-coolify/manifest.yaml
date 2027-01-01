@@ -36,19 +36,19 @@ route:
 schema: 1
 settings:
 - env: DOCLING_SERVE_ENABLE_UI
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: docling serve enable ui
   options: null
   required: false
   type: text
 - env: DOCLING_SERVE_LOG_LEVEL
-  hint: 'по умолчанию: WARNING'
+  hint: 'default: WARNING'
   label: docling serve log level
   options: null
   required: false
   type: text
 - env: DOCLING_NUM_THREADS
-  hint: 'по умолчанию: 4'
+  hint: 'default: 4'
   label: docling num threads
   options: null
   required: false

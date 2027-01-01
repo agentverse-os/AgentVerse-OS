@@ -48,7 +48,7 @@ route:
 schema: 1
 settings:
 - env: HERMES_ENABLE_PROJECT_PLUGINS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: hermes enable project plugins
   options: null
   required: false
@@ -60,7 +60,7 @@ settings:
   required: false
   type: text
 - env: HERMES_ALLOW_PRIVATE_URLS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: hermes allow private urls
   options: null
   required: false
@@ -72,7 +72,7 @@ settings:
   required: false
   type: password
 - env: FIRECRAWL_API_URL
-  hint: 'по умолчанию: https://api.firecrawl.dev'
+  hint: 'default: https://api.firecrawl.dev'
   label: firecrawl api url
   options: null
   required: false

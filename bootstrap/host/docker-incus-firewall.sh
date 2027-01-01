@@ -21,12 +21,12 @@ iptables -C DOCKER-USER -i 'net-+' -o 'net-+' -j DROP 2>/dev/null || iptables -I
 
 # Docker enables br_netfilter, so traffic between two ports of ONE bridge (workspace ↔ gate inside net-alpha) also goes
 # through FORWARD with -i net-alpha -o net-alpha and would fall under the DROP above. Pass L2-bridged traffic first.
-# (found on the stand: without this rule the Incus gate is unreachable from a workspace of the same network)
+# (found on a live server: without this rule the Incus gate is unreachable from a workspace of the same network)
 iptables -C DOCKER-USER -m physdev --physdev-is-bridged -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER 1 -m physdev --physdev-is-bridged -j ACCEPT
 
-# The perimeter rules (ADR-010) are not here: cloudd itself keeps them in place — at start and every minute — and puts them
-# above the accept by -i net-+ set here. They close the control plane's published ports (Desktop with the API and "Agents")
-# to workspaces and containers, and the host's own services to workspaces: chains CLOUDOS-CTL-FWD, CLOUDOS-CTL-IN and
+# The perimeter rules are not here: cloudd itself keeps them in place — at start and every minute — and puts them above the
+# accept by -i net-+ set here. They close the control plane's published ports (Desktop with the API and "Agents") to
+# workspaces and containers, and the host's own services to workspaces: chains CLOUDOS-CTL-FWD, CLOUDOS-CTL-IN and
 # CLOUDOS-WS-IN, jumps marked with the comment "cloudos-perimeter". By hand: sudo cloudd firewall; off: CLOUDD_FIREWALL=off.
 
 echo "DOCKER-USER:"; iptables -S DOCKER-USER

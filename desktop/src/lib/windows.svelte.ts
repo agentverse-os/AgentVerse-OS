@@ -7,7 +7,9 @@
 // So a layout saved on a wide monitor stays reachable on a laptop without being rewritten, and snapped windows follow the
 // viewport like tiles.
 import { api } from './api';
+import { forgetting } from './ownerData';
 import { t } from './i18n.svelte';
+import { LEGACY_TITLES } from './i18n/legacy';
 
 export type WinKind = 'iframe' | 'component';
 export type SysApp = 'projects' | 'store' | 'system' | 'settings' | 'appdetail' | 'project' | 'files' | 'appready' | 'vault' | 'reader' | 'setup' | 'updates' | 'agents';
@@ -59,7 +61,7 @@ let zTop = 10;
 
 /** title — a dictionary key (i18n/messages/common.ts, sys.*): show via sysTitle(app) or t(meta.title). */
 export const SYS_APPS: Record<SysApp, { title: string; icon: string; w: number; h: number }> = {
-  projects: { title: 'sys.projects', icon: '🗂️', w: 1040, h: 720 },
+  projects: { title: 'sys.projects', icon: '🗂️', w: 1180, h: 740 },  // the list shows every column from 1060 px of content
   store: { title: 'sys.store', icon: '🛍️', w: 1180, h: 780 },
   system: { title: 'sys.system', icon: '🩺', w: 980, h: 720 },
   settings: { title: 'sys.settings', icon: '⚙️', w: 1120, h: 760 },
@@ -71,7 +73,7 @@ export const SYS_APPS: Record<SysApp, { title: string; icon: string; w: number; 
   reader: { title: 'sys.reader', icon: '📰', w: 780, h: 680 },
   setup: { title: 'sys.setup', icon: '🧭', w: 860, h: 700 },
   updates: { title: 'sys.updates', icon: '⬆️', w: 1000, h: 740 },
-  agents: { title: 'sys.agents', icon: '🤖', w: 1180, h: 760 },  // ADR-006: agent sessions and workspace terminals
+  agents: { title: 'sys.agents', icon: '🤖', w: 1180, h: 760 },  // Agent sessions and workspace terminals
 };
 /** System app name in the current language. */
 export function sysTitle(app: SysApp) { return t(SYS_APPS[app].title); }
@@ -79,7 +81,6 @@ export function sysTitle(app: SysApp) { return t(SYS_APPS[app].title); }
  *  as opened. */
 export function winTitle(w: Win) { return w.titleKey ? t(w.titleKey) : w.title; }
 // Sessions saved before localization hold Russian titles of system windows — such windows get a dictionary key on load.
-const LEGACY_TITLES: Record<string, SysApp> = { 'Проекты': 'projects', 'Store': 'store', 'Система': 'system', 'Настройки': 'settings', 'Файлы': 'files', 'Пароли и доступы': 'vault', 'Первый запуск': 'setup', 'Обновления': 'updates', 'Готово': 'appready' };
 function migrate(ws: Win[]) { for (const w of ws) if (w.kind === 'component' && !w.titleKey && w.component && LEGACY_TITLES[w.title] === w.component) w.titleKey = SYS_APPS[w.component].title; return ws; }
 
 class WindowManager {
@@ -113,6 +114,7 @@ class WindowManager {
   }
 
   private persist() {
+    if (forgetting()) return;   // (the session ended: the page is leaving, ownerData.ts)
     const snap = $state.snapshot(this.wins);
     try { localStorage.setItem(KEY(), JSON.stringify(snap)); } catch {}
     clearTimeout(this.timer);

@@ -27,7 +27,7 @@ login:
   user: null
 name: openhands-umbrel
 notes:
-- 'порт 10.32.0.1:3994:3000 (web) не публикуется: доступ только через edge/gate'
+- 'port 10.32.0.1:3994:3000 (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

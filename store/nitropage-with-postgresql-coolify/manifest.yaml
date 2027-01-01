@@ -44,7 +44,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: nitropage'
+  hint: 'default: nitropage'
   label: postgresql database
   options: null
   required: false

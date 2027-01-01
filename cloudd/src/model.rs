@@ -14,18 +14,45 @@ pub struct ProjectSpec {
     pub workspace: WorkspaceSpec,
     #[serde(default)]
     pub agents: Vec<String>,
-    /// Capability names; in slice 1 a capability resolves to the installed app that `provides` it and becomes
-    /// the route `http://<capability>.gate` on the project gate.
+    /// Capability names; a capability resolves to the installed app that `provides` it and becomes the route
+    /// `http://<capability>.gate` on the project gate.
     #[serde(default)]
     pub capabilities: Vec<String>,
     /// Owner's note: what this project is and what happens in it — so there is a human mark besides a name like
     /// `alpha`. The core does not interpret it; up to 2000 characters, an empty one on apply becomes absence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// Service project (ADR-006: the `scratch` workspace of quick chats): served like the others, but shown in the
-    /// project list (`GET /api/projects`) only with `?all=1` — Desktop and the "Workplaces" tree do not see it.
+    /// Service project (the `scratch` workspace of quick chats): served like the others, but shown in the project
+    /// list (`GET /api/projects`) only with `?all=1` — Desktop and the "Workplaces" tree do not see it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// What the workspace may reach past the core's network rules: the owner's exceptions.
+    #[serde(default, skip_serializing_if = "NetSpec::is_empty")]
+    pub net: NetSpec,
+}
+
+/// The network settings of a project (`net:` in project.yaml).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct NetSpec {
+    /// "This project may reach that": accepted before the refusals of the tailnet and the private ranges. A published
+    /// port of the host is judged before them and the host itself is not behind the bridge, so an exception never opens
+    /// either. At most 16 (`wsnet::normalize_exceptions`, `wsnet::exception_conflict`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exceptions: Vec<NetException>,
+}
+
+impl NetSpec {
+    pub fn is_empty(&self) -> bool { self.exceptions.is_empty() }
+}
+
+/// One exception: an IPv4 address or network (at most /16 wide), a port or any port, and the owner's note.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct NetException {
+    pub to: String,
+    #[serde(default)]
+    pub port: Option<u16>,
+    #[serde(default)]
+    pub note: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
@@ -80,7 +107,7 @@ fn de_gib<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
         V::N(n) => Ok(n),
         V::S(s) => {
             let t = s.trim().trim_end_matches("GiB").trim_end_matches("Gi").trim_end_matches('G').trim();
-            t.parse().map_err(|_| serde::de::Error::custom(format!("ожидалось число GiB, получено {s:?}")))
+            t.parse().map_err(|_| serde::de::Error::custom(t!("expected a number of GiB, got {s:?}")))
         }
     }
 }
@@ -195,6 +222,9 @@ pub struct I18nText {
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    /// … of every other text of the manifest (`label`, `hint`, `login.note`, `notes`): the English text — its translation.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub texts: std::collections::BTreeMap<String, String>,
 }
 
 fn manual() -> String { "manual".into() }
@@ -282,6 +312,8 @@ pub struct RouteSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum RouteMode {
+    /// Under `/apps/<name>/` of the panel's own address. Not served and refused at install and update
+    /// (`service::refuse_path_route`); kept so that a stored manifest still parses.
     Path,
     #[default]
     Port,
@@ -348,8 +380,7 @@ impl ProjectState {
     pub fn gate_ip_range(&self, base: &str) -> String { format!("{base}.{}.240/28", self.subnet_index) }
 }
 
-/// Workspace dev server preview (docs/agents-ux.md §4.9): a port inside the workspace published as an edge port
-/// route.
+/// Workspace dev server preview: a port inside the workspace published as an edge port route.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Preview {
     pub project: String,
@@ -398,7 +429,7 @@ pub struct AppLink {
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ProjectView {
     pub name: String,
-    /// `workspace` (an Incus workspace of the project) or `host` (an owner's server, ADR-008).
+    /// `workspace` (an Incus workspace of the project) or `host` (an owner's server).
     #[serde(default = "kind_workspace")]
     pub kind: String,
     pub spec: ProjectSpec,
@@ -422,9 +453,99 @@ pub struct ProjectView {
     /// workspace is not running.
     #[serde(default)]
     pub agents: Option<AgentsSummary>,
+    /// The workspace network: mode, counters, reachable published ports, exceptions; None for an owner's server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub net: Option<ProjectNetView>,
 }
 
-/// An owner's server with agentd outside the workspaces (ADR-008). The token is in the secrets (`host:<name>` /
+/// What the core's network rules refused (`enforce`) or would refuse (`report`), by kind: the number of different
+/// (source, address, port) triples tried, each counted at most once an hour, up to the bound of the project's own set (the
+/// table's 65535 shared out evenly among the projects) — not packets or connections. Counted in the mode in force: a
+/// change of the rules carries them on — but any replacement of the table (a new address of a provider, a Docker network
+/// appearing or going, Tailscale's routes changing, a gate's address changing, a preview, a grant, an exception, a
+/// project) empties the sets, so a triple may be counted once more then; a change of mode starts them again.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct NetCounts {
+    /// To the tailnet: `100.64.0.0/10` and the subnet routes of Tailscale's table.
+    pub tailnet: u64,
+    /// To the private and link-local ranges: the local network, the Docker networks, other projects' bridges.
+    pub private: u64,
+    /// To a published port of the host that is not the project's own (Komodo, the panel, other projects' apps).
+    pub port: u64,
+    /// From the project's gate to anything but its providers (and the resolvers Docker has it ask).
+    pub gate: u64,
+    /// From a source address that is not the bridge's own (a forged one), or over IPv6, which the workspaces do not have;
+    /// on the egress bridge — from an address that is no gate's.
+    #[serde(default)]
+    pub spoof: u64,
+    /// The counts of this project together reached the size of its set: "not less than N: the set is full, the count
+    /// is incomplete" — triples beyond it were not counted.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub full: bool,
+}
+
+/// The workspace network for `/api/status`: the mode, where it came from, the counters of all projects and the last pass.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq)]
+pub struct WsNetView {
+    /// `enforce | report | off` — what the kernel is to have (`off` under `CLOUDD_FIREWALL=off`).
+    pub mode: String,
+    /// `CLOUDD_WS_NET`, `trial` (`cloudd ws-net <mode> --for`), `CLOUDD_FIREWALL` (set to `off`: the table is taken away), or
+    /// `install`: the installation's own
+    /// default — `enforce` when it started without a database, `off` when it already had one (an update adds no rule;
+    /// the owner turns `report` on, then `enforce`).
+    pub set_by: String,
+    pub counts: NetCounts,
+    /// The same by project (only those with a count); `-` — an address on the egress bridge that is no gate's, or a
+    /// project bridge the core does not know.
+    #[serde(default)]
+    pub by_project: std::collections::BTreeMap<String, NetCounts>,
+    /// When the rules were last checked; None — not yet.
+    #[serde(default)]
+    pub checked_at: Option<String>,
+    /// Why the last pass did not finish (the rules may be partly in place); None — it did.
+    #[serde(default)]
+    pub error: Option<String>,
+    /// What the last pass could not do in full, or should be known: a provider's address unknown, no resolver for the
+    /// gates, Docker silent, a project without a bridge, a dropped exception, a Tailscale exit node in use.
+    #[serde(default)]
+    pub notes: Vec<String>,
+    /// What the kernel holds when it differs from what is configured: no table, a table of another mode or version, a
+    /// table that could not be read. None — it holds what it should.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kernel: Option<String>,
+    /// Since when the mode holds (RFC 3339); None — longer than the core has written it down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+    /// The mode is only tried: it goes back by itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial: Option<WsNetTrial>,
+}
+
+/// A trial of a mode of the workspace network (`cloudd ws-net <mode> --for <time>`): until when (RFC 3339), and the mode
+/// that holds then.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq)]
+pub struct WsNetTrial {
+    pub until: String,
+    pub then: String,
+}
+
+/// The workspace network of one project.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq)]
+pub struct ProjectNetView {
+    pub mode: String,
+    pub counts: NetCounts,
+    /// The host's published ports this workspace may reach: Coder, its apps (the providers of its grants), its previews.
+    pub ports: Vec<u16>,
+    pub exceptions: Vec<NetException>,
+    /// The last pass did not finish (shared by all projects).
+    #[serde(default)]
+    pub error: Option<String>,
+    /// The mode is only tried (`WsNetView::trial`): until when (RFC 3339).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_until: Option<String>,
+}
+
+/// An owner's server with agentd outside the workspaces. The token is in the secrets (`host:<name>` /
 /// `agentd_token`), the one-time install code in kv `hosts.code.<code>`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
 pub struct HostState {
@@ -517,15 +638,24 @@ pub struct AgentSessionBrief {
     pub pending: usize,
     pub last_text: Option<String>,
     pub cost_usd: f64,
-    /// Session account (id) and limit hit (§9.7) — for auto-switching
+    /// Session account (id) and limit hit — for auto-switching
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit_hit: Option<serde_json::Value>,
+    /// A bot's conversation or worker (its record's `bot` tag, the workspace's word): the request a limit cut waits at the head
+    /// of its queue, and the bot repeats it itself (failover.rs `move_note`)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub bot: bool,
+    /// The owner's choice of another engine waits in the chat (`engine_next` of its record): the pool does not move it meanwhile
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub leaving: bool,
+    /// A restart of the adapter has cut its last turn (`cut_by` of its record): it stands at rest, and no answer comes
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cut: bool,
 }
 
-/// LLM expense ledger row: one `result` of an agent session (ADR-006, decision
-/// 7).
+/// LLM expense ledger row: one `result` of an agent session.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UsageRow {
     pub project: String,
@@ -581,7 +711,7 @@ pub struct WorkspaceView {
     pub ip: Option<String>,
     pub apps: Vec<WorkspaceApp>,
     pub url: String,
-    /// Memory of the running workspace as the pressure watch sees it (ADR-009); None — not running or an owner's server
+    /// Memory of the running workspace as the pressure watch sees it; None — not running or an owner's server
     #[serde(default)]
     pub memory: Option<crate::pressure::MemoryView>,
 }
@@ -626,6 +756,25 @@ pub struct AppView {
     /// request).
     #[serde(default)]
     pub has_note: bool,
+    /// What the effective compose (catalog + override + links) asks from the host beyond an ordinary container
+    /// (hostaccess.rs); [] when nothing.
+    #[serde(default)]
+    pub host_access: Vec<crate::hostaccess::Item>,
+    /// Keys the owner accepted for this app.
+    #[serde(default)]
+    pub host_access_accepted: Vec<String>,
+    /// The acceptance was recorded by the core itself for an app installed before the check existed.
+    #[serde(default)]
+    pub host_access_legacy: bool,
+    /// How the app reaches Docker (dockerview_svc.rs): `read` through its own view of the core, `full` with the raw
+    /// socket; null — it asks for no Docker access.
+    #[serde(default)]
+    pub docker_access: Option<crate::dockerview_svc::DockerAccess>,
+    /// The app is installed and its catalog entry cannot be read or is gone: the card shows the manifest stored at its
+    /// install, the owner can still change what it may access and remove it; install, redeploy and update wait for the
+    /// catalog. Absent from older cores.
+    #[serde(default)]
+    pub catalog_broken: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -644,8 +793,7 @@ pub struct SystemStatus {
     #[serde(default)]
     pub edge_alt_hosts: Vec<String>,
     pub coder_url: String,
-    /// Address of "Agents" as a separate app — its own origin for the PWA install (docs/agents-ux.md
-    /// §9.8)
+    /// Address of "Agents" as a separate app — its own origin for the PWA install
     #[serde(default)]
     pub agents_url: String,
     /// Coder admin login and whether the core has its password (reveal —
@@ -667,4 +815,24 @@ pub struct SystemStatus {
     pub update_available: bool,
     #[serde(default)]
     pub app_updates: u32,
+    /// The install key on the core's loopback port: its mode and the requests that came without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loopback_key: Option<LoopbackKeyView>,
+    /// The workspace network rules: the mode, where it came from (`off` by default on an installation that had a
+    /// database before this version) and what was refused in all projects — different (source, address, port) triples,
+    /// each at most once an hour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ws_net: Option<WsNetView>,
+    /// What is open on the host (`GET /api/system/exposure`): findings of the levels that need the owner. Absent when the
+    /// check could not run (Docker down or slow).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exposure: Option<crate::exposure::ExposureCounts>,
+}
+
+/// `{ mode, keyless }`: `enforce | report | off` and how many `/api/` requests on the loopback port came without the
+/// install key since the core started (refused under `enforce`, served under `report`).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq)]
+pub struct LoopbackKeyView {
+    pub mode: String,
+    pub keyless: u64,
 }

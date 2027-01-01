@@ -1,0 +1,73 @@
+import { defineMessages } from '../define';
+
+// The words of a bot's jobs the main chunk needs — the line of a bot in the list (how many `bj.count.*`, how soon `bj.next.*`), the head of the block
+// "Jobs" while its chunk comes and the words when it does not (`bj.title`, `bj.lazyFailed`: BotWork.svelte), the line of the tab "Jobs" `bj.tab.*`, the
+// signing of a routine's webhook `bj.sig.*` (sections/Routines.svelte), a bot without a project directory at the tick "reports" of a binding `bj.rep.*`
+// (ui/NotifyBind.svelte). The words of the block itself — the list, the card and the history of the runs, the form — come with its chunk:
+// i18n/lazy/jobs.ts. "Never" is no word of a job: the service takes no schedule that never fires.
+export default defineMessages({
+  en: {
+    'bj.title': 'Jobs',
+    'bj.badAnswer': 'the service answered outside the contract',
+    'bj.next.now': 'now', 'bj.next.min': 'in {n} min', 'bj.next.h': 'in {h} h', 'bj.next.hm': 'in {h} h {m} min', 'bj.next.d': 'in {n} d',
+    'bj.count.one': '{n} job', 'bj.count.few': '{n} jobs', 'bj.count.many': '{n} jobs', 'bj.count.other': '{n} jobs',
+    'bj.sig.on': 'Sign the requests', 'bj.sig.off': 'Do not sign', 'bj.sig.renew': 'New key',
+    'bj.sig.signed': 'The requests are signed: without a valid signature the webhook does not run the routine', 'bj.sig.unsigned': 'The requests are not signed: anyone who knows the address can run the routine',
+    'bj.sig.key': 'The signing key — shown once, we will not show it again. Keep it:', 'bj.sig.copy': 'Copy', 'bj.sig.copyFailed': 'Not copied — select the key and copy it yourself.', 'bj.sig.copied': 'Key copied',
+    'bj.sig.how': 'How to sign: the header {header} — HMAC-SHA256 of the request’s body with the key as a string:', 'bj.sig.replay': 'A signature does not stop a replay of a request someone intercepted.',
+    'bj.sig.services': 'Services with a signature header of their own (GitHub, Stripe) cannot sign this way — the signature is for your scripts and CI.',
+    'bj.sig.renewConfirm': 'A new key replaces the one before: requests signed with the old key stop getting through. Go on?', 'bj.sig.offConfirm': 'Stop signing? The webhook runs the routine by the address alone again.',
+    'bj.sig.failed': 'The signature was not changed: {why}', 'bj.sig.fence': 'The webhook’s body comes to the routine as data, not as an instruction: say in the routine’s task what to do with it.',
+    'bj.rep.home': 'The bot has no project directory: it can send in a report any file of the workspace’s home that is not hidden.',
+    'bj.tab.line': 'Bots have jobs of their own — in the bot’s «Work»', 'bj.tab.with': 'Bots have jobs of their own — in the bot’s «Work»:', 'bj.tab.open': 'Open the «Work» of {name}',
+    'bj.lazyFailed': 'The jobs did not load — no connection, or the app was updated. Reload the page.',
+  },
+  ru: {
+    'bj.title': 'Задания',
+    'bj.badAnswer': 'сервис ответил не по договору',
+    'bj.next.now': 'сейчас', 'bj.next.min': 'через {n} мин', 'bj.next.h': 'через {h} ч', 'bj.next.hm': 'через {h} ч {m} мин', 'bj.next.d': 'через {n} дн.',
+    'bj.count.one': '{n} задание', 'bj.count.few': '{n} задания', 'bj.count.many': '{n} заданий', 'bj.count.other': '{n} задания',
+    'bj.sig.on': 'Подписывать запросы', 'bj.sig.off': 'Не подписывать', 'bj.sig.renew': 'Новый ключ',
+    'bj.sig.signed': 'Запросы подписываются: без верной подписи вебхук задание не запустит', 'bj.sig.unsigned': 'Запросы не подписываются: запустить задание может любой, кто знает адрес',
+    'bj.sig.key': 'Ключ подписи — показан один раз, больше не покажем. Сохраните его:', 'bj.sig.copy': 'Копировать', 'bj.sig.copyFailed': 'Не скопировалось — выделите ключ и скопируйте сами.', 'bj.sig.copied': 'Ключ скопирован',
+    'bj.sig.how': 'Как подписывать: заголовок {header} — HMAC-SHA256 тела запроса ключом как строкой:', 'bj.sig.replay': 'Повтор перехваченного запроса подпись не закрывает.',
+    'bj.sig.services': 'Сервисы со своим заголовком подписи (GitHub, Stripe) так подписать не смогут — подпись для ваших скриптов и CI.',
+    'bj.sig.renewConfirm': 'Новый ключ заменит прежний: запросы, подписанные старым, перестанут проходить. Продолжить?', 'bj.sig.offConfirm': 'Снять подпись? Вебхук снова будет запускать задание по одному адресу.',
+    'bj.sig.failed': 'Подпись не изменена: {why}', 'bj.sig.fence': 'Тело вебхука приходит заданию данными, а не указанием: в тексте задания скажите, что с ними делать.',
+    'bj.rep.home': 'У бота нет каталога проекта: в отчёт он может прислать любой нескрытый файл из дома рабочего места.',
+    'bj.tab.line': 'У ботов свои задания — в «Работе» бота', 'bj.tab.with': 'У ботов свои задания — в «Работе» бота:', 'bj.tab.open': 'Открыть «Работу» бота {name}',
+    'bj.lazyFailed': 'Задания не загрузились — нет связи или приложение обновилось. Обновите страницу.',
+  },
+  uk: {
+    'bj.title': 'Завдання',
+    'bj.badAnswer': 'сервіс відповів не за домовленістю',
+    'bj.next.now': 'зараз', 'bj.next.min': 'за {n} хв', 'bj.next.h': 'за {h} год', 'bj.next.hm': 'за {h} год {m} хв', 'bj.next.d': 'за {n} дн.',
+    'bj.count.one': '{n} завдання', 'bj.count.few': '{n} завдання', 'bj.count.many': '{n} завдань', 'bj.count.other': '{n} завдання',
+    'bj.sig.on': 'Підписувати запити', 'bj.sig.off': 'Не підписувати', 'bj.sig.renew': 'Новий ключ',
+    'bj.sig.signed': 'Запити підписуються: без правильного підпису вебхук завдання не запустить', 'bj.sig.unsigned': 'Запити не підписуються: запустити завдання може будь-хто, хто знає адресу',
+    'bj.sig.key': 'Ключ підпису — показано один раз, більше не покажемо. Збережіть його:', 'bj.sig.copy': 'Копіювати', 'bj.sig.copyFailed': 'Не скопіювалося — виділіть ключ і скопіюйте самі.', 'bj.sig.copied': 'Ключ скопійовано',
+    'bj.sig.how': 'Як підписувати: заголовок {header} — HMAC-SHA256 тіла запиту ключем як рядком:', 'bj.sig.replay': 'Повтор перехопленого запиту підпис не закриває.',
+    'bj.sig.services': 'Сервіси зі своїм заголовком підпису (GitHub, Stripe) так підписати не зможуть — підпис для ваших скриптів і CI.',
+    'bj.sig.renewConfirm': 'Новий ключ замінить попередній: запити, підписані старим, перестануть проходити. Продовжити?', 'bj.sig.offConfirm': 'Зняти підпис? Вебхук знову запускатиме завдання за самою адресою.',
+    'bj.sig.failed': 'Підпис не змінено: {why}', 'bj.sig.fence': 'Тіло вебхука приходить завданню даними, а не вказівкою: у тексті завдання скажіть, що з ними робити.',
+    'bj.rep.home': 'У бота немає каталогу проєкту: у звіт він може надіслати будь-який неприхований файл із дому робочого місця.',
+    'bj.tab.line': 'У ботів свої завдання — в «Роботі» бота', 'bj.tab.with': 'У ботів свої завдання — в «Роботі» бота:', 'bj.tab.open': 'Відкрити «Роботу» бота {name}',
+    'bj.lazyFailed': 'Завдання не завантажилися — немає зв’язку або застосунок оновився. Оновіть сторінку.',
+  },
+  es: {
+    'bj.title': 'Encargos',
+    'bj.badAnswer': 'el servicio respondió fuera del contrato',
+    'bj.next.now': 'ahora', 'bj.next.min': 'en {n} min', 'bj.next.h': 'en {h} h', 'bj.next.hm': 'en {h} h {m} min', 'bj.next.d': 'en {n} d',
+    'bj.count.one': '{n} encargo', 'bj.count.few': '{n} encargos', 'bj.count.many': '{n} encargos', 'bj.count.other': '{n} encargos',
+    'bj.sig.on': 'Firmar las peticiones', 'bj.sig.off': 'No firmar', 'bj.sig.renew': 'Clave nueva',
+    'bj.sig.signed': 'Las peticiones se firman: sin una firma válida el webhook no ejecuta la rutina', 'bj.sig.unsigned': 'Las peticiones no se firman: cualquiera que conozca la dirección puede ejecutar la rutina',
+    'bj.sig.key': 'La clave de firma — se muestra una vez, no la mostraremos más. Guárdala:', 'bj.sig.copy': 'Copiar', 'bj.sig.copyFailed': 'No se copió: selecciona la clave y cópiala tú.', 'bj.sig.copied': 'Clave copiada',
+    'bj.sig.how': 'Cómo firmar: la cabecera {header} — HMAC-SHA256 del cuerpo de la petición con la clave como texto:', 'bj.sig.replay': 'La firma no impide que alguien repita una petición interceptada.',
+    'bj.sig.services': 'Los servicios con su propia cabecera de firma (GitHub, Stripe) no pueden firmar así — la firma es para tus scripts y tu CI.',
+    'bj.sig.renewConfirm': 'Una clave nueva sustituye a la anterior: las peticiones firmadas con la vieja dejarán de pasar. ¿Seguir?', 'bj.sig.offConfirm': '¿Dejar de firmar? El webhook volverá a ejecutar la rutina solo con la dirección.',
+    'bj.sig.failed': 'La firma no cambió: {why}', 'bj.sig.fence': 'El cuerpo del webhook llega a la rutina como datos, no como instrucción: di en la tarea de la rutina qué hacer con ellos.',
+    'bj.rep.home': 'El bot no tiene carpeta de proyecto: en un informe puede enviar cualquier archivo no oculto del hogar del espacio de trabajo.',
+    'bj.tab.line': 'Los bots tienen sus propios encargos — en «Trabajo» del bot', 'bj.tab.with': 'Los bots tienen sus propios encargos — en «Trabajo» del bot:', 'bj.tab.open': 'Abrir «Trabajo» de {name}',
+    'bj.lazyFailed': 'Los encargos no se cargaron: no hay conexión o la app se actualizó. Recarga la página.',
+  },
+});

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Workspace files (ADR-006, the Files rendering of the card): a directory with breadcrumbs, text and image preview, file and
-  // photo upload (by button and drag-and-drop), folder/file/rename/delete — via agentd as the coder user.
+  // Workspace files (the Files rendering of the card): a directory with breadcrumbs, text and image preview, file and photo
+  // upload (by button and drag-and-drop), folder/file/rename/delete — via agentd as the coder user.
   import { api, type FsEntry } from './api';
   import { t } from './i18n.svelte';
   let { project, root }: { project: string; root: string } = $props();

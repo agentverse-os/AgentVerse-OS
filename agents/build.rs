@@ -4,8 +4,8 @@ fn main() {
     let dist = std::path::Path::new("ui/dist");
     if !dist.join("index.html").exists() {
         std::fs::create_dir_all(dist).unwrap();
-        std::fs::write(dist.join("index.html"), "<!doctype html><meta charset=\"utf-8\"><title>Агенты</title><p style=\"font:14px system-ui;padding:24px\">Интерфейс не собран: <code>cd agents/ui && npm run build</code></p>").unwrap();
-        println!("cargo:warning=agents/ui/dist не собран — встроена заглушка");
+        std::fs::write(dist.join("index.html"), "<!doctype html><meta charset=\"utf-8\"><title>Agents</title><p style=\"font:14px system-ui;padding:24px\">The interface is not built: <code>cd agents/ui && npm run build</code></p>").unwrap();
+        println!("cargo:warning=agents/ui/dist is not built — a stub is embedded");
     }
     println!("cargo:rerun-if-changed=ui/dist");
     for e in walk("ui/dist") {

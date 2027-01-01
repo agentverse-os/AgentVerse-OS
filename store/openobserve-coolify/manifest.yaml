@@ -36,19 +36,19 @@ route:
 schema: 1
 settings:
 - env: ZO_ROOT_USER_EMAIL
-  hint: 'по умолчанию: root@example.com'
+  hint: 'default: root@example.com'
   label: zo root user email
   options: null
   required: false
   type: text
 - env: ZO_TELEMETRY
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: zo telemetry
   options: null
   required: false
   type: text
 - env: ZO_COOKIE_SECURE_ONLY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: zo cookie secure only
   options: null
   required: false

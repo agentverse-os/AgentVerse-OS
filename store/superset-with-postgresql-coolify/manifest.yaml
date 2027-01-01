@@ -50,7 +50,7 @@ settings:
   required: false
   type: password
 - env: POSTGRES_DB
-  hint: 'по умолчанию: superset-db'
+  hint: 'default: superset-db'
   label: postgres db
   options: null
   required: false

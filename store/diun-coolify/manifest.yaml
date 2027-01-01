@@ -30,7 +30,7 @@ login:
   user: null
 name: diun-coolify
 notes:
-- 'diun: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'diun: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null
@@ -41,49 +41,49 @@ route:
 schema: 1
 settings:
 - env: TIME_ZONE
-  hint: 'по умолчанию: Europe/Vienna'
+  hint: 'default: Europe/Vienna'
   label: time zone
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false
   type: text
 - env: LOG_JSON
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: log json
   options: null
   required: false
   type: text
 - env: DIUN_WATCH_WORKERS
-  hint: 'по умолчанию: 20'
+  hint: 'default: 20'
   label: diun watch workers
   options: null
   required: false
   type: text
 - env: DIUN_WATCH_SCHEDULE
-  hint: 'по умолчанию:  * */6 * * *'
+  hint: 'default:  * */6 * * *'
   label: diun watch schedule
   options: null
   required: false
   type: text
 - env: DIUN_WATCH_JITTER
-  hint: 'по умолчанию: 30s'
+  hint: 'default: 30s'
   label: diun watch jitter
   options: null
   required: false
   type: text
 - env: DIUN_PROVIDERS_DOCKER
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: diun providers docker
   options: null
   required: false
   type: text
 - env: DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: diun providers docker watchbydefault
   options: null
   required: false

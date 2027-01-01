@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Agent session card, the Chat view (ADR-006): the session journal from cloudos-agentd over WebSocket (first everything
-  // after the last known seq, then live), messages, tool calls with results, permission and agent question cards answered
-  // from here, a composer with photos. The process lives in the workspace — the window and the tab can be closed.
+  // Agent session card, the Chat view: the session journal from cloudos-agentd over WebSocket (first everything after the
+  // last known seq, then live), messages, tool calls with results, permission and agent question cards answered from
+  // here, a composer with photos. The process lives in the workspace — the window and the tab can be closed.
   import { onMount, tick } from 'svelte';
-  import { api, type SessionInfo, type SessionEvent } from './api';
+  import { api, socketRefused, type SessionInfo, type SessionEvent } from './api';
   import { t, tn } from './i18n.svelte';
   let { project, id, onchange }: { project: string; id: string; onchange?: () => void } = $props();
   let events = $state<SessionEvent[]>([]);
@@ -18,7 +18,7 @@
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   onMount(() => {
-    let ws: WebSocket | null = null; let closed = false; let retry = 0;
+    let ws: WebSocket | null = null; let closed = false; let retry = 0; let wasOpen = false;
     // history — with one HTTP request (no frame-by-frame replay "fast-forward"), WebSocket —
     // only live
     (async () => {
@@ -31,8 +31,11 @@
     function connect() {
       if (closed) return;
       conn = 'connecting';
-      ws = new WebSocket(api.sessionWsUrl(project, id, lastSeq));
-      ws.onopen = () => { retry = 0; conn = 'live'; };
+      // a refused address (api.guardUrl) is not retried: the id will not change
+      try { ws = new WebSocket(api.sessionWsUrl(project, id, lastSeq)); } catch (e) { conn = 'lost'; error = e instanceof Error ? e.message : String(e); return; }
+      // (the panel login: a reconnect after an open socket, refused before it opened — the Desktop asks why)
+      let opened = false;
+      ws.onopen = () => { opened = true; wasOpen = true; retry = 0; conn = 'live'; };
       ws.onmessage = (ev) => {
         let m: any; try { m = JSON.parse(ev.data); } catch { return; }
         if (m.kind === 'hello') { info = m.info; replayLeft = m.replay ?? 0; if (!replayLeft) refresh(); return; }
@@ -40,7 +43,7 @@
         if (m.kind === 'lagged') { api.sessionEvents(project, id, lastSeq).then(add).catch(() => {}); return; }
         add([m]);
       };
-      ws.onclose = () => { if (closed) return; conn = 'lost'; setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000)); };
+      ws.onclose = () => { if (closed) return; conn = 'lost'; if (!opened && wasOpen) socketRefused(); setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000)); };
       ws.onerror = () => ws?.close();
     }
     function add(list: SessionEvent[]) {
@@ -119,8 +122,7 @@
     return m;
   });
   function fmtTokens(n?: number) { return n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); }
-  // model and permission mode — right in the composer (as in CloudCLI): for Claude via control requests, for Codex with the
-  // next turn
+  // model and permission mode — right in the composer: for Claude via control requests, for Codex with the next turn
   const modelHints = $derived(info?.agent === 'codex' ? ['gpt-6-astra', 'gpt-5.5', 'gpt-5-codex', 'gpt-oss-120b-medium'] : ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5', 'claude-haiku-4-5-20251001']);
   const modes = $derived(info?.agent === 'codex'
     ? [{ v: 'on-request', l: t('agents.modeOnRequest') }, { v: 'untrusted', l: t('agents.modeUntrusted') }, { v: 'never', l: t('agents.modeNever') }]
@@ -155,7 +157,7 @@
                 <input class="own" placeholder={t('agents.ownAnswer')} value={custom[e.request_id]?.[q.question] ?? ''} oninput={(ev) => { custom[e.request_id] = { ...(custom[e.request_id] ?? {}), [q.question]: (ev.target as HTMLInputElement).value }; }} />
               {/if}
             {/each}
-            {#if !pendingIds.has(e.request_id)}<div class="row" style="gap:6px; margin-top:6px;"><button class="primary mini" onclick={() => submitAnswers(e)}>{t('agents.answer')}</button><button class="mini" onclick={() => answer(e, 'deny', { message: 'Пользователь отказался отвечать' })}>{t('agents.skip')}</button></div>{/if}
+            {#if !pendingIds.has(e.request_id)}<div class="row" style="gap:6px; margin-top:6px;"><button class="primary mini" onclick={() => submitAnswers(e)}>{t('agents.answer')}</button><button class="mini" onclick={() => answer(e, 'deny', { message: 'The owner declined to answer' })}>{t('agents.skip')}</button></div>{/if}
           {:else}
             <div class="ph">🔐 {t('agents.permission')}: <b>{e.tool_name}</b></div>
             {#if e.title || e.description}<div class="muted">{e.title ?? ''} {e.description ?? ''}</div>{/if}

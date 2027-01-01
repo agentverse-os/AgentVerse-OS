@@ -43,7 +43,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: linkwarden'
+  hint: 'default: linkwarden'
   label: postgres db
   options: null
   required: false

@@ -1,16 +1,79 @@
 # Pipecat Voice — a voice agent on the Pipecat framework (pipecat-ai): the microphone in the browser → STT → LLM → TTS →
 # the speakers. A manual manifest (not in the Runtipi/Coolify/Umbrel catalogs). STT and TTS are local (speaches:
-# faster-whisper + Piper/Kokoro), the LLM is any OpenAI-compatible address: LiteLLM or Ollama from the Store, OpenAI,
-# OpenRouter.
+# faster-whisper + Piper/Kokoro), the LLM is any OpenAI-compatible address, by default meant for an LLM gateway from the
+# Store.
 schema: 1
 origin: manual
 name: pipecat-voice
 title: Pipecat Voice
 description: "A voice assistant in the browser: Pipecat with local STT (Whisper) and TTS (Piper voices), LLM through an OpenAI-compatible API"
 i18n:
-  ru: { description: "Голосовой ассистент в браузере: Pipecat + локальные STT (Whisper) и TTS (Piper, русские голоса), LLM через OpenAI-совместимый API" }
-  uk: { description: "Голосовий асистент у браузері: Pipecat + локальні STT (Whisper) і TTS (Piper, російські голоси), LLM через OpenAI-сумісний API" }
-  es: { description: "Asistente de voz en el navegador: Pipecat con STT local (Whisper) y TTS (voces Piper), LLM a través de una API compatible con OpenAI" }
+  ru:
+    description: "Голосовой ассистент в браузере: Pipecat + локальные STT (Whisper) и TTS (Piper, русские голоса), LLM через OpenAI-совместимый API"
+    texts:
+      "A web client with no sign-in, open only within the network of Cloud OS. Allow the browser the microphone when you connect.": "Веб-клиент без входа, доступ только из сети Cloud OS. При подключении разрешите браузеру микрофон."
+      "An LLM gateway of the Store (for example LiteLLM): the address of its app + /v1 (for example https://box.example.ts.net:8458/v1); Ollama, OpenAI and OpenRouter do as well": "LLM-шлюз из Store (например LiteLLM): адрес его приложения + /v1 (например https://box.example.ts.net:8458/v1); подходит Ollama, OpenAI, OpenRouter"
+      "First installation: the Pipecat image is built (2–5 minutes); the speaches models (Whisper small ~500 MB, a Piper voice ~60 MB) are downloaded at the start into tank/apps/pipecat-voice/hf-cache, and until then the recognition answers 404": "Первая установка: сборка образа Pipecat (2–5 минут); модели speaches (Whisper small ~500 MB, голос Piper ~60 MB) бот докачивает при старте в tank/apps/pipecat-voice/hf-cache, до этого распознавание отвечает 404"
+      "LLM address (OpenAI-compatible)": "адрес LLM (OpenAI-совместимый)"
+      "LLM key": "ключ LLM"
+      "LLM model": "модель LLM"
+      "Piper: irina, denis, dmitri, ruslan (by the model); Kokoro: af_heart and others — the list is at /v1/audio/voices of speaches": "Piper: irina, denis, dmitri, ruslan (по модели); Kokoro: af_heart и другие — список в speaches /v1/audio/voices"
+      "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan- (Russian); Kokoro for English: speaches-ai/Kokoro-82M-v1.0-ONNX (voice af_heart, rate 24000)": "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan-; английский Kokoro: speaches-ai/Kokoro-82M-v1.0-ONNX (голос af_heart, частота 24000)"
+      "Systran/faster-whisper-small is fast on a CPU; deepdml/faster-whisper-large-v3-turbo-ct2 is more exact and heavier": "Systran/faster-whisper-small — быстро на CPU; deepdml/faster-whisper-large-v3-turbo-ct2 — точнее, тяжелее"
+      "TTS rate (Hz)": "частота TTS (Гц)"
+      "The bot trusts the internal CA of the edge of Cloud OS: the core gives it the root certificate alone, no keys — so the LLM address may be https://<host>:<port>/v1 of another app of Cloud OS": "Бот доверяет внутреннему CA edge Cloud OS: ядро даёт ему только корневой сертификат, без ключей, — поэтому адрес LLM может быть https://<хост>:<порт>/v1 другого приложения Cloud OS"
+      "The container of the bot runs in the network of the host (network_mode: host, port 7860): the WebRTC media goes straight between the browser and the host over UDP, not through the reverse proxy; the edge reaches the bot through the service web (socat)": "Контейнер бота работает в сети хоста (network_mode: host, порт 7860): WebRTC-медиа идёт напрямую браузер ↔ хост по UDP и через reverse proxy не проходит; edge достаёт бота через сервис web (socat)"
+      "for an app of the Store — the API key of its card": "для приложения из Store — ключ API из его карточки"
+      "language of speech": "язык речи"
+      "recognition model (faster-whisper)": "модель распознавания (faster-whisper)"
+      "synthesis model": "модель синтеза"
+      "system prompt": "системная инструкция"
+      "the name of the model at the provider: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…": "имя модели у провайдера: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…"
+      "voice": "голос"
+  uk:
+    description: "Голосовий асистент у браузері: Pipecat + локальні STT (Whisper) і TTS (Piper, російські голоси), LLM через OpenAI-сумісний API"
+    texts:
+      "A web client with no sign-in, open only within the network of Cloud OS. Allow the browser the microphone when you connect.": "Вебклієнт без входу, доступ лише з мережі Cloud OS. Під час підключення дозвольте браузеру мікрофон."
+      "An LLM gateway of the Store (for example LiteLLM): the address of its app + /v1 (for example https://box.example.ts.net:8458/v1); Ollama, OpenAI and OpenRouter do as well": "LLM-шлюз зі Store (наприклад LiteLLM): адреса його застосунку + /v1 (наприклад https://box.example.ts.net:8458/v1); підходить Ollama, OpenAI, OpenRouter"
+      "First installation: the Pipecat image is built (2–5 minutes); the speaches models (Whisper small ~500 MB, a Piper voice ~60 MB) are downloaded at the start into tank/apps/pipecat-voice/hf-cache, and until then the recognition answers 404": "Перше встановлення: збирання образу Pipecat (2–5 хвилин); моделі speaches (Whisper small ~500 MB, голос Piper ~60 MB) бот завантажує під час старту в tank/apps/pipecat-voice/hf-cache, до того розпізнавання відповідає 404"
+      "LLM address (OpenAI-compatible)": "адреса LLM (OpenAI-сумісна)"
+      "LLM key": "ключ LLM"
+      "LLM model": "модель LLM"
+      "Piper: irina, denis, dmitri, ruslan (by the model); Kokoro: af_heart and others — the list is at /v1/audio/voices of speaches": "Piper: irina, denis, dmitri, ruslan (за моделлю); Kokoro: af_heart та інші — список у speaches /v1/audio/voices"
+      "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan- (Russian); Kokoro for English: speaches-ai/Kokoro-82M-v1.0-ONNX (voice af_heart, rate 24000)": "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan- (російські); англійський Kokoro: speaches-ai/Kokoro-82M-v1.0-ONNX (голос af_heart, частота 24000)"
+      "Systran/faster-whisper-small is fast on a CPU; deepdml/faster-whisper-large-v3-turbo-ct2 is more exact and heavier": "Systran/faster-whisper-small — швидко на CPU; deepdml/faster-whisper-large-v3-turbo-ct2 — точніше, важче"
+      "TTS rate (Hz)": "частота TTS (Гц)"
+      "The bot trusts the internal CA of the edge of Cloud OS: the core gives it the root certificate alone, no keys — so the LLM address may be https://<host>:<port>/v1 of another app of Cloud OS": "Бот довіряє внутрішньому CA edge Cloud OS: ядро дає йому лише кореневий сертифікат, без ключів, — тому адреса LLM може бути https://<хост>:<порт>/v1 іншого застосунку Cloud OS"
+      "The container of the bot runs in the network of the host (network_mode: host, port 7860): the WebRTC media goes straight between the browser and the host over UDP, not through the reverse proxy; the edge reaches the bot through the service web (socat)": "Контейнер бота працює в мережі хоста (network_mode: host, порт 7860): WebRTC-медіа йде напряму браузер ↔ хост через UDP і крізь reverse proxy не проходить; edge дістає бота через сервіс web (socat)"
+      "for an app of the Store — the API key of its card": "для застосунку зі Store — ключ API з його картки"
+      "language of speech": "мова мовлення"
+      "recognition model (faster-whisper)": "модель розпізнавання (faster-whisper)"
+      "synthesis model": "модель синтезу"
+      "system prompt": "системна інструкція"
+      "the name of the model at the provider: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…": "ім’я моделі в постачальника: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…"
+      "voice": "голос"
+  es:
+    description: "Asistente de voz en el navegador: Pipecat con STT local (Whisper) y TTS (voces Piper), LLM a través de una API compatible con OpenAI"
+    texts:
+      "A web client with no sign-in, open only within the network of Cloud OS. Allow the browser the microphone when you connect.": "Cliente web sin inicio de sesión, accesible solo desde la red de Cloud OS. Al conectar, permite el micrófono en el navegador."
+      "An LLM gateway of the Store (for example LiteLLM): the address of its app + /v1 (for example https://box.example.ts.net:8458/v1); Ollama, OpenAI and OpenRouter do as well": "Un gateway LLM de Store (por ejemplo LiteLLM): la dirección de su aplicación + /v1 (por ejemplo https://box.example.ts.net:8458/v1); también sirven Ollama, OpenAI y OpenRouter"
+      "First installation: the Pipecat image is built (2–5 minutes); the speaches models (Whisper small ~500 MB, a Piper voice ~60 MB) are downloaded at the start into tank/apps/pipecat-voice/hf-cache, and until then the recognition answers 404": "Primera instalación: se compila la imagen de Pipecat (2–5 minutos); los modelos de speaches (Whisper small ~500 MB, una voz Piper ~60 MB) se descargan al arrancar en tank/apps/pipecat-voice/hf-cache y, hasta entonces, el reconocimiento responde 404"
+      "LLM address (OpenAI-compatible)": "dirección del LLM (compatible con OpenAI)"
+      "LLM key": "clave del LLM"
+      "LLM model": "modelo del LLM"
+      "Piper: irina, denis, dmitri, ruslan (by the model); Kokoro: af_heart and others — the list is at /v1/audio/voices of speaches": "Piper: irina, denis, dmitri, ruslan (según el modelo); Kokoro: af_heart y otras — la lista está en /v1/audio/voices de speaches"
+      "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan- (Russian); Kokoro for English: speaches-ai/Kokoro-82M-v1.0-ONNX (voice af_heart, rate 24000)": "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan- (ruso); Kokoro para inglés: speaches-ai/Kokoro-82M-v1.0-ONNX (voz af_heart, frecuencia 24000)"
+      "Systran/faster-whisper-small is fast on a CPU; deepdml/faster-whisper-large-v3-turbo-ct2 is more exact and heavier": "Systran/faster-whisper-small es rápido en CPU; deepdml/faster-whisper-large-v3-turbo-ct2 es más preciso y pesado"
+      "TTS rate (Hz)": "frecuencia del TTS (Hz)"
+      "The bot trusts the internal CA of the edge of Cloud OS: the core gives it the root certificate alone, no keys — so the LLM address may be https://<host>:<port>/v1 of another app of Cloud OS": "El bot confía en la CA interna del edge de Cloud OS: el núcleo le da solo el certificado raíz, sin claves, así que la dirección del LLM puede ser https://<host>:<puerto>/v1 de otra aplicación de Cloud OS"
+      "The container of the bot runs in the network of the host (network_mode: host, port 7860): the WebRTC media goes straight between the browser and the host over UDP, not through the reverse proxy; the edge reaches the bot through the service web (socat)": "El contenedor del bot funciona en la red del host (network_mode: host, puerto 7860): el audio WebRTC va directo entre el navegador y el host por UDP, no por el proxy inverso; el edge llega al bot por el servicio web (socat)"
+      "for an app of the Store — the API key of its card": "para una aplicación de Store — la clave de API de su tarjeta"
+      "language of speech": "idioma del habla"
+      "recognition model (faster-whisper)": "modelo de reconocimiento (faster-whisper)"
+      "synthesis model": "modelo de síntesis"
+      "system prompt": "instrucción de sistema"
+      "the name of the model at the provider: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…": "el nombre del modelo en el proveedor: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…"
+      "voice": "voz"
 icon: 🎙️
 type: app
 compose: ./compose.yaml
@@ -27,28 +90,28 @@ env:
   TTS_MODEL: speaches-ai/piper-ru_RU-irina-medium
   TTS_VOICE: irina
   TTS_SAMPLE_RATE: "22050"
-  SYSTEM_PROMPT: "Ты голосовой ассистент Cloud OS. Отвечай коротко и разговорно, на языке собеседника."
+  SYSTEM_PROMPT: "You are the voice assistant of Cloud OS. Answer briefly and in a spoken manner, in the language of whoever talks to you."
 data: [tank/apps/pipecat-voice]
 health: null                                   # first start: the image build and model download — wait only for running
 endpoint: { service: web, port: 7860 }         # web → socat → the bot in the host network (WebRTC)
 hooks: {}
 settings:
-  - { env: LLM_BASE_URL, type: text, label: адрес LLM (OpenAI-совместимый), hint: "адрес OpenAI-совместимого API + /v1: LiteLLM или Ollama из Store (адрес приложения + /v1), OpenAI, OpenRouter", required: true, options: null }
-  - { env: LLM_API_KEY, type: password, label: ключ LLM, hint: "ключ провайдера или шлюза; для Ollama — любая строка", required: true, options: null }
-  - { env: LLM_MODEL, type: text, label: модель LLM, hint: "имя модели у провайдера: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…", required: false, options: null }
-  - { env: VOICE_LANGUAGE, type: select, label: язык речи, hint: null, required: false, options: [ { label: русский, value: ru }, { label: English, value: en }, { label: Deutsch, value: de }, { label: Français, value: fr }, { label: Español, value: es }, { label: Italiano, value: it }, { label: Português, value: pt }, { label: Українська, value: uk } ] }
-  - { env: STT_MODEL, type: text, label: модель распознавания (faster-whisper), hint: "Systran/faster-whisper-small — быстро на CPU; deepdml/faster-whisper-large-v3-turbo-ct2 — точнее, тяжелее", required: false, options: null }
-  - { env: TTS_MODEL, type: text, label: модель синтеза, hint: "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan-; английский Kokoro: speaches-ai/Kokoro-82M-v1.0-ONNX (голос af_heart, частота 24000)", required: false, options: null }
-  - { env: TTS_VOICE, type: text, label: голос, hint: "Piper: irina, denis, dmitri, ruslan (по модели); Kokoro: af_heart и другие — список в speaches /v1/audio/voices", required: false, options: null }
-  - { env: TTS_SAMPLE_RATE, type: number, label: частота TTS (Гц), hint: "Piper medium — 22050, Kokoro — 24000", required: false, options: null }
-  - { env: SYSTEM_PROMPT, type: text, label: системная инструкция, hint: null, required: false, options: null }
+  - { env: LLM_BASE_URL, type: text, label: "LLM address (OpenAI-compatible)", hint: "An LLM gateway of the Store (for example LiteLLM): the address of its app + /v1 (for example https://box.example.ts.net:8458/v1); Ollama, OpenAI and OpenRouter do as well", required: true, options: null }
+  - { env: LLM_API_KEY, type: password, label: "LLM key", hint: "for an app of the Store — the API key of its card", required: true, options: null }
+  - { env: LLM_MODEL, type: text, label: "LLM model", hint: "the name of the model at the provider: gemini-2.5-flash, claude-sonnet-4-5, gpt-5…", required: false, options: null }
+  - { env: VOICE_LANGUAGE, type: select, label: "language of speech", hint: null, required: false, options: [ { label: "Русский", value: ru }, { label: English, value: en }, { label: Deutsch, value: de }, { label: Français, value: fr }, { label: Español, value: es }, { label: Italiano, value: it }, { label: Português, value: pt }, { label: Українська, value: uk } ] }
+  - { env: STT_MODEL, type: text, label: "recognition model (faster-whisper)", hint: "Systran/faster-whisper-small is fast on a CPU; deepdml/faster-whisper-large-v3-turbo-ct2 is more exact and heavier", required: false, options: null }
+  - { env: TTS_MODEL, type: text, label: "synthesis model", hint: "Piper: speaches-ai/piper-ru_RU-irina-medium, -denis-, -dmitri-, -ruslan- (Russian); Kokoro for English: speaches-ai/Kokoro-82M-v1.0-ONNX (voice af_heart, rate 24000)", required: false, options: null }
+  - { env: TTS_VOICE, type: text, label: "voice", hint: "Piper: irina, denis, dmitri, ruslan (by the model); Kokoro: af_heart and others — the list is at /v1/audio/voices of speaches", required: false, options: null }
+  - { env: TTS_SAMPLE_RATE, type: number, label: "TTS rate (Hz)", hint: "Piper medium — 22050, Kokoro — 24000", required: false, options: null }
+  - { env: SYSTEM_PROMPT, type: text, label: "system prompt", hint: null, required: false, options: null }
 login:
   mode: none
-  note: "Веб-клиент без входа, доступ только из сети Cloud OS. При подключении разрешите браузеру микрофон."
+  note: "A web client with no sign-in, open only within the network of Cloud OS. Allow the browser the microphone when you connect."
 notes:
-  - "Контейнер бота работает в сети хоста (network_mode: host, порт 7860): WebRTC-медиа идёт напрямую браузер ↔ хост по UDP и через reverse proxy не проходит; edge достаёт бота через сервис web (socat)"
-  - "Первая установка: сборка образа Pipecat (2–5 минут); модели speaches (Whisper small ~500 MB, голос Piper ~60 MB) бот докачивает при старте в tank/apps/pipecat-voice/hf-cache, до этого распознавание отвечает 404"
-  - "Бот доверяет внутреннему CA edge Cloud OS (том 03-edge_caddy-data), поэтому адрес LLM может быть https://<хост>:<порт>/v1 другого приложения Cloud OS"
+  - "The container of the bot runs in the network of the host (network_mode: host, port 7860): the WebRTC media goes straight between the browser and the host over UDP, not through the reverse proxy; the edge reaches the bot through the service web (socat)"
+  - "First installation: the Pipecat image is built (2–5 minutes); the speaches models (Whisper small ~500 MB, a Piper voice ~60 MB) are downloaded at the start into tank/apps/pipecat-voice/hf-cache, and until then the recognition answers 404"
+  - "The bot trusts the internal CA of the edge of Cloud OS: the core gives it the root certificate alone, no keys — so the LLM address may be https://<host>:<port>/v1 of another app of Cloud OS"
 gallery: []
 readme: ./description.md
 website: https://github.com/pipecat-ai/pipecat

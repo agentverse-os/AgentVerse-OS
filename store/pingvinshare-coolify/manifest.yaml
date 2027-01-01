@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: TRUST_PROXY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: trust proxy
   options: null
   required: false

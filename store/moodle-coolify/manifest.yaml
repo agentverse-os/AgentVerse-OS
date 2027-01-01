@@ -43,13 +43,13 @@ route:
 schema: 1
 settings:
 - env: MOODLE_USERNAME
-  hint: 'по умолчанию: user'
+  hint: 'default: user'
   label: moodle username
   options: null
   required: false
   type: text
 - env: MOODLE_SITE_NAME
-  hint: 'по умолчанию: New Site'
+  hint: 'default: New Site'
   label: moodle site name
   options: null
   required: false

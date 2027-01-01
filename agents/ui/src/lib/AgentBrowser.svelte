@@ -1,5 +1,5 @@
-<!-- Agent browser (docs/agents-ux.md §4.9, step 2): a screencast of the headless Chromium tab from the workspace and
-     input into it. The same tab the agent uses through Playwright MCP. Lives in the sidebar (§4.10). -->
+<!-- Agent browser: a screencast of the headless Chromium tab from the workspace and input into it. The same tab the
+     agent uses through Playwright MCP. Lives in the sidebar. -->
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
   import { api, type BrowserStatus, type BrowserTab } from './api';
@@ -7,6 +7,7 @@
   import { toast } from './toast.svelte';
   import { t } from './i18n';
   import Icon from './Icon.svelte';
+  import { isMove, keyMessage, PAD, typedSince } from './browserKeys';
   let { project }: { project: string } = $props();
   let status = $state<BrowserStatus | null>(null);
   let busy = $state(false);
@@ -27,8 +28,8 @@
   let ro: ResizeObserver | null = null;
   let lastVp = { w: 0, h: 0 };
   const send = (m: Record<string, unknown>) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
-  // Design Mode (§4.9 step 3): highlight under the cursor, a click puts the element (HTML, styles, crop) into the composer
-  // of the selected conversation
+  // Design Mode: highlight under the cursor, a click puts the element (HTML, styles, crop) into the composer of the
+  // selected conversation
   let design = $state(false);
   let hoverT = 0;
   let picking = $state(false);
@@ -63,7 +64,8 @@
   }
   function connect(target = '') {
     close();
-    const sock = new WebSocket(api.browserWsUrl(project, target)); ws = sock;
+    let sock: WebSocket; try { sock = new WebSocket(api.browserWsUrl(project, target)); } catch (e) { error = msg(e); return; }
+    ws = sock;
     sock.onopen = () => { connected = true; error = ''; sendViewport(true); };
     sock.onmessage = (ev) => {
       let m: any; try { m = JSON.parse(String(ev.data)); } catch { return; }
@@ -72,6 +74,7 @@
       else if (m.kind === 'nav') { url = m.url ?? ''; if (!addrFocused) addr = url; }
       else if (m.kind === 'error') { error = m.error ?? ''; }
       else if (m.kind === 'element') onElement(m);
+      else if (m.kind === 'copied') copied?.(String(m.text ?? ''));
     };
     sock.onclose = () => { connected = false; if (ws === sock) { ws = null; if (data.browserOf(project).agent && !error) reconnectT = setTimeout(() => connect(active), 2000); } };
     sock.onerror = () => { try { sock.close(); } catch {} };
@@ -85,31 +88,104 @@
   }
   // mouse coordinates: the image is shown 1:1 with the browser window (viewport = the area size), but we scale just in
   // case
-  function pos(e: MouseEvent) { const el = img!; const r = el.getBoundingClientRect(); const sx = frameW ? frameW / r.width : 1, sy = frameH ? frameH / r.height : 1; return { x: Math.round((e.clientX - r.left) * sx), y: Math.round((e.clientY - r.top) * sy) }; }
+  type Spot = { x: number; y: number };
+  function pos(e: MouseEvent): Spot { const el = img!; const r = el.getBoundingClientRect(); const sx = frameW ? frameW / r.width : 1, sy = frameH ? frameH / r.height : 1; return { x: Math.round((e.clientX - r.left) * sx), y: Math.round((e.clientY - r.top) * sy) }; }
   const btn = (e: MouseEvent) => (e.button === 2 ? 'right' : e.button === 1 ? 'middle' : 'left');
-  const mods = (e: MouseEvent | KeyboardEvent) => (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.metaKey ? 4 : 0) | (e.shiftKey ? 8 : 0);
+  // (⌘ of a Mac is Ctrl there: the page's browser runs on Linux)
+  const mods = (e: MouseEvent | KeyboardEvent) => (e.altKey ? 1 : 0) | (e.ctrlKey || e.metaKey ? 2 : 0) | (e.shiftKey ? 8 : 0);
   function mouse(type: string, e: MouseEvent) {
+    if (Date.now() - touched < 800) return;   // (a browser that tells of a finger as of a mouse too)
     const p = pos(e);
     if (design) {
       if (type === 'mouseMoved') { const now = Date.now(); if (now - hoverT > 60) { hoverT = now; send({ kind: 'hover', x: p.x, y: p.y }); } }
-      else if (type === 'mousePressed') { if (!picking) { picking = true; send({ kind: 'inspect', x: p.x, y: p.y }); } }
+      else if (type === 'mousePressed') inspect(p);
       return;
     }
-    send({ kind: 'mouse', type, x: p.x, y: p.y, button: type === 'mouseMoved' ? 'none' : btn(e), clickCount: type === 'mouseMoved' ? 0 : e.detail || 1, modifiers: mods(e) });
+    // (a move says the button that is held: without it nothing is selected by dragging)
+    const moved = type === 'mouseMoved';
+    send({ kind: 'mouse', type, x: p.x, y: p.y, button: moved ? (e.buttons & 1 ? 'left' : 'none') : btn(e), clickCount: moved ? 0 : e.detail || 1, modifiers: mods(e) });
   }
+  function inspect(p: Spot) { if (!picking) { picking = true; send({ kind: 'inspect', x: p.x, y: p.y }); } }
   function wheel(e: WheelEvent) { e.preventDefault(); const p = pos(e); send({ kind: 'mouse', type: 'mouseWheel', x: p.x, y: p.y, deltaX: Math.round(e.deltaX), deltaY: Math.round(e.deltaY), modifiers: mods(e) }); }
-  const VK: Record<string, number> = { Enter: 13, Backspace: 8, Tab: 9, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46, Home: 36, End: 35, PageUp: 33, PageDown: 34, ' ': 32 };
+
+  // A finger: a drag scrolls the page as far as the finger went, a tap presses, a long one is the right button. The page is told of it as of a mouse — a wheel, a press —, at the place where it began
+  const SLOP = 8, LONG_MS = 500, TWICE_MS = 350;
+  let touched = 0;
+  let finger: { id: number; from: Spot; last: Spot; x: number; y: number; kind: 'down' | 'drag' | 'over'; long: ReturnType<typeof setTimeout> } | null = null;
+  let owed = { x: 0, y: 0 }, turn = 0;
+  let tapped = { at: 0, x: 0, y: 0, n: 0 };
+  function press(p: Spot, button: 'left' | 'right', clickCount = 1) {
+    if (design) return inspect(p);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) send({ kind: 'mouse', type, ...p, button: type === 'mouseMoved' ? 'none' : button, clickCount: type === 'mouseMoved' ? 0 : clickCount, modifiers: 0 });
+    typedAnew();   // (the page's caret is where it was pressed: what was typed before is not under it any more)
+  }
+  function scrolled() { turn = 0; const p = finger?.from ?? lastFrom; if (owed.x || owed.y) send({ kind: 'mouse', type: 'mouseWheel', ...p, deltaX: owed.x, deltaY: owed.y, modifiers: 0 }); owed = { x: 0, y: 0 }; }
+  let lastFrom: Spot = { x: 0, y: 0 };
+  function fingerDown(e: PointerEvent) {
+    if (e.pointerType === 'mouse') return;
+    e.preventDefault(); touched = Date.now();   // (no mouse after it, and the keyboard's field keeps the focus)
+    if (finger) { clearTimeout(finger.long); if (finger.kind === 'down') finger.kind = 'over'; return; }   // (a second finger is neither a tap nor a drag)
+    const p = pos(e); lastFrom = p;
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
+    finger = { id: e.pointerId, from: p, last: p, x: e.clientX, y: e.clientY, kind: 'down', long: setTimeout(() => { if (finger?.kind !== 'down') return; finger.kind = 'over'; try { navigator.vibrate?.(12); } catch {} press(p, 'right'); }, LONG_MS) };
+  }
+  function fingerMove(e: PointerEvent) {
+    if (!finger || e.pointerId !== finger.id || finger.kind === 'over') return;
+    if (finger.kind === 'down') { if (Math.hypot(e.clientX - finger.x, e.clientY - finger.y) < SLOP) return; finger.kind = 'drag'; clearTimeout(finger.long); }
+    const p = pos(e); owed.x += finger.last.x - p.x; owed.y += finger.last.y - p.y; finger.last = p;
+    turn ||= requestAnimationFrame(scrolled);
+  }
+  function fingerUp(e: PointerEvent) {
+    if (!finger || e.pointerId !== finger.id) return;
+    touched = Date.now(); clearTimeout(finger.long); const was = finger; finger = null;
+    if (turn) { cancelAnimationFrame(turn); scrolled(); }
+    if (was.kind !== 'down' || e.type === 'pointercancel') return;
+    const twice = Date.now() - tapped.at < TWICE_MS && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 24;
+    tapped = { at: Date.now(), x: e.clientX, y: e.clientY, n: twice ? tapped.n + 1 : 1 };
+    press(was.from, 'left', tapped.n);
+  }
+
+  // The keyboard of a computer goes to the page key by key; Ctrl+V and Ctrl+C are the clipboard of this device
+  const isKey = (e: KeyboardEvent, code: string, key: string) => (e.ctrlKey || e.metaKey) && !e.altKey && (e.code === code || e.key.toLowerCase() === key);
+  const pastes = (e: KeyboardEvent) => isKey(e, 'KeyV', 'v') || (e.shiftKey && e.key === 'Insert');
+  const copies = (e: KeyboardEvent) => status?.copy === true && (isKey(e, 'KeyC', 'c') || (e.ctrlKey && e.key === 'Insert'));
   function key(type: 'keyDown' | 'keyUp', e: KeyboardEvent) {
+    if (!design && pastes(e)) return;   // (the browser gives its `paste` by itself, if the key is left to it)
     e.preventDefault();
     if (design) { if (e.key === 'Escape' && type === 'keyDown') setDesign(false); return; }
-    const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey;
-    const m: Record<string, unknown> = { kind: 'key', type: printable && type === 'keyDown' ? 'keyDown' : type, key: e.key, code: e.code, modifiers: mods(e) };
-    if (VK[e.key] != null) m.windowsVirtualKeyCode = VK[e.key];
-    if (printable && type === 'keyDown') { m.text = e.key; }
-    send(m);
-    if (printable && type === 'keyDown' && e.key !== ' ') { /* text is already in keyDown */ }
+    if (copies(e)) { if (type === 'keyDown' && !e.repeat) copy(); return; }
+    send(keyMessage(type, { key: e.key, code: e.code, modifiers: mods(e) }));
   }
   function paste(e: ClipboardEvent) { const txt = e.clipboardData?.getData('text'); if (txt) { e.preventDefault(); send({ kind: 'text', text: txt }); } }
+  /** What is selected on the page, into the clipboard of this device. The page's word comes a moment after the press, and a browser that writes there only within one is given the promise of it; nothing selected — nothing is written */
+  let copied: ((text: string) => void) | null = null;
+  async function copy() {
+    const word = new Promise<string>((ok, no) => { const late = setTimeout(() => no(new Error('late')), 4000); copied = (x) => { clearTimeout(late); copied = null; if (x) ok(x); else no(new Error('nothing')); }; });
+    send({ kind: 'copy' });
+    try {
+      if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': word.then(x => new Blob([x], { type: 'text/plain' })) })]);
+      else await navigator.clipboard.writeText(await word);
+      toast(t('abrowser.copied'));
+    } catch { const text = await word.catch(() => ''); if (text) toast(t('abrowser.notCopied'), 'bad'); }
+  }
+
+  // The keyboard of a phone: it comes up for a field, so there is one, out of sight; what changes in it goes to the page. It is emptied after a line and when it is left: what was typed may be a password
+  let field = $state<HTMLTextAreaElement | null>(null);
+  let typing = $state(false);
+  let typed = '';
+  const fingers = (typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches) || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+  const tapKey = (k: string) => { for (const type of ['keyDown', 'keyUp'] as const) send(keyMessage(type, { key: k, code: k, modifiers: 0 })); };
+  function typedAnew() { if (!field) return; typed = typing ? PAD : ''; field.value = typed; if (typing) field.setSelectionRange(typed.length, typed.length); }
+  function onTyped(e: Event) {
+    const now = field!.value, d = typedSince(typed, now); typed = now;
+    for (let i = 0; i < d.back; i++) tapKey('Backspace');
+    d.text.split('\n').forEach((line, i) => { if (i) tapKey('Enter'); if (line) send({ kind: 'text', text: line }); });
+    // (a word being put together is left alone: a field changed under it loses the word)
+    if (!now.startsWith(PAD) || d.text.includes('\n') || (now.length > 400 && !(e as InputEvent).isComposing)) typedAnew();
+  }
+  function onFieldKey(e: KeyboardEvent) { if (!isMove(e.key) || e.isComposing) return; e.preventDefault(); tapKey(e.key); typedAnew(); }
+  /** (the press leaves the focus where it is: it is the press that says whether the keyboard is up) */
+  function keyboard() { if (typing) field?.blur(); else field?.focus({ preventScroll: true }); }
   function go() { const u = addr.trim(); if (!u) return; send({ kind: 'nav', url: u }); }
   $effect(() => { refresh(); });
   $effect(() => { if (status?.running && data.browserOf(project).agent && !ws) connect(); });
@@ -118,7 +194,7 @@
   let autoTried = false;
   $effect(() => { if (status && status.installed && !status.running && data.browserOf(project).agent && !busy && !autoTried) { autoTried = true; enable(); } });
   $effect(() => { const el = view; if (!el) return; ro = new ResizeObserver(() => sendViewport()); ro.observe(el); return () => ro?.disconnect(); });
-  onDestroy(close);
+  onDestroy(() => { if (finger) clearTimeout(finger.long); if (turn) cancelAnimationFrame(turn); close(); });
 </script>
 
 <div class="abrowser">
@@ -136,6 +212,7 @@
       <button class="icon xs ghost" title={t('abrowser.forward')} aria-label={t('abrowser.forward')} onclick={() => send({ kind: 'forward' })}><Icon name="chevronRight" size="s" /></button>
       <button class="icon xs ghost" title={t('browser.reload')} aria-label={t('browser.reload')} onclick={() => send({ kind: 'reload' })}><Icon name="refresh" size="s" /></button>
       <input class="sm mono ab-addr" bind:value={addr} aria-label={t('abrowser.address')} placeholder="http://127.0.0.1:3000" onfocus={() => (addrFocused = true)} onblur={() => { addrFocused = false; addr = url; }} onkeydown={(e) => { if (e.key === 'Enter') { go(); (e.currentTarget as HTMLInputElement).blur(); } }} />
+      {#if fingers}<button class="icon xs ghost ab-keyboard" class:active={typing} title={t('abrowser.keyboard')} aria-label={t('abrowser.keyboard')} aria-pressed={typing} disabled={!frame} onpointerdown={(e) => e.preventDefault()} onmousedown={(e) => e.preventDefault()} onclick={keyboard}><Icon name="keyboard" size="s" /></button>{/if}
       <button class="xs ab-design" class:primary={design} title={t('design.hint')} aria-pressed={design} onclick={() => setDesign(!design)}><Icon name="crosshair" size="s" /> <span class="hide-p">{t('design.toggle')}</span></button>
       <button class="xs ghost ab-off" disabled={busy} title={t('browser.off')} onclick={disable}><Icon name="x" size="s" /> <span class="hide-p">{t('browser.off')}</span></button>
     </div>
@@ -148,9 +225,11 @@
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <div class="ab-surface" role="application" aria-label={t('abrowser.frameAlt')} tabindex="0"
           onmousedown={(e) => { (e.currentTarget as HTMLElement).focus(); mouse('mousePressed', e); }} onmouseup={(e) => mouse('mouseReleased', e)} onmousemove={(e) => mouse('mouseMoved', e)} onwheel={wheel} oncontextmenu={(e) => e.preventDefault()}
+          onpointerdown={fingerDown} onpointermove={fingerMove} onpointerup={fingerUp} onpointercancel={fingerUp}
           onkeydown={(e) => key('keyDown', e)} onkeyup={(e) => key('keyUp', e)} onpaste={paste}>
           <img bind:this={img} class="ab-frame" src={frame} alt="" draggable="false" data-frames={frames} />
         </div>
+        {#if fingers}<textarea bind:this={field} class="ab-type" rows="1" tabindex="-1" aria-label={t('abrowser.typeHere')} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" onfocus={() => { typing = true; typedAnew(); }} onblur={() => { typing = false; typedAnew(); }} oninput={onTyped} onkeydown={onFieldKey}></textarea>{/if}
       {:else}<div class="muted sm ab-wait" role="status">{connected ? t('abrowser.waitingFrame') : t('abrowser.connecting')}</div>{/if}
     </div>
     <div class="muted xs ab-status"><span class="mono ell">{url || '—'}</span>{#if status.mcp}<span class="ab-mcp" title={t('abrowser.mcpHint')}>· MCP</span>{/if}</div>
@@ -162,13 +241,16 @@
   .ab-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .ab-tabs { max-width: 160px; }
   .ab-addr { flex: 1 1 160px; min-width: 120px; }
-  .ab-view { flex: 1; min-height: 0; overflow: hidden; background: var(--bg-3); border: 1px solid var(--line-1); border-radius: var(--r-2); display: flex; align-items: flex-start; justify-content: flex-start; }
-  .ab-surface { display: block; max-width: 100%; max-height: 100%; outline: none; cursor: default; user-select: none; }
+  @media (max-width: 359px) { .ab-addr { flex-basis: 72px; min-width: 72px; } }   /* (two rows with "Keyboard" too: the address stands whole under the page) */
+  .ab-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg-3); border: 1px solid var(--line-1); border-radius: var(--r-2); display: flex; align-items: flex-start; justify-content: flex-start; }
+  .ab-surface { display: block; max-width: 100%; max-height: 100%; outline: none; cursor: default; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; }
   .ab-view.design .ab-surface { cursor: crosshair; }
   .ab-view.design { outline: 2px solid var(--accent); outline-offset: -2px; }
   .ab-design-hint { padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ab-surface:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
   .ab-frame { display: block; max-width: 100%; max-height: 100%; -webkit-user-drag: none; pointer-events: none; }
+  /* (16 px: Safari brings a field of smaller letters closer; seen it is not, and nothing under it is in its way) */
+  .ab-type { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; resize: none; overflow: hidden; font-size: 16px; caret-color: transparent; pointer-events: none; }
   .ab-wait { padding: 12px; }
   .ab-setup { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 6px 0; }
   .ab-status { display: flex; gap: 6px; min-width: 0; padding: 0 2px; }

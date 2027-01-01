@@ -1,6 +1,6 @@
 import { defineMessages } from '../define';
 
-// Feed on the device (docs/agents-ux.md §4.3.16): the "as of …" mark, "show whole", cache reset
+// Feed on the device: the "as of …" mark, "show whole", cache reset
 export default defineMessages({
   en: { 'chat.cachedAt': 'Showing the copy from {when} — checking with the server…', 'chat.cachedOffline': 'No connection — showing the copy from {when}', 'chat.showFull': 'show in full ({kb} KB)', 'set.chatCache': 'conversation cache: {n} on this device', 'set.chatCacheHint': 'The last events of opened conversations are kept on this device so they open instantly; the journal on the server stays the source of truth.' },
   ru: { 'chat.cachedAt': 'Показана копия на момент {when} — сверяю с сервером…', 'chat.cachedOffline': 'Нет связи — показана копия на момент {when}', 'chat.showFull': 'показать целиком ({kb} КБ)', 'set.chatCache': 'кэш бесед: {n} на этом устройстве', 'set.chatCacheHint': 'Последние события открытых бесед хранятся на устройстве, чтобы они открывались сразу; истина — журнал на сервере.' },

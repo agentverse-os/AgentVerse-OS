@@ -57,61 +57,61 @@ route:
 schema: 1
 settings:
 - env: SEAFILE_MYSQL_DB_CCNET_DB_NAME
-  hint: 'по умолчанию: ccnet_db'
+  hint: 'default: ccnet_db'
   label: seafile mysql db ccnet db name
   options: null
   required: false
   type: text
 - env: SEAFILE_MYSQL_DB_SEAFILE_DB_NAME
-  hint: 'по умолчанию: seafile_db'
+  hint: 'default: seafile_db'
   label: seafile mysql db seafile db name
   options: null
   required: false
   type: text
 - env: SEAFILE_MYSQL_DB_SEAHUB_DB_NAME
-  hint: 'по умолчанию: seahub_db'
+  hint: 'default: seahub_db'
   label: seafile mysql db seahub db name
   options: null
   required: false
   type: text
 - env: TIME_ZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: time zone
   options: null
   required: false
   type: text
 - env: INIT_SEAFILE_ADMIN_EMAIL
-  hint: 'по умолчанию: test@example.com'
+  hint: 'default: test@example.com'
   label: init seafile admin email
   options: null
   required: false
   type: text
 - env: SITE_ROOT
-  hint: 'по умолчанию: /'
+  hint: 'default: /'
   label: site root
   options: null
   required: false
   type: text
 - env: NON_ROOT
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: non root
   options: null
   required: false
   type: text
 - env: SEAFILE_LOG_TO_STDOUT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: seafile log to stdout
   options: null
   required: false
   type: text
 - env: ENABLE_SEADOC
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: enable seadoc
   options: null
   required: false
   type: text
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: seafile-db'
+  hint: 'default: seafile-db'
   label: mysql database
   options: null
   required: false

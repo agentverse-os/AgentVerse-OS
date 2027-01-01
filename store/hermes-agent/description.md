@@ -1,23 +1,23 @@
 # Hermes Agent
 
-The official [Hermes Agent](https://github.com/NousResearch/hermes-agent) image by Nous Research, latest version (v2026.9.24), with the
-official Web Dashboard. Unlike the Coolify catalog variant (“Hermes Agent With Webui”: a third-party web chat on top of a three-month-old
-agent), this is a single container and everything is native.
+The official image of [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, latest version (v2026.9.24), with the
+official Web Dashboard. Unlike the entry of the Coolify catalog ("Hermes Agent With Webui": a third-party web chat on top of an agent three
+months old), this is one container with everything native.
 
 **What is inside**
 
-- The dashboard behind “Open”: **Chat** — the agent terminal in the browser (xterm.js), **Sessions** — history with tool calls, **Config** —
-  a `config.yaml` editor, **API Keys** — provider keys, **Skills/MCP**, **Cron**, **Logs**, **Analytics**, **Channels** — Telegram,
-  Discord, Slack, WhatsApp, Signal, **System** — updates and maintenance.
-- The messenger gateway runs all the time.
-- The agent’s own OpenAI-compatible API at `http://hermes:8642` inside AgentVerse OS (the key is the “Hermes API key” setting).
+- The dashboard on the tab "Open": **Chat** — the terminal of the agent in the browser (xterm.js), **Sessions** — the history with the tools,
+  **Config** — an editor of `config.yaml`, **API Keys** — the keys of the providers, **Skills/MCP**, **Cron**, **Logs**, **Analytics**,
+  **Channels** — Telegram, Discord, Slack, WhatsApp, Signal, **System** — updates and maintenance.
+- The gateway of the messengers runs all the time.
+- An OpenAI-compatible API of the agent itself at `http://hermes:8642` within Cloud OS (the key is the setting "Hermes API key").
 
-**First run**
+**First start**
 
-1. Open the app and sign in: user `admin`, the password from the login details.
-2. LLM provider: either connect an LLM gateway (LiteLLM, Ollama) on the “Links” tab of the card (its address and key are put into the
-   environment), or enter your own key on the API Keys tab of the dashboard. Then pick a model in Config.
-3. Messengers — the Channels tab.
+1. Open the app and sign in: login `admin`, the password is in the sign-in data.
+2. The LLM provider: link an LLM gateway on the tab "Links" of the card (the address and the key go into the environment), or give your own key on
+   the tab API Keys of the dashboard. Then choose a model in Config.
+3. The messengers are on the tab Channels.
 
-**Data** — `tank/apps/hermes-agent/data`: `.env`, `config.yaml`, `sessions/`, `memories/`, `skills/`. To update, change the image tag in
-compose; the image migrates its config by itself.
+**Data** — `tank/apps/hermes-agent/data`: `.env`, `config.yaml`, `sessions/`, `memories/`, `skills/`. To update, change the tag of the image in
+the compose; the image migrates the configuration by itself.

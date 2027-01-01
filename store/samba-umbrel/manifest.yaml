@@ -28,7 +28,7 @@ login:
   user: umbrel
 name: samba-umbrel
 notes:
-- 'порт 446:445 (server) не публикуется: доступ только через edge/gate'
+- 'port 446:445 (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

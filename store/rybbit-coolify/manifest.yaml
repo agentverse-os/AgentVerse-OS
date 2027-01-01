@@ -50,37 +50,37 @@ route:
 schema: 1
 settings:
 - env: DISABLE_SIGNUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable signup
   options: null
   required: false
   type: text
 - env: DISABLE_TELEMETRY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: disable telemetry
   options: null
   required: false
   type: text
 - env: CLICKHOUSE_USER
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: clickhouse user
   options: null
   required: false
   type: text
 - env: CLICKHOUSE_DB
-  hint: 'по умолчанию: analytics'
+  hint: 'default: analytics'
   label: clickhouse db
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: analytics'
+  hint: 'default: analytics'
   label: postgres db
   options: null
   required: false
   type: text
 - env: POSTGRES_USER
-  hint: 'по умолчанию: frog'
+  hint: 'default: frog'
   label: postgres user
   options: null
   required: false

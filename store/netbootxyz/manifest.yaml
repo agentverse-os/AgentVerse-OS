@@ -22,7 +22,7 @@ login:
   user: null
 name: netbootxyz
 notes:
-- 'порт 69→69 (netbootxyz) не публикуется: доступ только через edge/gate'
+- 'port 69→69 (netbootxyz) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

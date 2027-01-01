@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: DOCKER_MODS
-  hint: 'по умолчанию: linuxserver/mods:universal-calibre'
+  hint: 'default: linuxserver/mods:universal-calibre'
   label: docker mods
   options: null
   required: false

@@ -1,10 +1,15 @@
 <script lang="ts">
-  // Workspace files (ADR-006, the Files rendering of the card): a directory with breadcrumbs, text and image preview, file and
-  // photo upload (by button and drag-and-drop), folder/file/rename/delete — via agentd as the coder user.
-  import { onDestroy, tick } from 'svelte';
+  // Workspace files (the Files rendering of the card): a directory with breadcrumbs, text and image preview, file and photo
+  // upload (by button and drag-and-drop), folder/file/rename/delete — via agentd as the coder user.
+  import { onDestroy, tick, untrack } from 'svelte';
   import { api, type FsEntry } from './api';
   import { t } from './i18n';
-  let { project, root }: { project: string; root: string } = $props();
+  import Icon from './Icon.svelte';
+  import { shownName } from './answerFiles';
+  import { MAX_FILE, sizeWords } from './answerLook.svelte';
+  import { ui } from './state.svelte';
+  // `id` — whose tab it is: a file an answer of that chat names is shown here (`ui.showFile`)
+  let { project, root, id = '' }: { project: string; root: string; id?: string } = $props();
   let path = $state('');
   let entries = $state<FsEntry[]>([]);
   let error = $state('');
@@ -27,7 +32,7 @@
   async function closePreview() { resetPreview(); await tick(); if (previewOrigin?.isConnected) previewOrigin.focus(); }
   async function load(p = path) {
     const seq = ++listSeq; const owner = project;
-    if (p !== path) { resetPreview(); path = p; entries = []; }
+    if (p !== path) { resetPreview(); path = p; entries = []; shownFile = null; }
     listing = true;
     try {
       const l = await api.fsList(owner, p);
@@ -40,14 +45,26 @@
   let loadedRoot = '';
   $effect(() => {
     const key = `${project}:${root}`;
-    if (key !== loadedRoot) { loadedRoot = key; entries = []; mutating = false; resetPreview(); load(root); }
+    if (key !== loadedRoot) { loadedRoot = key; entries = []; mutating = false; resetPreview(); if (untrack(() => ui.fileAt?.key) !== `${project}:${id}`) load(root); }
   });
+  /** the file "Show in 'Files'" led to: its row is in sight and marked until something else is done here; `none` — it is not there any more */
+  let shownFile = $state<{ path: string; none?: boolean } | null>(null);
+  let listEl = $state<HTMLElement | null>(null);
+  $effect(() => { const at = ui.fileAt; if (at && at.key === `${project}:${id}`) untrack(() => { ui.fileAt = null; if (ui.paneTab?.key === at.key && ui.paneTab.tab === 'files') ui.paneTab = null; void reveal(at.path, at.dir); }); });
+  async function reveal(p: string, isDir: boolean) {
+    const cut = p.lastIndexOf('/'), name = isDir ? '' : p.slice(cut + 1); resetPreview(); shownFile = null; const dir = isDir ? p : p.slice(0, cut) || '/'; await load(dir);
+    if (/^agentd: 404/.test(error)) error = t('af.noneHere', { name: shownName(dir.split('/').pop() ?? dir) }); if (!name || error || !alive) return;
+    if (name.startsWith('.')) hidden = true; const none = !entries.some((e) => e.name === name); shownFile = { path: join(name), none }; if (none) return;
+    await tick(); const row = listEl?.querySelector<HTMLElement>('[data-shown]'); if (!row || !listEl) return;
+    // (the list alone is scrolled: `scrollIntoView` would move the frame of the app too)
+    const r = row.getBoundingClientRect(), b = listEl.getBoundingClientRect(); listEl.scrollTop += r.top - b.top - (b.height - r.height) / 2; row.querySelector('button')?.focus({ preventScroll: true });
+  }
   onDestroy(() => { alive = false; ++listSeq; ++previewSeq; });
   const shown = $derived(entries.filter(e => hidden || !e.name.startsWith('.')));
   const crumbs = $derived.by(() => { const parts = path.split('/').filter(Boolean); return parts.map((p, i) => ({ name: p, path: '/' + parts.slice(0, i + 1).join('/') })); });
   const up = () => load(path.replace(/\/[^/]+\/?$/, '') || '/');
   const IMG = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif'];
-  function icon(name: string) { const ext = name.split('.').pop()?.toLowerCase() ?? ''; return IMG.includes(ext) ? '🖼' : ['md', 'txt'].includes(ext) ? '📝' : ['zip', 'gz', 'tar', 'tgz', '7z'].includes(ext) ? '🗜' : ['pdf'].includes(ext) ? '📕' : '📄'; }
+  function icon(name: string) { const ext = name.split('.').pop()?.toLowerCase() ?? ''; return IMG.includes(ext) ? 'image' : ['md', 'txt'].includes(ext) ? 'fileText' : ['zip', 'gz', 'tar', 'tgz', '7z'].includes(ext) ? 'archive' : ['pdf'].includes(ext) ? 'book' : 'file'; }
   async function open(e: FsEntry, origin?: HTMLButtonElement) {
     if (listing) return;
     if (e.kind === 'dir') { resetPreview(); await load(join(e.name)); return; }
@@ -100,38 +117,39 @@
     <div class="crumbs"><button class="crumb" onclick={() => load('/')}>/</button>{#each crumbs as c (c.path)}<span class="sep">›</span><button class="crumb" onclick={() => load(c.path)}>{c.name}</button>{/each}</div>
     <span class="sp"></span>
     <input type="file" multiple hidden bind:this={uploadInput} onchange={(e) => { const f = Array.from((e.target as HTMLInputElement).files ?? []); (e.target as HTMLInputElement).value = ''; if (f.length) upload(f); }} />
-    <button class="mini up" disabled={mutating || listing} title={t('agents.filesUploadHint')} onclick={() => uploadInput?.click()}>⬆ {t('agents.filesUpload')}</button>
-    <button class="mini" disabled={mutating || listing} aria-label={t('agents.filesNewFolder')} title={t('agents.filesNewFolder')} onclick={mkdir}>📁+</button>
-    <button class="mini" disabled={mutating || listing} aria-label={t('agents.filesNewFile')} title={t('agents.filesNewFile')} onclick={newFile}>📄+</button>
+    <button class="mini up" disabled={mutating || listing} title={t('agents.filesUploadHint')} onclick={() => uploadInput?.click()}><Icon name="upload" size="s" /> {t('agents.filesUpload')}</button>
+    <button class="mini" disabled={mutating || listing} aria-label={t('agents.filesNewFolder')} title={t('agents.filesNewFolder')} onclick={mkdir}><Icon name="folderPlus" size="s" /></button>
+    <button class="mini" disabled={mutating || listing} aria-label={t('agents.filesNewFile')} title={t('agents.filesNewFile')} onclick={newFile}><Icon name="filePlus" size="s" /></button>
     <button class="mini" class:active={hidden} aria-pressed={hidden} aria-label={t('agents.filesHidden')} title={t('agents.filesHidden')} onclick={() => (hidden = !hidden)}>.*</button>
     <button class="mini" aria-label={t('agents.refresh')} title={t('agents.refresh')} onclick={() => load()}>⟳</button>
   </div>
-  {#if error}<div class="err" role="alert">{error} <button class="mini" onclick={() => load()}>{t('wsux.retry')}</button></div>{/if}
+  {#if error}<div class="err" role="alert">{error} <button class="mini" onclick={() => load()}>{t('wsux.retry')}</button></div>
+  {:else if shownFile?.none}<div class="err" role="alert" data-shown-none>{t('af.noneHere', { name: shownName(shownFile.path.split('/').pop() ?? '') })}</div>{/if}
   <div class="split" class:with-preview={!!preview}>
-    <div class="list" aria-busy={listing}>
+    <div class="list" bind:this={listEl} aria-busy={listing}>
       {#if listing}<div class="muted hint" role="status">{t('wsux.loading')}</div>{/if}
-      {#if path !== '/'}<button class="row open" onclick={up}><span class="ic">↩</span><span class="nm">..</span></button>{/if}
+      {#if path !== '/'}<button class="row open" onclick={up}><span class="ic"><Icon name="cornerUp" size="s" /></span><span class="nm">..</span></button>{/if}
       {#each shown as e (e.name)}
-        <div class="row" class:sel={preview?.path === join(e.name)}>
-          <button class="open" disabled={listing} onclick={(ev) => open(e, ev.currentTarget)}><span class="ic">{e.kind === 'dir' ? '📁' : icon(e.name)}</span><span class="nm">{e.name}{e.link ? ' ↗' : ''}</span><span class="meta">{e.kind === 'dir' ? '' : fmtSize(e.size)}</span><span class="meta time">{fmtTime(e.mtime)}</span></button>
-          <button class="ico" disabled={mutating || listing} aria-label={t('wsux.renameFile', { name: e.name })} title={t('agents.filesRename')} onclick={() => rename(e)}>✎</button>
-          <button class="ico danger" disabled={mutating || listing} aria-label={t('wsux.deleteFile', { name: e.name })} title={t('agents.filesDelete')} onclick={() => del(e)}>🗑</button>
+        <div class="row" class:sel={preview ? preview.path === join(e.name) : shownFile?.path === join(e.name)} data-shown={shownFile?.path === join(e.name) ? '' : undefined}>
+          <button class="open" disabled={listing} onclick={(ev) => open(e, ev.currentTarget)}><span class="ic" class:dir={e.kind === 'dir'}><Icon name={e.kind === 'dir' ? 'folder' : icon(e.name)} size="s" /></span><span class="nm">{e.name}{#if e.link}{' '}<Icon name="arrowUR" size="s" />{/if}</span><span class="meta">{e.kind === 'dir' ? '' : fmtSize(e.size)}</span><span class="meta time">{fmtTime(e.mtime)}</span></button>
+          <button class="ico" disabled={mutating || listing} aria-label={t('wsux.renameFile', { name: e.name })} title={t('agents.filesRename')} onclick={() => rename(e)}><Icon name="edit" size="s" /></button>
+          <button class="ico danger" disabled={mutating || listing} aria-label={t('wsux.deleteFile', { name: e.name })} title={t('agents.filesDelete')} onclick={() => del(e)}><Icon name="trash" size="s" /></button>
         </div>
       {/each}
       {#if !shown.length && !listing && !error}<div class="muted hint">{t('agents.filesEmpty')}</div>{/if}
     </div>
     {#if preview}
       <div class="preview">
-        <div class="ph"><button class="mini back" onclick={closePreview}>← {t('wsux.back')}</button><b title={preview.path}>{preview.path.split('/').pop()}</b><span class="muted sm">{fmtSize(preview.size)}</span><span class="sp"></span><a class="mini dl" href={api.fsFileUrl(project, preview.path, true)} download>⤓ {t('agents.filesDownload')}</a><button class="ico close-preview" aria-label={t('wsux.closePreview')} onclick={closePreview}>✕</button></div>
+        <div class="ph"><button class="mini back" onclick={closePreview}>← {t('wsux.back')}</button><b title={preview.path}>{preview.path.split('/').pop()}</b><span class="muted sm">{fmtSize(preview.size)}</span><span class="sp"></span>{#if preview.size <= MAX_FILE}<a class="mini dl" href={api.fsFileUrl(project, preview.path, true)} download><Icon name="download" size="s" /> {t('agents.filesDownload')}</a>{/if}<button class="ico close-preview" aria-label={t('wsux.closePreview')} onclick={closePreview}><Icon name="x" size="s" /></button></div>
         {#if previewLoading}<div class="muted hint" role="status">{t('wsux.loading')}</div>
         {:else if previewError}<div class="err" role="alert">{previewError} <button class="mini" onclick={() => previewEntry && open(previewEntry)}>{t('wsux.retry')}</button></div>
         {:else if preview.kind === 'image'}<div class="img"><img src={api.fsFileUrl(project, preview.path)} alt={preview.path} /></div>
         {:else if preview.kind === 'text'}<pre>{preview.text}</pre>
-        {:else}<div class="muted hint">{t('agents.filesTooBig')}</div>{/if}
+        {:else}<div class="muted hint">{preview.size > MAX_FILE ? t('af.big', { size: sizeWords(preview.size) }) : t('agents.filesTooBig')}</div>{/if}
       </div>
     {/if}
   </div>
-  {#if drag}<div class="dropzone">⬆ {t('agents.filesDrop')}</div>{/if}
+  {#if drag}<div class="dropzone"><span><Icon name="upload" size="s" /> {t('agents.filesDrop')}</span></div>{/if}
 </div>
 
 <style>
@@ -142,7 +160,7 @@
   .crumb:hover { color: var(--ink); background: var(--panel-2); }
   .sep { color: var(--muted); font-size: 12px; }
   .sp { flex: 1; }
-  .mini { font-size: 12px; padding: 2px 8px; }
+  .mini { font-size: 12px; padding: 2px 8px; gap: 5px; }
   .mini.active { background: rgb(var(--accent-rgb) / .2); border-color: var(--accent); }
   .up { cursor: pointer; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
   .err { color: var(--bad); font-size: 12.5px; }
@@ -155,10 +173,14 @@
   .row .ico { opacity: 0; }
   .row:hover .ico, .row:focus-within .ico { opacity: 1; }
   .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; background: transparent; border-color: transparent; padding: 4px 8px; }
-  .ic { width: 20px; text-align: center; flex: none; }
+  .ic { width: 20px; display: inline-grid; place-items: center; flex: none; color: var(--fg-3); }
+  .ic.dir { color: var(--accent); }
+  .nm :global(svg) { vertical-align: -2px; color: var(--fg-3); }
   .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
   .meta.time { width: 110px; text-align: right; }
+  /* (beside an open file the list is half as wide, and the dates left two to four letters of a name on an unfolded Fold and on a phone on its side) */
+  .split.with-preview .meta.time { display: none; }
   .ico { width: 24px; height: 24px; padding: 0; font-size: 12px; background: transparent; border-color: transparent; color: var(--muted); flex: none; }
   .ico:hover { color: var(--ink); background: var(--panel-2); }
   .ico.danger:hover { color: var(--bad); }
@@ -166,7 +188,7 @@
   .ph { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ph b { min-width: 0; overflow-wrap: anywhere; }
   .back { display: none; }
-  .dl { text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }
+  .dl { text-decoration: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; }
   .preview pre { flex: 1; min-height: 0; overflow: auto; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .img { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; }
   .img img { max-width: 100%; max-height: 100%; border-radius: 8px; }
@@ -185,10 +207,19 @@
     .ph .dl { order: 2; }
     .meta.time { display: none; }
     .row .ico { opacity: 1; }
-    .crumbs { width: 100%; }
   }
+  /* (the path takes a line of its own where it does not fit beside the buttons — a phone, a card —, not on an unfolded Fold) */
+  @container workspace-files (max-width: 519.98px) { .crumbs { width: 100%; } .filebar { row-gap: 8px; } }
   @media (pointer: coarse) {
     .mini, .crumb, .ico, .open, .dl { min-height: 44px; }
+    /* the row over the list is as low as the rows of the composer: 32 px to the eye, 44 to the finger; it stands 8 px under the tabs, so that the
+       two do not reach into one another */
+    .filebar { margin-top: 8px; }
+    .filebar :is(.mini, .crumb) { position: relative; height: 32px; min-height: 32px !important; }
+    .filebar .crumb { min-width: 36px !important; }
+    .filebar :is(.mini, .crumb)::after { content: ''; position: absolute; inset: -7px -1px; }
+    /* (two rows: each has half of the gap between them) */
+    @container workspace-files (max-width: 519.98px) { .filebar .crumb::after { bottom: -6px; } .filebar .mini::after { top: -4px; } }
     .ico { min-width: 44px; }
     .row .ico { opacity: 1; }
   }

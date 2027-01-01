@@ -43,13 +43,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DATABASE
-  hint: 'по умолчанию: newapi'
+  hint: 'default: newapi'
   label: postgres database
   options: null
   required: false
   type: text
 - env: ERROR_LOG_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: error log enabled
   options: null
   required: false
@@ -61,7 +61,7 @@ settings:
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: newapi'
+  hint: 'default: newapi'
   label: postgres db
   options: null
   required: false

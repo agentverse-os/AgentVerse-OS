@@ -53,25 +53,25 @@ route:
 schema: 1
 settings:
 - env: ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: admin email
   options: null
   required: false
   type: text
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: directus'
+  hint: 'default: directus'
   label: postgresql database
   options: null
   required: false
   type: text
 - env: IP_TRUST_PROXY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ip trust proxy
   options: null
   required: false
   type: text
 - env: CORS_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: cors enabled
   options: null
   required: false
@@ -83,19 +83,19 @@ settings:
   required: false
   type: text
 - env: CORS_METHODS
-  hint: 'по умолчанию: GET,POST,PATCH,DELETE,OPTIONS'
+  hint: 'default: GET,POST,PATCH,DELETE,OPTIONS'
   label: cors methods
   options: null
   required: false
   type: text
 - env: CORS_ALLOWED_HEADERS
-  hint: 'по умолчанию: Content-Type,Authorization'
+  hint: 'default: Content-Type,Authorization'
   label: cors allowed headers
   options: null
   required: false
   type: text
 - env: CORS_CREDENTIALS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: cors credentials
   options: null
   required: false

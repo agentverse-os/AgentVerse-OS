@@ -1,0 +1,36 @@
+/* What several parts of the page of workflows share (imported by FlowPage.svelte). Everything else is in the component's own <style>. Tokens only: the eleven
+   schemes redraw them. The main chunk's two — FlowAnswer.svelte, FlowInboxCard.svelte — stand in "Inbox" without this file. */
+/* a state in words behind its dot: its colour comes with `data-tone` */
+.fl-state { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: 12.5px; line-height: 16px; color: var(--fg-3); overflow-wrap: anywhere; }
+.fl-state[data-tone="work"] { color: var(--accent-text); }
+.fl-state[data-tone="wait"], .fl-state[data-tone="pause"] { color: var(--warn-text); }
+.fl-state[data-tone="done"] { color: var(--ok-text); }
+.fl-state[data-tone="fail"] { color: var(--bad-text); }
+/* the buttons of an answer, of a window */
+.fl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* a field: its name, the field, a hint or a fault under it */
+.fl-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.fl-f > :is(label, .fl-l) { font-size: 12.5px; color: var(--fg-3); }
+.fl-f > :is(input, select, textarea) { width: 100%; }
+.fl-f > .hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--fg-3); overflow-wrap: anywhere; }
+.fl-f > .hint.warn { color: var(--warn-text); }
+.fl-f > .hint.bad { color: var(--bad-text); }
+/* somebody else's text: an answer, what came in */
+.fl-said { padding: 9px 11px; font-size: 13px; line-height: 1.5; background: var(--bg-4); border: 1px solid var(--line-1); border-radius: var(--r-2); overflow-wrap: anywhere; min-width: 0; }
+/* a row that is only pressed (a real button: `class="ghost fl-row"`) */
+.fl-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 44px; padding: 6px 12px; font-weight: 400; font-size: 13.5px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.fl-row[aria-disabled="true"] { color: var(--fg-3); cursor: default; }
+.fl-row.danger { color: var(--bad-text); }
+/* a row in the colour of a state that a press leads on from: the open run, what stands in the way of a start (the page of a workflow), the step that waits while another one is read (a run as a list). (Two classes: the retro schemes dress every
+   card anew) */
+.card-s.fl-lead { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0 12px 4px; padding: 8px 12px; border-radius: var(--r-2); font-size: 13.5px; font-weight: 500; line-height: 18px; color: var(--fg-1); cursor: pointer; }
+.fl-lead > :is(svg, .dot) { flex: none; }
+.fl-lead > .fl-lead-w { flex: 1; min-width: 0; overflow-wrap: anywhere; } .fl-lead > .fl-lead-w::first-letter { text-transform: uppercase; }
+.card-s.fl-lead:is([data-tone="wait"], [data-tone="pause"]) { background: var(--warn-soft); border-color: var(--warn); } .card-s.fl-lead[data-tone="fail"] { background: var(--bad-soft); border-color: var(--bad); } .card-s.fl-lead[data-tone="work"] { background: var(--accent-soft); border-color: var(--accent); }
+.card-s.fl-lead.fl-still { cursor: default; }
+/* a message with a button on the narrowest phone: the words have the line, the button the next one (beside it "Check" broke in the middle of the word) */
+@media (max-width: 359.9px) { .app:has(.flows-main) ~ .toasts .toast:has(> .toast-act) { flex-wrap: wrap; } .app:has(.flows-main) ~ .toasts .toast > .toast-act { margin-left: 34px; } }
+/* something is on its way */
+.fl-spin { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: fl-turn .9s linear infinite; }
+@keyframes fl-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fl-spin { animation: none; } }

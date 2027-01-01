@@ -24,7 +24,7 @@ login:
   user: null
 name: mdns-repeater
 notes:
-- 'mdns-repeater: network_mode=host из каталога'
+- 'mdns-repeater: network_mode=host of the catalog'
 origin: runtipi
 provides: []
 readme: ./description.md

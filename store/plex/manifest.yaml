@@ -22,7 +22,7 @@ login:
   user: null
 name: plex
 notes:
-- 'plex: network_mode=host из каталога'
+- 'plex: network_mode=host of the catalog'
 origin: runtipi
 provides: []
 readme: ./description.md

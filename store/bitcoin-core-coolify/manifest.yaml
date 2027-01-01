@@ -38,25 +38,25 @@ route:
 schema: 1
 settings:
 - env: BITCOIN_RPCUSER
-  hint: 'по умолчанию: bitcoinuser'
+  hint: 'default: bitcoinuser'
   label: bitcoin rpcuser
   options: null
   required: false
   type: text
 - env: BITCOIN_PRINTTOCONSOLE
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: bitcoin printtoconsole
   options: null
   required: false
   type: text
 - env: BITCOIN_TXINDEX
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: bitcoin txindex
   options: null
   required: false
   type: text
 - env: BITCOIN_SERVER
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: bitcoin server
   options: null
   required: false

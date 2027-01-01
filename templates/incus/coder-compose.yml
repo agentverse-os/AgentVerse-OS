@@ -1,5 +1,5 @@
-# Spike 0 · Coder server + PostgreSQL for the stand. Coder gets the Incus socket directly — an assumption of the
-# spike, not the product (in the product: a restricted Incus remote/project).
+# Coder server + PostgreSQL for a test server. Coder gets the Incus socket directly — an assumption of this setup, not the product
+# (in the product: a restricted Incus remote/project).
 #
 #   export EDGE_HOST=box.netbird.cloud             # the host name in the overlay network (a NetBird FQDN or <box>.<tailnet>.ts.net)
 #   export INCUS_ADMIN_GID=$(getent group incus-admin | cut -d: -f3)

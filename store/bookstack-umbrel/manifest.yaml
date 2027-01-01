@@ -26,7 +26,7 @@ host_docker_socket: false
 icon: https://getumbrel.github.io/umbrel-apps-gallery/bookstack/icon.svg
 login:
   mode: default
-  note: пароль по умолчанию из образа приложения — смените после первого входа
+  note: the default password of the app image — change it after the first sign-in
   password: password
   path: null
   user: admin@admin.com
@@ -42,25 +42,25 @@ route:
 schema: 1
 settings:
 - env: APP_BOOKSTACK_DB_PASSWORD
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bookstack db password
   options: null
   required: false
   type: password
 - env: APP_BOOKSTACK_DB_ROOT_PASSWORD
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bookstack db root password
   options: null
   required: false
   type: password
 - env: MARIADB_ROOT_PASSWORD
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: mariadb root password
   options: null
   required: false
   type: password
 - env: APP_BOOKSTACK_APP_KEY
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bookstack app key
   options: null
   required: false

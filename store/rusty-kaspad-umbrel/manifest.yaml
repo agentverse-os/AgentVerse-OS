@@ -24,10 +24,10 @@ login:
   user: null
 name: rusty-kaspad-umbrel
 notes:
-- 'порт 16110:16110 (kaspad) не публикуется: доступ только через edge/gate'
-- 'порт 16111:16111 (kaspad) не публикуется: доступ только через edge/gate'
-- 'порт 17110:17110 (kaspad) не публикуется: доступ только через edge/gate'
-- 'порт 18110:18110 (kaspad) не публикуется: доступ только через edge/gate'
+- 'port 16110:16110 (kaspad) is not published: access only through edge/gate'
+- 'port 16111:16111 (kaspad) is not published: access only through edge/gate'
+- 'port 17110:17110 (kaspad) is not published: access only through edge/gate'
+- 'port 18110:18110 (kaspad) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

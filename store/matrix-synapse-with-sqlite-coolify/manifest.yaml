@@ -40,13 +40,13 @@ route:
 schema: 1
 settings:
 - env: SYNAPSE_REPORT_STATS
-  hint: 'по умолчанию: no'
+  hint: 'default: no'
   label: synapse report stats
   options: null
   required: false
   type: text
 - env: ENABLE_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: enable registration
   options: null
   required: false

@@ -30,9 +30,9 @@ login:
   user: umbrel@umbrel.local
 name: solidtime-umbrel
 notes:
-- 'app: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'queue: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'scheduler: env_file из каталога проигнорирован (значения — через настройки приложения)'
+- 'app: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'queue: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'scheduler: env_file of the catalog is ignored (the values come from the settings of the app)'
 origin: umbrel
 provides: []
 readme: ./description.md

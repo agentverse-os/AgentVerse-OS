@@ -22,7 +22,7 @@ login:
   user: null
 name: homebridge
 notes:
-- 'homebridge: network_mode=host из каталога'
+- 'homebridge: network_mode=host of the catalog'
 origin: runtipi
 provides: []
 readme: ./description.md

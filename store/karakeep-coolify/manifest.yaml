@@ -38,7 +38,7 @@ route:
 schema: 1
 settings:
 - env: MEILI_NO_ANALYTICS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: meili no analytics
   options: null
   required: false

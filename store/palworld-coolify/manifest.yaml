@@ -32,8 +32,8 @@ login:
   user: null
 name: palworld-coolify
 notes:
-- 'порт 8211:8211/udp (palworld) не публикуется: доступ только через edge/gate'
-- 'порт 27015:27015/udp (palworld) не публикуется: доступ только через edge/gate'
+- 'port 8211:8211/udp (palworld) is not published: access only through edge/gate'
+- 'port 27015:27015/udp (palworld) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -44,7 +44,7 @@ route:
 schema: 1
 settings:
 - env: ADMIN_PASSWORD
-  hint: 'по умолчанию: adminPassword'
+  hint: 'default: adminPassword'
   label: admin password
   options: null
   required: false

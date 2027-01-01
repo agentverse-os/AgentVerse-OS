@@ -1,7 +1,7 @@
-//! Conversation fork (ADR-006, the "edit and fork" slice modelled on CloudCLI): for Claude a copy of the transcript under
-//! a new session id with `uuid` / `parentUuid` / `sessionId` rewritten (the same thing the Agent SDK's `forkSession`
-//! does), for Codex `thread/fork` of the app-server. Our journal is copied up to the chosen point. The new record is not
-//! started — it is resumed from the chat.
+//! Conversation fork ("edit and fork"): for Claude a copy of the transcript under a new session id with `uuid` /
+//! `parentUuid` / `sessionId` rewritten (the same thing the Agent SDK's `forkSession` does), for Codex `thread/fork` of
+//! the app-server. Our journal is copied up to the chosen point. The new record is not started — it is resumed from the
+//! chat.
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 /// Copy of a Claude Code transcript up to and including the line with `uuid == anchor` (or whole)
 /// under a new id. Returns the path of the new copy and the line count.
 pub fn copy_claude_transcript(src: &Path, new_id: &str, anchor: Option<&str>) -> Result<(PathBuf, u64)> {
-    let text = std::fs::read_to_string(src).with_context(|| format!("чтение {}", src.display()))?;
+    let text = std::fs::read_to_string(src).with_context(|| said!("reading {}", src.display()))?;
     let dst = src.with_file_name(format!("{new_id}.jsonl"));
-    if dst.exists() { bail!("транскрипт {} уже есть", dst.display()); }
+    if dst.exists() { bail!(said!("the transcript {} already exists", dst.display())); }
     let mut map: HashMap<String, String> = HashMap::new();
     let mut out = String::new();
     let mut lines = 0u64;
@@ -32,9 +32,9 @@ pub fn copy_claude_transcript(src: &Path, new_id: &str, anchor: Option<&str>) ->
         out.push_str(&v.to_string()); out.push('\n'); lines += 1;
         if let (Some(a), Some(u)) = (anchor, old_uuid.as_deref()) { if u == a { found = true; break; } }
     }
-    if !found { bail!("в транскрипте нет сообщения {}", anchor.unwrap_or("")); }
-    if lines == 0 { bail!("транскрипт пуст"); }
-    std::fs::write(&dst, out).with_context(|| format!("запись {}", dst.display()))?;
+    if !found { bail!(said!("the transcript has no message {}", anchor.unwrap_or(""))); }
+    if lines == 0 { bail!(said!("the transcript is empty")); }
+    std::fs::write(&dst, out).with_context(|| said!("writing {}", dst.display()))?;
     // the directory with large tool results sits next to it — copy as is
     let side = src.with_extension("");
     if side.is_dir() {
@@ -44,13 +44,17 @@ pub fn copy_claude_transcript(src: &Path, new_id: &str, anchor: Option<&str>) ->
 }
 
 /// uuid of the last assistant answer in the journal not later than `at_seq` — the point up to which the
-/// history is kept.
+/// history is kept. The journal is no longer held in memory: the session finds the anchor by the journal's index
+/// (`session::anchor_in`) and copies the history line by line (`journal::Lines::write_to`); this and
+/// `ensure_json_lines` say the same over events in memory, and the tests hold the two to each other.
+#[cfg(test)]
 pub fn anchor_uuid(events: &[Value], at_seq: u64) -> Option<String> {
     events.iter().rev().filter(|e| e.get("seq").and_then(|s| s.as_u64()).unwrap_or(u64::MAX) <= at_seq)
         .find(|e| e.get("kind").and_then(|k| k.as_str()) == Some("assistant") && e.get("parent_tool_use_id").map(|p| p.is_null()).unwrap_or(true) && e.get("uuid").and_then(|u| u.as_str()).is_some())
         .and_then(|e| e.get("uuid").and_then(|u| u.as_str()).map(str::to_string))
 }
 
+#[cfg(test)]
 pub fn ensure_json_lines(events: &[Value], upto: Option<u64>) -> String {
     events.iter().filter(|e| upto.map(|u| e.get("seq").and_then(|s| s.as_u64()).unwrap_or(0) <= u).unwrap_or(true)).map(|e| e.to_string() + "\n").collect()
 }

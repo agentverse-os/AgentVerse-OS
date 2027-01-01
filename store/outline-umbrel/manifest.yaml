@@ -30,8 +30,8 @@ login:
   user: umbrel@umbrel.local
 name: outline-umbrel
 notes:
-- 'порт 8943:5556 (dex) не публикуется: доступ только через edge/gate'
-- 'web: env_file из каталога проигнорирован (значения — через настройки приложения)'
+- 'port 8943:5556 (dex) is not published: access only through edge/gate'
+- 'web: env_file of the catalog is ignored (the values come from the settings of the app)'
 origin: umbrel
 provides: []
 readme: ./description.md

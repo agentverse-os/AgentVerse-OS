@@ -113,55 +113,55 @@ settings:
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: documenso-db'
+  hint: 'default: documenso-db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: CERT_VALID_DAYS
-  hint: 'по умолчанию: 365'
+  hint: 'default: 365'
   label: cert valid days
   options: null
   required: false
   type: text
 - env: CERT_INFO_COUNTRY_NAME
-  hint: 'по умолчанию: DO'
+  hint: 'default: DO'
   label: cert info country name
   options: null
   required: false
   type: text
 - env: CERT_INFO_STATE_OR_PROVIDENCE
-  hint: 'по умолчанию: Santiago'
+  hint: 'default: Santiago'
   label: cert info state or providence
   options: null
   required: false
   type: text
 - env: CERT_INFO_LOCALITY_NAME
-  hint: 'по умолчанию: Santiago'
+  hint: 'default: Santiago'
   label: cert info locality name
   options: null
   required: false
   type: text
 - env: CERT_INFO_ORGANIZATION_NAME
-  hint: 'по умолчанию: Example INC'
+  hint: 'default: Example INC'
   label: cert info organization name
   options: null
   required: false
   type: text
 - env: CERT_INFO_ORGANIZATIONAL_UNIT
-  hint: 'по умолчанию: IT Department'
+  hint: 'default: IT Department'
   label: cert info organizational unit
   options: null
   required: false
   type: text
 - env: CERT_INFO_EMAIL
-  hint: 'по умолчанию: example@gmail.com'
+  hint: 'default: example@gmail.com'
   label: cert info email
   options: null
   required: false
   type: text
 - env: DISABLE_LOGIN
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable login
   options: null
   required: false

@@ -49,25 +49,25 @@ route:
 schema: 1
 settings:
 - env: DEBUG
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: debug
   options: null
   required: false
   type: text
 - env: DISABLE_FLOWISE_TELEMETRY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: disable flowise telemetry
   options: null
   required: false
   type: text
 - env: PORT
-  hint: 'по умолчанию: 3001'
+  hint: 'default: 3001'
   label: port
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: pg-record-manager'
+  hint: 'default: pg-record-manager'
   label: postgres db
   options: null
   required: false

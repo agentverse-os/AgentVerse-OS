@@ -1,5 +1,5 @@
-<!-- The right panel as a sidebar (docs/agents-ux.md §4.10): the "Inspector" and "Preview" tabs, the width changes only with the
-     "wider/narrower" buttons; on narrow screens — a slide-out panel without width buttons (full screen on the phone) -->
+<!-- The right panel as a sidebar: the "Inspector" and "Preview" tabs, the width changes only with the "wider/narrower" buttons;
+     on narrow screens — a slide-out panel without width buttons (full screen on the phone) -->
 <script lang="ts">
   import { ui, data } from '../state.svelte';
   import { t } from '../i18n';

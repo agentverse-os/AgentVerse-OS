@@ -4,8 +4,8 @@ export interface NewsItem { title: string; link: string; published?: string | nu
 /** Entries by link — the reader takes the article from here, and after a page reload re-reads the feed. */
 export const newsCache = new Map<string, NewsItem>();
 export function decode(t: string | null | undefined): string { if (!t) return ''; const el = document.createElement('textarea'); el.innerHTML = t; return el.value; }
-/** Short source name: for "AI | The Verge" and "Все статьи подряд / ИИ / Хабр" the meaning is in the last segment, for "Хабр — новости" — the
- *  first. */
+/** Short source name: for "AI | The Verge" and "All articles in a row / AI / Habr" the meaning is in the last segment, for "Habr — news" —
+ *  the first. */
 export function shortSource(s: string): string {
   let t = s.trim();
   if (t.includes(' | ')) t = t.split(' | ').pop()!.trim();

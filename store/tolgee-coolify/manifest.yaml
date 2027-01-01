@@ -44,13 +44,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: tolgee'
+  hint: 'default: tolgee'
   label: postgres db
   options: null
   required: false
   type: text
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: tolgee'
+  hint: 'default: tolgee'
   label: postgresql database
   options: null
   required: false

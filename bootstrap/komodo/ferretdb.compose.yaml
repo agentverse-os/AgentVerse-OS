@@ -47,7 +47,9 @@ services:
     depends_on:
       - ferretdb
     ports:
-      - 9120:9120
+      ## AgentVerse OS: the panel only on localhost (upstream: 9120:9120) — Periphery holds the host's docker.sock. Here as
+      ## well as in compose.override.yaml, so that a compose run without the override does not open it.
+      - "127.0.0.1:9120:9120"
     env_file: ./compose.env
     environment:
       KOMODO_DATABASE_ADDRESS: ferretdb:27017

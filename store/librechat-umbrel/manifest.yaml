@@ -25,8 +25,8 @@ login:
   user: umbrel@umbrel.local
 name: librechat-umbrel
 notes:
-- 'api: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'rag_api: env_file из каталога проигнорирован (значения — через настройки приложения)'
+- 'api: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'rag_api: env_file of the catalog is ignored (the values come from the settings of the app)'
 origin: umbrel
 provides: []
 readme: ./description.md

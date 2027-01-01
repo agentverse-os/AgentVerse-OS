@@ -84,6 +84,8 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "clap",
+ "cloudos-i18n-macros",
+ "cloudos-shared",
  "futures-util",
  "hmac",
  "mime_guess",
@@ -506,6 +508,17 @@ name = "clap_lex"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
+
+[[package]]
+name = "cloudos-i18n-macros"
+version = "0.1.0"
+
+[[package]]
+name = "cloudos-shared"
+version = "0.1.0"
+dependencies = [
+ "cloudos-i18n-macros",
+]
 
 [[package]]
 name = "cmov"

@@ -26,7 +26,7 @@ login:
   user: null
 name: forgejo-coolify
 notes:
-- 'порт ${FORGEJO_SSH_PORT:-22222}:22 (forgejo) не публикуется: доступ только через edge/gate'
+- 'port ${FORGEJO_SSH_PORT:-22222}:22 (forgejo) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -37,7 +37,7 @@ route:
 schema: 1
 settings:
 - env: FORGEJO_SSH_PORT
-  hint: 'по умолчанию: 22222'
+  hint: 'default: 22222'
   label: forgejo ssh port
   options: null
   required: false

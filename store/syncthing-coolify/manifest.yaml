@@ -23,9 +23,9 @@ login:
   user: null
 name: syncthing-coolify
 notes:
-- 'порт 22000:22000/tcp (syncthing) не публикуется: доступ только через edge/gate'
-- 'порт 22000:22000/udp (syncthing) не публикуется: доступ только через edge/gate'
-- 'порт 21027:21027/udp (syncthing) не публикуется: доступ только через edge/gate'
+- 'port 22000:22000/tcp (syncthing) is not published: access only through edge/gate'
+- 'port 22000:22000/udp (syncthing) is not published: access only through edge/gate'
+- 'port 21027:21027/udp (syncthing) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null

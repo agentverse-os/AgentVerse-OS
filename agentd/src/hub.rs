@@ -1,6 +1,6 @@
-//! Registry change hub (ADR-007): when sessions and terminals change, `/v1/events` subscribers get a new snapshot.
-//! Sources: `touch()` from `Session::emit`, session and terminal creation/removal; the snapshot is built on demand
-//! with a 250 ms debounce and is sent only if it differs from the previous one.
+//! Registry change hub: when sessions and terminals change, `/v1/events` subscribers get a new snapshot. Sources:
+//! `touch()` from `Session::emit`, session and terminal creation/removal; the snapshot is built on demand with a
+//! 250 ms debounce and is sent only if it differs from the previous one.
 use std::sync::OnceLock;
 use tokio::sync::broadcast;
 

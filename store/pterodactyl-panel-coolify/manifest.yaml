@@ -52,37 +52,37 @@ route:
 schema: 1
 settings:
 - env: ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: admin email
   options: null
   required: false
   type: text
 - env: ADMIN_FIRSTNAME
-  hint: 'по умолчанию: Admin'
+  hint: 'default: Admin'
   label: admin firstname
   options: null
   required: false
   type: text
 - env: ADMIN_LASTNAME
-  hint: 'по умолчанию: User'
+  hint: 'default: User'
   label: admin lastname
   options: null
   required: false
   type: text
 - env: PTERODACTYL_HTTPS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: pterodactyl https
   options: null
   required: false
   type: text
 - env: TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: timezone
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: debug'
+  hint: 'default: debug'
   label: log level
   options: null
   required: false

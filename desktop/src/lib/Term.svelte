@@ -1,13 +1,12 @@
 <script lang="ts">
-  // Session card terminal (ADR-006): xterm.js over a PTY that lives in cloudos-agentd inside the workspace.
-  // Protocol v1: binary frames are bytes, text frames are JSON (`hello`, `resize`, `ping`/`pong`, `exit`).
-  // Closing the window or tab does not touch the process: on the next connection agentd replays the output
-  // tail.
+  // Session card terminal: xterm.js over a PTY that lives in cloudos-agentd inside the workspace. Protocol
+  // v1: binary frames are bytes, text frames are JSON (`hello`, `resize`, `ping`/`pong`, `exit`). Closing
+  // the window or tab does not touch the process: on the next connection agentd replays the output tail.
   import { onMount } from 'svelte';
   import { Terminal } from '@xterm/xterm';
   import { FitAddon } from '@xterm/addon-fit';
   import '@xterm/xterm/css/xterm.css';
-  import { api } from './api';
+  import { api, socketRefused } from './api';
   import { t } from './i18n.svelte';
   let { project, id, onexit }: { project: string; id: string; onexit?: (code: number) => void } = $props();
   let host: HTMLDivElement;
@@ -20,7 +19,7 @@
       theme: { background: '#0b0d12', foreground: css.getPropertyValue('--ink').trim() || '#e6e6e6', cursor: css.getPropertyValue('--accent').trim() || '#F2690D' } });
     const fit = new FitAddon(); term.loadAddon(fit); term.open(host); fit.fit();
     const enc = new TextEncoder();
-    let ws: WebSocket | null = null; let closed = false; let retry = 0;
+    let ws: WebSocket | null = null; let closed = false; let retry = 0; let wasOpen = false;
     const send = (d: string | Uint8Array) => { if (ws?.readyState === WebSocket.OPEN) ws.send(d); };
     term.onData((d) => send(enc.encode(d)));
     term.onBinary((d) => send(Uint8Array.from(d, (c) => c.charCodeAt(0))));
@@ -28,14 +27,18 @@
     function connect() {
       if (closed) return;
       conn = 'connecting';
-      ws = new WebSocket(api.ptyWsUrl(project, id)); ws.binaryType = 'arraybuffer';
-      ws.onopen = () => { retry = 0; conn = 'live'; fit.fit(); send(JSON.stringify({ t: 'resize', cols: term.cols, rows: term.rows })); term.focus(); };
+      // a refused address (api.guardUrl) is not retried: the id will not change
+      try { ws = new WebSocket(api.ptyWsUrl(project, id)); } catch { conn = 'lost'; return; }
+      // (the panel login: a reconnect after an open socket, refused before it opened — the Desktop asks why)
+      let opened = false;
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => { opened = true; wasOpen = true; retry = 0; conn = 'live'; fit.fit(); send(JSON.stringify({ t: 'resize', cols: term.cols, rows: term.rows })); term.focus(); };
       ws.onmessage = (ev) => {
         if (typeof ev.data === 'string') {
           try { const m = JSON.parse(ev.data); if (m.t === 'exit') { conn = 'exited'; exitCode = m.code; closed = true; onexit?.(m.code); } } catch {}
         } else term.write(new Uint8Array(ev.data));
       };
-      ws.onclose = () => { if (closed) return; conn = 'lost'; setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000)); };
+      ws.onclose = () => { if (closed) return; conn = 'lost'; if (!opened && wasOpen) socketRefused(); setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000)); };
       ws.onerror = () => ws?.close();
     }
     connect();

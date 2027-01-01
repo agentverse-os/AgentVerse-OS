@@ -40,7 +40,7 @@ route:
 schema: 1
 settings:
 - env: MARIADB_DATABASE
-  hint: 'по умолчанию: nextcloud'
+  hint: 'default: nextcloud'
   label: mariadb database
   options: null
   required: false

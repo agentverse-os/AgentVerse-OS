@@ -52,25 +52,25 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: hatchet'
+  hint: 'default: hatchet'
   label: postgres db
   options: null
   required: false
   type: text
 - env: SERVER_AUTH_SET_EMAIL_VERIFIED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: server auth set email verified
   options: null
   required: false
   type: text
 - env: SERVER_GRPC_BIND_ADDRESS
-  hint: 'по умолчанию: 0.0.0.0'
+  hint: 'default: 0.0.0.0'
   label: server grpc bind address
   options: null
   required: false
   type: text
 - env: SERVER_GRPC_INSECURE
-  hint: 'по умолчанию: t'
+  hint: 'default: t'
   label: server grpc insecure
   options: null
   required: false
@@ -82,31 +82,31 @@ settings:
   required: false
   type: text
 - env: RABBITMQ_PORT
-  hint: 'по умолчанию: 5672'
+  hint: 'default: 5672'
   label: rabbitmq port
   options: null
   required: false
   type: text
 - env: SERVER_AUTH_COOKIE_DOMAIN
-  hint: 'по умолчанию: localhost:8080'
+  hint: 'default: localhost:8080'
   label: server auth cookie domain
   options: null
   required: false
   type: text
 - env: SERVER_AUTH_COOKIE_INSECURE
-  hint: 'по умолчанию: t'
+  hint: 'default: t'
   label: server auth cookie insecure
   options: null
   required: false
   type: text
 - env: SERVER_GRPC_BROADCAST_ADDRESS
-  hint: 'по умолчанию: localhost:7077'
+  hint: 'default: localhost:7077'
   label: server grpc broadcast address
   options: null
   required: false
   type: text
 - env: SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS
-  hint: 'по умолчанию: hatchet-engine:7070'
+  hint: 'default: hatchet-engine:7070'
   label: server internal client internal grpc broadcast address
   options: null
   required: false

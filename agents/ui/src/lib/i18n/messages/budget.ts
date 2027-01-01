@@ -1,7 +1,6 @@
 import { defineMessages } from '../define';
 
-// Spending limits in action (docs/agents-ux.md §8.3, slice 67): the bar in the composer and the button
-// in "Models"
+// Spending limits in action: the bar in the composer and the button in "Models"
 export default defineMessages({
   en: { 'budget.warn': '{pct}% of the daily limit for {scope} is spent: {spent} of {limit} over 24 h', 'budget.stopped': 'Daily limit for {scope} reached: {spent} of {limit} over 24 h — new turns are stopped until the spend drops', 'budget.open': 'Models', 'models.window24': 'over the last 24 hours' },
   ru: { 'budget.warn': 'израсходовано {pct}% дневного лимита {scope}: {spent} из {limit} за 24 ч', 'budget.stopped': 'дневной лимит {scope} исчерпан: {spent} из {limit} за 24 ч — новые ходы остановлены, пока расход не снизится', 'budget.open': 'Модели', 'models.window24': 'за последние 24 часа' },

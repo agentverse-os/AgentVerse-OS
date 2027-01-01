@@ -1,9 +1,10 @@
-//! Updates (docs/updates.md). Three levels:
+//! Updates. Three levels:
 //! 1. the system — cloudd with the embedded Desktop and the hand-written Store manifests in one package
 //! `agentverse-os-<version>-<arch>.tar.gz`
 //! (manifest.json + cloudd + store/); the source is the update channel (a JSON manifest by URL) or a file uploaded through
 //! Desktop; install: sha256 check, `cloudd --version` of the new binary, current → `.prev`, atomic replacement, restart via a
-//! systemd transient unit with a watchdog: if the core did not answer within 45 s — rollback to `.prev`;
+//! systemd transient unit with a watchdog (`restart_script`): a core that does not answer 45 looks a second apart is taken back
+//! to `.prev`, and a mark says so to the core that comes back (`finish_pending_update`);
 //! 2. apps from the catalog — a new manifest version or a changed compose → a stack redeploy with image pull;
 //! 3. components (edge Caddy, Coder, Komodo, docker proxy) — `docker compose pull && up -d` by their compose files from
 //! the host.
@@ -29,7 +30,7 @@ pub const PACKAGE_NAME: &str = "agentverse-os";
 
 const CHANNEL_KEY: &str = "update.channel";
 const CHECK_KEY: &str = "update.check";
-const APPLIED_KEY: &str = "update.applied";
+pub(crate) const APPLIED_KEY: &str = "update.applied";
 const SUMMARY_KEY: &str = "update.summary";
 const CATALOG_KEY: &str = "catalog.last_import";
 #[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
@@ -126,6 +127,9 @@ pub struct ComponentInfo {
     /// The compose files are on the host — `pull && up -d`
     /// is possible.
     pub updatable: bool,
+    /// A part of the platform, by whatever name the page shows it: `agentverse-update` updates these.
+    #[serde(default)]
+    pub known: bool,
     pub note: Option<String>,
 }
 
@@ -170,8 +174,8 @@ pub fn version_cmp(a: &str, b: &str) -> Ordering {
 /// Channel manifest (stable.json): `{ version, published?, notes?, assets: { "<arch>-unknown-linux-gnu" | "<arch>": { url, sha256?, size? } }
 /// }`.
 pub fn parse_channel(json: &str, arch: &str) -> Result<ReleaseInfo> {
-    let v: serde_json::Value = serde_json::from_str(json).context("манифест канала: не JSON")?;
-    let version = v.get("version").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).context("манифест канала: нет version")?.to_string();
+    let v: serde_json::Value = serde_json::from_str(json).context(said!("channel manifest: not JSON"))?;
+    let version = v.get("version").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).context(said!("channel manifest: no version"))?.to_string();
     let assets = v.get("assets").and_then(|a| a.as_object());
     let asset = assets.and_then(|a| a.get(&format!("{arch}-unknown-linux-gnu")).or_else(|| a.get(arch)));
     let s = |o: Option<&serde_json::Value>, k: &str| o.and_then(|x| x.get(k)).and_then(|x| x.as_str()).map(String::from);
@@ -185,10 +189,11 @@ pub fn parse_channel(json: &str, arch: &str) -> Result<ReleaseInfo> {
     })
 }
 
-/// Does the deployed compose differ from the rendered one: compare the parsed YAML (formatting and comments do not count); if
-/// either does not parse — the text without surrounding whitespace.
+/// Does the deployed compose differ from the rendered one: compare the parsed YAML (formatting and comments do not count),
+/// read within the core's limits (`hostaccess::read_compose`: what the installer holds may be anything); if either does not
+/// parse — the text without surrounding whitespace.
 pub fn compose_differs(deployed: &str, rendered: &str) -> bool {
-    match (serde_yaml_ng::from_str::<serde_json::Value>(deployed), serde_yaml_ng::from_str::<serde_json::Value>(rendered)) {
+    match (crate::hostaccess::read_compose(deployed), crate::hostaccess::read_compose(rendered)) {
         (Ok(a), Ok(b)) => a != b,
         _ => deployed.trim() != rendered.trim(),
     }
@@ -225,20 +230,22 @@ pub fn upstream_version(m: &AppManifest) -> Option<String> {
     m.upstream.as_ref()?.get("version")?.as_str().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
+/// Whether a compose project is one of the platform's own: it has a title of its own, and not its name alone.
+pub fn component_known(project: &str, container: &str) -> bool { component_title(project, container) != project }
 pub fn component_title(project: &str, container: &str) -> String {
     let p = project.to_lowercase();
     let c = container.to_lowercase();
     if c.contains("edge") || c.contains("caddy") || p.contains("edge") { "Edge (Caddy)".into() }
     else if p.contains("coder") || c.contains("coder") { "Coder + PostgreSQL".into() }
     else if p.contains("komodo") || c.contains("komodo") { "Komodo (App Runtime)".into() }
-    else if p.contains("docker-proxy") || c.contains("docker-ro") { "Docker-прокси (read-only)".into() }
+    else if p.contains("docker-proxy") || c.contains("docker-ro") { t!("Docker proxy (read-only)").into() }
     else { project.to_string() }
 }
 
 /// Package file name without paths.
 pub fn safe_file_name(name: &str) -> Result<String> {
     let n = name.trim();
-    if n.is_empty() || n.contains('/') || n.contains("..") || n.starts_with('.') { bail!("недопустимый путь пакета: {name}") }
+    if n.is_empty() || n.contains('/') || n.contains("..") || n.starts_with('.') { bail!(said!("package path not allowed: {name}")) }
     Ok(n.to_string())
 }
 
@@ -269,7 +276,7 @@ pub fn prune_dir(dir: &Path, keep: usize) -> usize {
 
 /// `inspect_package` remembered per file: a listing reads every package once, not on every request
 pub fn inspect_cached(path: &Path) -> Result<Inspected> {
-    let meta = std::fs::metadata(path).with_context(|| format!("чтение {}", path.display()))?;
+    let meta = std::fs::metadata(path).with_context(|| said!("reading {}", path.display()))?;
     let (len, mtime) = (meta.len(), meta.modified().unwrap_or(std::time::UNIX_EPOCH));
     if let Some((l, t, v)) = PKG_CACHE.lock().unwrap().get(path) { if *l == len && *t == mtime { return Ok(v.clone()) } }
     let v = inspect_package(path)?;
@@ -279,7 +286,7 @@ pub fn inspect_cached(path: &Path) -> Result<Inspected> {
 
 pub fn inspect_package(path: &Path) -> Result<(PackageManifest, Vec<String>, u64, String)> {
     use sha2::{Digest, Sha256};
-    let bytes = std::fs::read(path).with_context(|| format!("чтение {}", path.display()))?;
+    let bytes = std::fs::read(path).with_context(|| said!("reading {}", path.display()))?;
     let size = bytes.len() as u64;
     let file_sha = sha256_hex(&bytes);
     let gz = flate2::read::GzDecoder::new(std::io::Cursor::new(&bytes));
@@ -287,8 +294,8 @@ pub fn inspect_package(path: &Path) -> Result<(PackageManifest, Vec<String>, u64
     let mut manifest: Option<PackageManifest> = None;
     let mut bin_sha: Option<String> = None;
     let mut apps = vec![];
-    for e in ar.entries().context("пакет не читается как tar.gz")? {
-        let mut e = e.context("пакет повреждён или это не tar.gz")?;
+    for e in ar.entries().context(said!("the package cannot be read as tar.gz"))? {
+        let mut e = e.context(said!("the package is damaged, or it is not a tar.gz"))?;
         let p = e.path()?.to_path_buf();
         let rel = p.strip_prefix("./").unwrap_or(&p).to_path_buf();
         let parts: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().to_string()).collect();
@@ -296,7 +303,7 @@ pub fn inspect_package(path: &Path) -> Result<(PackageManifest, Vec<String>, u64
             [m] if m == "manifest.json" => {
                 let mut s = String::new();
                 std::io::Read::read_to_string(&mut e, &mut s)?;
-                manifest = Some(serde_json::from_str(&s).context("manifest.json пакета")?);
+                manifest = Some(serde_json::from_str(&s).context(said!("manifest.json of the package"))?);
             }
             [b] if b == "cloudd" => {
                 let mut h = Sha256::new();
@@ -307,10 +314,10 @@ pub fn inspect_package(path: &Path) -> Result<(PackageManifest, Vec<String>, u64
             _ => {}
         }
     }
-    let m = manifest.context("в пакете нет manifest.json")?;
-    if m.name != PACKAGE_NAME { bail!("пакет {} — не {PACKAGE_NAME}", m.name) }
-    let b = bin_sha.context("в пакете нет бинаря cloudd")?;
-    if b != m.cloudd_sha256.to_lowercase() { bail!("sha256 бинаря не совпадает с manifest.json: пакет повреждён") }
+    let m = manifest.context(said!("the package has no manifest.json"))?;
+    if m.name != PACKAGE_NAME { bail!(said!("the package {} is not {PACKAGE_NAME}", m.name)) }
+    let b = bin_sha.context(said!("the package has no cloudd binary"))?;
+    if b != m.cloudd_sha256.to_lowercase() { bail!(said!("the sha256 of the binary does not match manifest.json: the package is damaged")) }
     apps.sort();
     Ok((m, apps, size, file_sha))
 }
@@ -318,7 +325,7 @@ pub fn inspect_package(path: &Path) -> Result<(PackageManifest, Vec<String>, u64
 fn extract_package(path: &Path, dest: &Path) -> Result<()> {
     let f = std::fs::File::open(path)?;
     let mut ar = tar::Archive::new(flate2::read::GzDecoder::new(f));
-    ar.unpack(dest).with_context(|| format!("распаковка в {}", dest.display()))?;
+    ar.unpack(dest).with_context(|| said!("unpacking into {}", dest.display()))?;
     Ok(())
 }
 
@@ -342,6 +349,7 @@ fn copy_tree(src: &Path, dst: &Path) -> Result<()> {
 
 pub(crate) fn copy_store(src: &Path, store_dir: &Path) -> Result<usize> {
     let mut n = 0;
+    std::fs::create_dir_all(store_dir)?;
     for e in std::fs::read_dir(src)? {
         let e = e?;
         let p = e.path();
@@ -357,8 +365,76 @@ pub(crate) fn copy_store(src: &Path, store_dir: &Path) -> Result<usize> {
 }
 
 fn self_binary_path() -> PathBuf {
-    let p = std::env::var("CLOUDD_SELF_PATH").map(PathBuf::from).or_else(|_| std::env::current_exe()).unwrap_or_else(|_| PathBuf::from("/usr/local/bin/cloudd"));
+    on_disk(std::env::var("CLOUDD_SELF_PATH").map(PathBuf::from).or_else(|_| std::env::current_exe()).unwrap_or_else(|_| PathBuf::from("/usr/local/bin/cloudd")))
+}
+
+/// Where a running binary lies. Of a file replaced under a running process Linux says `<path> (deleted)` — so does the core
+/// between the replacement and its restart, and no `.prev` or `.failed` stands beside such a name.
+pub(crate) fn on_disk(exe: PathBuf) -> PathBuf {
+    let p = match exe.to_str().and_then(|s| s.strip_suffix(" (deleted)")) { Some(s) => PathBuf::from(s), None => exe };
     std::fs::canonicalize(&p).unwrap_or(p)
+}
+
+/// `0.2.0 (build 20261226-98569bae)` — releases of one version differ by the build alone.
+fn release_name(version: &str, build: Option<&str>) -> String {
+    match build.filter(|b| !b.is_empty()) { Some(b) => t!("{version} (build {b})"), None => version.to_string() }
+}
+
+/// Whether the build a package names is the one that runs. The day in front is not compared: a release packed after midnight
+/// UTC names the next day, and the binary in it the one before. Nothing to compare (a package without a build, a `dev` core) —
+/// the version alone decides.
+fn same_build(package: Option<&str>, running: &str) -> bool {
+    fn commit(b: &str) -> &str { b.split_once('-').map_or(b, |(_, c)| c) }
+    running == "dev" || package.filter(|b| !b.is_empty()).is_none_or(|p| commit(p) == commit(running))
+}
+
+/// What became of the last update: its record as it should be now and the line for the feed; None — nothing to add.
+/// `taken_back` — the watchdog's mark. It outweighs what the record says: a new core writes "ok" as soon as it starts and may
+/// fall silent after that. The owner's own return (`rolled_back`) stays as it is.
+pub(crate) fn update_outcome(rec: Option<serde_json::Value>, taken_back: Option<u64>, version: &str, build: &str) -> Option<(serde_json::Value, String)> {
+    let mut rec = rec.filter(|r| r.is_object()).unwrap_or_else(|| json!({}));
+    if rec["rolled_back"] == true || (taken_back.is_none() && rec["pending"] != true) { return None; }
+    let (to, package) = (rec["to"].as_str().unwrap_or("?").to_string(), rec["build"].as_str().map(String::from));
+    let ok = taken_back.is_none() && to == version && same_build(package.as_deref(), build);
+    let (wanted, runs) = (release_name(&to, package.as_deref()), release_name(version, Some(build)));
+    let line = if ok { t!("the update is applied: {runs} is running") }
+        else if taken_back.is_some() { t!("the update to {wanted} was not applied: the core did not answer, the watchdog brought back the former build — {runs} is running") }
+        else { t!("the update was not applied: {wanted} was being installed, {runs} is running") };
+    rec["pending"] = json!(false);
+    rec["result"] = json!(if ok { "ok" } else { "version_mismatch" });
+    if !ok { rec["running_build"] = json!(build); }
+    if let Some(at) = taken_back { rec["taken_back"] = json!(at); }
+    Some((rec, line))
+}
+
+/// What the watchdog of an update asks the core; an answer at either is enough. The first is a page out of the binary itself:
+/// the status waits for Docker, Incus and Coder, and a good update must not be taken back for their silence. Neither asks for
+/// the install key.
+pub(crate) const PROBES: [&str; 2] = ["/login", "/api/status"];
+
+/// What the watchdog of an update works with: the binary that was replaced, where its mark goes, the addresses it asks, how
+/// many times and how many seconds apart.
+pub(crate) struct Watchdog<'a> { pub bin: &'a Path, pub mark: &'a Path, pub probes: &'a [String], pub looks: u32, pub pause: u32 }
+
+/// The script that restarts the core, run outside its cgroup (`detached_shell`). With a watchdog it then looks for an answer,
+/// and silence takes the update back:
+/// - the core is stopped first: in its restart loop the new one would read the mark meant for the one that comes back;
+/// - the binaries are moved, not copied: on a full disk a copy leaves an empty file where the core should be;
+/// - the mark is written only when the previous binary is in its place, and no failure on the way keeps the core stopped.
+/// The text goes through systemd, which expands a name in braces after `$`, and runs in dash, which ends a script when a
+/// redirect of `:` fails.
+pub(crate) fn restart_script(log: &Path, watchdog: Option<&Watchdog>) -> String {
+    let word = |p: &Path, ext: &str| crate::service::shell_quote(&format!("{}{ext}", p.display()));
+    let log = word(log, "");
+    let mut script = format!("echo \"$(date -Is) restarting cloudd\" >> {log}\nsleep 2\nsystemctl restart cloudd\n");
+    if let Some(Watchdog { bin, mark, probes, looks, pause }) = watchdog {
+        let (prev, failed, mark, bin) = (word(bin, ".prev"), word(bin, ".failed"), word(mark, ""), word(bin, ""));
+        let answers = probes.iter().map(|p| format!("curl -fs -m 3 {} >/dev/null 2>&1", crate::service::shell_quote(p))).collect::<Vec<_>>().join(" || ");
+        script.push_str(&format!(
+            "for i in $(seq 1 {looks}); do sleep {pause}; if {answers}; then echo \"$(date -Is) the core answers\" >> {log}; exit 0; fi; done\necho \"$(date -Is) the core answered none of {looks} requests — bringing the former build back\" >> {log}\nsystemctl stop cloudd\nmv -f {bin} {failed}\nif mv -f {prev} {bin}; then date +%s > {mark}; echo \"$(date -Is) the former build is in place\" >> {log}\nelse [ -e {bin} ] || mv -f {failed} {bin}; echo \"$(date -Is) could not bring the former build back — the new one stays\" >> {log}; fi\nsystemctl start cloudd\n"
+        ));
+    }
+    script
 }
 
 fn tail(s: &str, n: usize) -> String {
@@ -382,7 +458,7 @@ pub(crate) async fn run_docker(args: &[String], step: &[&str], cwd: Option<&str>
     cmd.args(args).args(step).stdin(std::process::Stdio::null()).kill_on_drop(true);
     if let Some(c) = cwd { cmd.current_dir(c); }
     for (k, v) in env { cmd.env(k, v); }
-    let out = tokio::time::timeout(timeout, cmd.output()).await.map_err(|_| anyhow::anyhow!("docker compose {}: не завершился за {} с", step.join(" "), timeout.as_secs()))?.context("docker compose")?;
+    let out = tokio::time::timeout(timeout, cmd.output()).await.map_err(|_| anyhow::anyhow!(said!("docker compose {}: did not end in {} s", step.join(" "), timeout.as_secs())))?.context("docker compose")?;
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     if !out.status.success() { bail!("docker compose {}: {}", step.join(" "), tail(text.trim(), 1500)) }
     Ok(text)
@@ -400,14 +476,14 @@ impl Service {
 
     pub async fn set_channel(&self, url: &str) -> Result<SystemUpdateInfo> {
         let url = url.trim().to_string();
-        if !url.is_empty() && !(url.starts_with("https://") || url.starts_with("http://")) { bail!("адрес канала должен начинаться с https:// или http://") }
+        if !url.is_empty() && !(url.starts_with("https://") || url.starts_with("http://")) { bail!(said!("the channel address must begin with https:// or http://")) }
         self.store.put_kv(CHANNEL_KEY, &json!({ "url": url }))?;
         if url.is_empty() {
             self.store.put_kv(CHECK_KEY, &json!(null))?;
-            self.store.event("update", "channel", "канал обновлений отключён")?;
+            self.store.event("update", "channel", t!("the update channel is switched off"))?;
             return self.system_update_info_bg().await;
         }
-        self.store.event("update", "channel", &format!("канал обновлений: {url}"))?;
+        self.store.event("update", "channel", &t!("update channel: {url}"))?;
         self.check_system_update().await
     }
 
@@ -429,7 +505,7 @@ impl Service {
                     arch_ok: m.arch.as_deref().map(|a| a.starts_with(ARCH)).unwrap_or(true),
                     file, version: m.version, build: m.build, arch: m.arch, size, sha256: sha, store_apps: apps, notes: m.notes, added_at,
                 }),
-                Err(err) => tracing::warn!("пакет {file}: {err:#}"),
+                Err(err) => tracing::warn!("package {file}: {err:#}"),
             }
         }
         Ok(out)
@@ -444,10 +520,10 @@ impl Service {
     }
 
     /// Keep the newest `KEEP_PACKAGES` packages in updates/, delete the rest: every upload used to stay forever (5.6 GB on
-    /// the stand). Returns how many files were removed.
+    /// a live server). Returns how many files were removed.
     pub fn prune_packages(&self) -> usize {
         let n = prune_dir(&self.updates_dir(), KEEP_PACKAGES);
-        if n > 0 { let _ = self.store.event("update", "system", &format!("старые пакеты обновлений удалены: {n} (хранятся последние {KEEP_PACKAGES})")); }
+        if n > 0 { let _ = self.store.event("update", "system", &t!("old update packages deleted: {n} (the last {KEEP_PACKAGES} are kept)")); }
         n
     }
 
@@ -472,10 +548,10 @@ impl Service {
 
     /// Poll the channel: the manifest by URL → kv update.check (the last result or error).
     pub async fn check_system_update(&self) -> Result<SystemUpdateInfo> {
-        let Some(url) = self.channel_url() else { bail!("канал обновлений не настроен: укажите адрес манифеста (stable.json) или загрузите пакет обновления") };
+        let Some(url) = self.channel_url() else { bail!(said!("the update channel is not set up: give the address of the manifest (stable.json) or upload an update package")) };
         let res: Result<ReleaseInfo> = async {
             let c = reqwest::Client::builder().timeout(Duration::from_secs(15)).build()?;
-            let txt = c.get(&url).header("User-Agent", format!("cloudd/{VERSION}")).send().await.context("запрос к каналу")?.error_for_status().context("канал ответил ошибкой")?.text().await?;
+            let txt = c.get(&url).header("User-Agent", format!("cloudd/{VERSION}")).send().await.context(said!("request to the channel"))?.error_for_status().context(said!("the channel answered with an error"))?.text().await?;
             parse_channel(&txt, ARCH)
         }.await;
         let rec = match &res {
@@ -485,7 +561,7 @@ impl Service {
         self.store.put_kv(CHECK_KEY, &rec)?;
         if let Ok(l) = &res {
             if version_cmp(&l.version, VERSION) == Ordering::Greater {
-                self.store.event("update", "system", &format!("доступно обновление {} (сейчас {VERSION})", l.version))?;
+                self.store.event("update", "system", &t!("an update is available: {} (now {VERSION})", l.version))?;
             }
         }
         self.system_update_info_bg().await
@@ -495,27 +571,27 @@ impl Service {
     /// updates/ and verify it.
     pub async fn download_update(&self) -> Result<PackageInfo> {
         let info = self.check_system_update().await?;
-        let latest = info.latest.context("канал не сообщил версию")?;
-        let url = latest.url.context("в манифесте канала нет ссылки на пакет для этой архитектуры")?;
+        let latest = info.latest.context(said!("the channel did not report a version"))?;
+        let url = latest.url.context(said!("the channel manifest has no link to a package for this architecture"))?;
         let dir = self.updates_dir();
         std::fs::create_dir_all(&dir)?;
         let file = format!("{PACKAGE_NAME}-{}-{ARCH}.tar.gz", latest.version);
         let tmp = dir.join(format!("{file}.part"));
         let c = reqwest::Client::builder().timeout(Duration::from_secs(600)).build()?;
-        let bytes = c.get(&url).header("User-Agent", format!("cloudd/{VERSION}")).send().await.context("скачивание пакета")?.error_for_status()?.bytes().await?;
+        let bytes = c.get(&url).header("User-Agent", format!("cloudd/{VERSION}")).send().await.context(said!("downloading the package"))?.error_for_status()?.bytes().await?;
         if let Some(want) = &latest.sha256 {
             let got = sha256_hex(&bytes);
-            if &got != want { bail!("sha256 скачанного пакета не совпадает с манифестом канала") }
+            if &got != want { bail!(said!("the sha256 of the downloaded package does not match the channel manifest")) }
         }
         std::fs::write(&tmp, &bytes)?;
         std::fs::rename(&tmp, dir.join(&file))?;
-        self.store.event("update", "system", &format!("скачан пакет {file} ({} МБ)", bytes.len() / 1_048_576))?;
+        self.store.event("update", "system", &t!("the package {file} was downloaded ({} MB)", bytes.len() / 1_048_576))?;
         let me = self.clone();
         tokio::task::spawn_blocking(move || { me.prune_packages(); me.package_info(&file) }).await.context("package_info")?
     }
 
     fn package_info(&self, file: &str) -> Result<PackageInfo> {
-        self.list_packages()?.into_iter().find(|p| p.file == file).with_context(|| format!("пакет {file} не прошёл проверку"))
+        self.list_packages()?.into_iter().find(|p| p.file == file).with_context(|| said!("the package {file} did not pass the check"))
     }
 
     /// A package uploaded through Desktop: save and verify; a broken one is
@@ -530,7 +606,7 @@ impl Service {
         std::fs::write(&path, bytes)?;
         match inspect_package(&path) {
             Ok(_) => {
-                self.store.event("update", "system", &format!("загружен пакет {file} ({} МБ)", bytes.len() / 1_048_576))?;
+                self.store.event("update", "system", &t!("the package {file} was uploaded ({} MB)", bytes.len() / 1_048_576))?;
                 self.prune_packages();
                 self.package_info(&file)
             }
@@ -552,31 +628,31 @@ impl Service {
         let _g = self.lock.lock().await;
         let dir = self.updates_dir();
         let path = dir.join(safe_file_name(file)?);
-        if !path.exists() { bail!("пакет {file} не найден") }
+        if !path.exists() { bail!(said!("package {file} not found")) }
         let (pm, _apps, _size, _sha) = inspect_package(&path)?;
-        if let Some(a) = &pm.arch { if !a.starts_with(ARCH) { bail!("пакет собран для {a}, а хост — {ARCH}") } }
-        if let Some(minv) = &pm.min_version { if version_cmp(VERSION, minv) == Ordering::Less { bail!("пакет требует версию не ниже {minv} (сейчас {VERSION}): сначала обновитесь до неё") } }
+        if let Some(a) = &pm.arch { if !a.starts_with(ARCH) { bail!(said!("the package is built for {a}, and the host is {ARCH}")) } }
+        if let Some(minv) = &pm.min_version { if version_cmp(VERSION, minv) == Ordering::Less { bail!(said!("the package requires version {minv} or later (now {VERSION}): update to it first")) } }
         let stage = dir.join(format!("stage-{}", pm.version));
         let _ = std::fs::remove_dir_all(&stage);
         std::fs::create_dir_all(&stage)?;
         extract_package(&path, &stage)?;
         let new_bin = stage.join("cloudd");
         std::fs::set_permissions(&new_bin, std::fs::Permissions::from_mode(0o755))?;
-        let out = crate::setup::run(&new_bin.display().to_string(), &["--version"], Duration::from_secs(20)).await.context("новый cloudd не запускается")?;
-        if !out.status.success() { bail!("новый cloudd --version завершился с ошибкой: {}", String::from_utf8_lossy(&out.stderr).trim()) }
+        let out = crate::setup::run(&new_bin.display().to_string(), &["--version"], Duration::from_secs(20)).await.context(said!("the new cloudd does not start"))?;
+        if !out.status.success() { bail!(said!("the new cloudd --version ended with an error: {}", String::from_utf8_lossy(&out.stderr).trim())) }
         let reported = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let store_apps = if stage.join("store").is_dir() { copy_store(&stage.join("store"), &self.cfg.store_dir())? } else { 0 };
         let bin = self_binary_path();
         let prev = PathBuf::from(format!("{}.prev", bin.display()));
         let tmp = PathBuf::from(format!("{}.new", bin.display()));
-        if bin.exists() { std::fs::copy(&bin, &prev).with_context(|| format!("копия текущего бинаря в {}", prev.display()))?; }
+        if bin.exists() { std::fs::copy(&bin, &prev).with_context(|| said!("a copy of the current binary in {}", prev.display()))?; }
         std::fs::copy(&new_bin, &tmp)?;
         std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
-        std::fs::rename(&tmp, &bin).with_context(|| format!("замена {}", bin.display()))?;
+        std::fs::rename(&tmp, &bin).with_context(|| said!("replacing {}", bin.display()))?;
         let _ = std::fs::remove_dir_all(&stage);
-        self.store.put_kv(APPLIED_KEY, &json!({ "from": VERSION, "to": pm.version, "build": pm.build, "at": store::now(), "package": file, "pending": true, "store_apps": store_apps }))?;
-        self.store.event("update", "system", &format!("установлен пакет {} ({reported}), манифестов Store обновлено: {store_apps}; перезапуск cloudd, автооткат, если ядро не ответит за 45 с", pm.version))?;
-        self.schedule_restart(true)?;
+        self.record_applied(&json!({ "from": VERSION, "from_build": build_id(), "to": pm.version, "build": pm.build, "at": store::now(), "package": file, "pending": true, "store_apps": store_apps }))?;
+        self.store.event("update", "system", &t!("package {} is installed, binary {reported}, Store manifests updated: {store_apps}; restarting cloudd, with an automatic rollback if the core does not answer in 45 s", release_name(&pm.version, pm.build.as_deref())))?;
+        self.schedule_restart(Some(&bin))?;
         Ok(ApplyResult { from: VERSION.into(), to: pm.version, restart_in_s: 3, store_apps })
     }
 
@@ -586,7 +662,7 @@ impl Service {
         let _g = self.lock.lock().await;
         let bin = self_binary_path();
         let prev = PathBuf::from(format!("{}.prev", bin.display()));
-        if !prev.exists() { bail!("предыдущей версии нет ({})", prev.display()) }
+        if !prev.exists() { bail!(said!("there is no previous version ({})", prev.display())) }
         let failed = PathBuf::from(format!("{}.failed", bin.display()));
         std::fs::copy(&bin, &failed)?;
         let tmp = PathBuf::from(format!("{}.new", bin.display()));
@@ -594,42 +670,45 @@ impl Service {
         std::fs::rename(&tmp, &bin)?;
         std::fs::remove_file(&prev)?;
         let applied = self.store.get_kv(APPLIED_KEY)?.unwrap_or(json!({}));
-        self.store.put_kv(APPLIED_KEY, &json!({ "rolled_back": true, "from": VERSION, "to": applied.get("from"), "at": store::now() }))?;
-        self.store.event("update", "system", &format!("откат на предыдущую версию {}; перезапуск cloudd", applied.get("from").and_then(|f| f.as_str()).unwrap_or("?")))?;
-        self.schedule_restart(false)?;
+        self.record_applied(&json!({ "rolled_back": true, "from": VERSION, "to": applied.get("from"), "at": store::now() }))?;
+        self.store.event("update", "system", &t!("rolling back to the previous version {}; restarting cloudd", release_name(applied["from"].as_str().unwrap_or("?"), applied["from_build"].as_str())))?;
+        self.schedule_restart(None)?;
         Ok(())
     }
 
-    /// Restart cloudd in the background; with a watchdog — rollback to `.prev` if the core did
-    /// not answer within 45 s.
-    pub(crate) fn schedule_restart(&self, watchdog: bool) -> Result<()> {
-        let dir = self.updates_dir();
-        std::fs::create_dir_all(&dir)?;
-        let log = dir.join("restart.log").display().to_string();
-        let bin = self_binary_path().display().to_string();
-        let probe = format!("http://{}/api/status", self.cfg.listen.first().cloned().unwrap_or_else(|| "127.0.0.1:7100".into()));
-        let mut script = format!("echo \"$(date -Is) перезапуск cloudd\" >> {log}\nsleep 2\nsystemctl restart cloudd\n");
-        if watchdog {
-            script.push_str(&format!(
-                "for i in $(seq 1 45); do sleep 1; curl -fs -m 3 {probe} >/dev/null 2>&1 && {{ echo \"$(date -Is) ядро отвечает\" >> {log}; exit 0; }}; done\n\
-                 echo \"$(date -Is) ядро не ответило за 45 с — откат на {bin}.prev\" >> {log}\n\
-                 cp -f {bin} {bin}.failed && cp -f {bin}.prev {bin} && systemctl restart cloudd\n"
-            ));
-        }
-        detached_shell(&script)
+    /// The watchdog's mark: it took an update back at this moment (unix seconds).
+    pub(crate) fn rollback_mark(&self) -> PathBuf { self.updates_dir().join("watchdog-rollback") }
+
+    /// Writes down an update or the owner's return. A mark left from an earlier update goes first: the next start would take
+    /// it for this one's.
+    pub(crate) fn record_applied(&self, rec: &serde_json::Value) -> Result<()> {
+        let _ = std::fs::remove_file(self.rollback_mark());
+        self.store.put_kv(APPLIED_KEY, rec)
     }
 
-    /// At start: if the previous run installed an update — record the result.
+    /// Restart cloudd in the background. `replaced` — the binary an update has just put in place: then a watchdog takes the
+    /// update back if the core stays silent. The path is the one from before the replacement: this process does not know its
+    /// own file any more.
+    pub(crate) fn schedule_restart(&self, replaced: Option<&Path>) -> Result<()> {
+        let dir = self.updates_dir();
+        std::fs::create_dir_all(&dir)?;
+        let core = self.cfg.listen.first().map(String::as_str).unwrap_or("127.0.0.1:7100");
+        let (mark, probes) = (self.rollback_mark(), PROBES.map(|p| format!("http://{core}{p}")));
+        let watchdog = replaced.map(|bin| Watchdog { bin, mark: &mark, probes: &probes, looks: 45, pause: 1 });
+        detached_shell(&restart_script(&dir.join("restart.log"), watchdog.as_ref()))
+    }
+
+    /// At start: what became of the last update (`update_outcome`). The mark goes only after the record is saved — on a full
+    /// pool the next start finds it again; one that is empty (the disk had no room for the number) counts all the same.
     pub fn finish_pending_update(&self) {
-        if let Ok(Some(mut a)) = self.store.get_kv(APPLIED_KEY) {
-            if a.get("pending").and_then(|p| p.as_bool()) == Some(true) {
-                let to = a.get("to").and_then(|t| t.as_str()).unwrap_or("").to_string();
-                a["pending"] = json!(false);
-                a["result"] = json!(if to == VERSION { "ok" } else { "version_mismatch" });
-                let _ = self.store.put_kv(APPLIED_KEY, &a);
-                let _ = self.store.event("update", "system", &if to == VERSION { format!("обновление до {VERSION} применено") } else { format!("после обновления работает {VERSION}, ожидалась {to}") });
-            }
-        }
+        let mark = self.rollback_mark();
+        let taken_back = std::fs::read_to_string(&mark).ok().map(|t| t.trim().parse().unwrap_or_else(|_| crate::failover::now_secs()));
+        let done = self.store.get_kv(APPLIED_KEY).and_then(|rec| {
+            let Some((rec, line)) = update_outcome(rec, taken_back, VERSION, build_id()) else { return Ok(()) };
+            self.store.put_kv(APPLIED_KEY, &rec)?;
+            self.store.event("update", "system", &line)
+        });
+        match done { Ok(()) => { let _ = std::fs::remove_file(&mark); } Err(e) => tracing::warn!("the outcome of the update was not recorded: {e:#}") }
     }
 
     // ------------------------------------------------------------------------------------------------ apps
@@ -646,7 +725,7 @@ impl Service {
                 Some(m) => {
                     let rendered = self.compose_text(m).unwrap_or_default();
                     let deployed = self.komodo.get_stack(&st.name).await.ok().flatten().and_then(|s| s.get("config").and_then(|c| c.get("file_contents")).and_then(|f| f.as_str()).map(String::from));
-                    (deployed.map(|d| compose_differs(&d, &rendered)).unwrap_or(false), floating_tags(&rendered))
+                    (deployed.map(|d| self.deployed_compose_differs(m, st.port, &d, &rendered)).unwrap_or(false), floating_tags(&rendered))
                 }
                 None => (false, vec![]),
             };
@@ -670,28 +749,38 @@ impl Service {
     pub async fn app_update(&self, name: &str) -> Result<AppView> {
         let _g = self.lock.lock().await;
         let m = self.manifest(name)?;
-        let Some(mut st) = self.store.get_app(name)? else { bail!("{name} не установлено") };
+        let Some(mut st) = self.store.get_app(name)? else { bail!(said!("{name} is not installed")) };
+        // a catalog entry turned into `route.mode: path` is not taken: the app keeps its own port
+        crate::service::refuse_path_route(&m)?;
+        // an update that asks the host for more than the owner accepted is not applied: nothing is recorded, the app keeps
+        // running the old version and the events say why
+        if let Err(e) = self.host_access_gate_next(&m, st.port) {
+            if let Some(h) = e.downcast_ref::<crate::hostaccess::HostAccessRequired>() {
+                self.store.event("update", name, &t!("the update was not applied: the new version asks for host access that is not allowed — {}; the former version keeps running", crate::hostaccess::summary(&h.missing)))?;
+            }
+            return Err(e);
+        }
         let from = upstream_version(&st.manifest);
         let to = upstream_version(&m);
         st.manifest = m.clone();
         if m.route.mode == RouteMode::Port && st.port.is_none() { st.port = Some(self.alloc_port(m.route.port)?); }
         self.store.upsert_app(&st)?;
-        let what = match (&from, &to) { (Some(a), Some(b)) if a != b => format!(": {a} → {b}"), (_, Some(b)) => format!(" ({b}, свежие образы)"), _ => " (свежие образы)".into() };
-        self.store.event("update", name, &format!("обновление{what}"))?;
-        self.redeploy(name).await.with_context(|| format!("{name}: перевыкатка"))?;
+        let what = match (&from, &to) { (Some(a), Some(b)) if a != b => format!(": {a} → {b}"), (_, Some(b)) => t!(" ({b}, fresh images)"), _ => t!(" (fresh images)").into() };
+        self.store.event("update", name, &t!("update{what}"))?;
+        self.redeploy(name).await.with_context(|| said!("{name}: redeploying"))?;
         self.reload_edge().await?;
         self.store.put_kv(&format!("app.{name}.updated_at"), &json!(store::now()))?;
-        self.store.event("update", name, "обновлено")?;
+        self.store.event("update", name, t!("updated"))?;
         self.app(name).await
     }
 
     /// Catalog re-import from upstream in the background (runtipi | coolify | umbrel | all); hand-written manifests
     /// are left alone.
     pub fn catalog_refresh(&self, source: &str) -> Result<bool> {
-        let source = match source { "" | "all" => "all", s @ ("runtipi" | "coolify" | "umbrel") => s, other => bail!("источник {other}: runtipi | coolify | umbrel | all") }.to_string();
+        let source = match source { "" | "all" => "all", s @ ("runtipi" | "coolify" | "umbrel") => s, other => bail!(said!("source {other}: runtipi | coolify | umbrel | all")) }.to_string();
         if self.importing.swap(true, AtomicOrdering::SeqCst) { return Ok(false); }
         let me = self.clone();
-        let _ = me.store.event("update", "catalog", &format!("обновление каталога ({source}) запущено"));
+        let _ = me.store.event("update", "catalog", &t!("the update of the catalog ({source}) has started"));
         tokio::spawn(async move {
             let r = crate::importer::import(&source, &me.cfg.store_dir(), &[]).await;
             let report = match r {
@@ -704,7 +793,7 @@ impl Service {
                 Err(e) => json!({ "at": store::now(), "source": source, "ok": false, "error": format!("{e:#}") }),
             };
             let _ = me.store.put_kv(CATALOG_KEY, &report);
-            let msg = if report["ok"].as_bool() == Some(true) { format!("каталог обновлён: {} манифестов", report["imported"]) } else { format!("каталог не обновился: {}", report["error"]) };
+            let msg = if report["ok"].as_bool() == Some(true) { t!("the catalog is updated, manifests: {}", report["imported"]) } else { t!("the catalog was not updated: {}", report["error"]) };
             let _ = me.store.event("update", "catalog", &msg);
             me.importing.store(false, AtomicOrdering::SeqCst);
         });
@@ -731,10 +820,11 @@ impl Service {
             let e = by.entry(project.clone()).or_insert_with(|| ComponentInfo {
                 title: component_title(&project, &name),
                 updatable: !files.is_empty() && files.iter().all(|f| Path::new(f).exists()),
-                note: if files.is_empty() { Some("контейнеры не из docker compose".into()) } else if !files.iter().all(|f| Path::new(f).exists()) { Some(format!("compose-файлы не найдены на хосте: {}", files.join(", "))) } else { None },
+                known: component_known(&project, &name),
+                note: if files.is_empty() { Some(t!("the containers are not from docker compose").into()) } else if !files.iter().all(|f| Path::new(f).exists()) { Some(t!("compose files not found on the host: {}", files.join(", "))) } else { None },
                 project: project.clone(), containers: vec![], config_files: files, working_dir: wd, env_file,
             });
-            if e.title == e.project { e.title = component_title(&project, &name); }
+            if e.title == e.project { e.title = component_title(&project, &name); e.known = component_known(&project, &name); }
             e.containers.push(ComponentContainer { name, image: c.image.unwrap_or_default(), image_id: c.image_id.unwrap_or_default(), state: c.state.map(|s| s.to_string()).unwrap_or_default(), created });
         }
         for c in by.values_mut() { c.containers.sort_by(|a, b| a.name.cmp(&b.name)); }
@@ -752,8 +842,8 @@ impl Service {
     /// configuration).
     pub async fn component_update(&self, project: &str) -> Result<ComponentUpdateResult> {
         let comps = self.components().await?;
-        let Some(c) = comps.into_iter().find(|c| c.project == project) else { bail!("компонент {project} не найден") };
-        if !c.updatable { bail!("{}", c.note.clone().unwrap_or_else(|| "компонент нельзя обновить автоматически".into())) }
+        let Some(c) = comps.into_iter().find(|c| c.project == project) else { bail!(said!("component {project} not found")) };
+        if !c.updatable { bail!("{}", c.note.clone().unwrap_or_else(|| t!("the component cannot be updated automatically").into())) }
         let before: BTreeMap<String, String> = c.containers.iter().map(|x| (x.name.clone(), x.image_id.clone())).collect();
         let mut args: Vec<String> = vec!["compose".into(), "-p".into(), project.to_string()];
         for f in &c.config_files { args.push("-f".into()); args.push(f.clone()); }
@@ -774,15 +864,15 @@ impl Service {
             // a new edge container starts with an empty Caddyfile and without app
             // networks
             tokio::time::sleep(Duration::from_secs(2)).await;
-            self.reconcile_all().await.context("reconcile после обновления edge")?;
+            self.reconcile_all().await.context(said!("reconcile after the update of edge"))?;
             // the project gates run the same image, but the core creates them outside compose: `pull` moved the tag and
             // left them on the old image
-            gates = self.refresh_gates().await.context("пересоздание gate на новом образе")?;
+            gates = self.refresh_gates().await.context(said!("recreating the gates on the new image"))?;
         }
         let after = self.components().await?.into_iter().find(|x| x.project == project).map(|x| x.containers).unwrap_or_default();
         let mut changed: Vec<String> = after.iter().filter(|x| before.get(&x.name).map(|id| id != &x.image_id).unwrap_or(true)).map(|x| x.name.clone()).collect();
         changed.extend(gates);
-        self.store.event("update", project, &if changed.is_empty() { "компонент уже актуален".to_string() } else { format!("обновлены контейнеры: {}", changed.join(", ")) })?;
+        self.store.event("update", project, &if changed.is_empty() { t!("the component is already up to date").to_string() } else { t!("containers updated: {}", changed.join(", ")) })?;
         Ok(ComponentUpdateResult { project: project.to_string(), changed, log: tail(log.trim(), 4000) })
     }
 
@@ -813,7 +903,7 @@ impl Service {
             tokio::time::sleep(Duration::from_secs(120)).await;
             loop {
                 if me.channel_url().is_some() {
-                    if let Err(e) = me.check_system_update().await { tracing::warn!("проверка обновлений: {e:#}"); }
+                    if let Err(e) = me.check_system_update().await { tracing::warn!("check for updates: {e:#}"); }
                 }
                 if let Ok(apps) = me.app_updates().await {
                     let n = apps.iter().filter(|a| a.has_update).count();

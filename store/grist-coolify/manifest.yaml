@@ -65,73 +65,73 @@ route:
 schema: 1
 settings:
 - env: SUPPORT_ANON
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: support anon
   options: null
   required: false
   type: text
 - env: FORCE_LOGIN
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: force login
   options: null
   required: false
   type: text
 - env: COOKIE_MAX_AGE
-  hint: 'по умолчанию: 86400000'
+  hint: 'default: 86400000'
   label: cookie max age
   options: null
   required: false
   type: text
 - env: PAGE_TITLE_SUFFIX
-  hint: 'по умолчанию:  - Suffix'
+  hint: 'default:  - Suffix'
   label: page title suffix
   options: null
   required: false
   type: text
 - env: HIDE_UI_ELEMENTS
-  hint: 'по умолчанию: billing,sendToDrive,supportGrist,multiAccounts,tutorials'
+  hint: 'default: billing,sendToDrive,supportGrist,multiAccounts,tutorials'
   label: hide ui elements
   options: null
   required: false
   type: text
 - env: UI_FEATURES
-  hint: 'по умолчанию: helpCenter,billing,templates,createSite,multiSite,sendToDrive,tutorials,supportGrist'
+  hint: 'default: helpCenter,billing,templates,createSite,multiSite,sendToDrive,tutorials,supportGrist'
   label: ui features
   options: null
   required: false
   type: text
 - env: DEFAULT_EMAIL
-  hint: 'по умолчанию: ?'
+  hint: 'default: ?'
   label: default email
   options: null
   required: false
   type: text
 - env: ORG_IN_PATH
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: org in path
   options: null
   required: false
   type: text
 - env: OIDC_IDP_SCOPES
-  hint: 'по умолчанию: openid profile email'
+  hint: 'default: openid profile email'
   label: oidc idp scopes
   options: null
   required: false
   type: text
 - env: OIDC_IDP_SKIP_END_SESSION_ENDPOINT
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: oidc idp skip end session endpoint
   options: null
   required: false
   type: text
 - env: HOME_INCLUDE_STATIC
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: home include static
   options: null
   required: false
   type: text
 - env: SANDBOX_FLAVOR
-  hint: 'по умолчанию: gvisor'
+  hint: 'default: gvisor'
   label: sandbox flavor
   options: null
   required: false
@@ -143,43 +143,43 @@ settings:
   required: false
   type: text
 - env: COMMENTS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: comments
   options: null
   required: false
   type: text
 - env: TYPEORM_TYPE
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: typeorm type
   options: null
   required: false
   type: text
 - env: POSTGRES_DATABASE
-  hint: 'по умолчанию: grist-db'
+  hint: 'default: grist-db'
   label: postgres database
   options: null
   required: false
   type: text
 - env: TYPEORM_HOST
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: typeorm host
   options: null
   required: false
   type: text
 - env: TYPEORM_PORT
-  hint: 'по умолчанию: 5432'
+  hint: 'default: 5432'
   label: typeorm port
   options: null
   required: false
   type: text
 - env: TYPEORM_LOGGING
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: typeorm logging
   options: null
   required: false
   type: text
 - env: REDIS_URL
-  hint: 'по умолчанию: redis://redis:6379'
+  hint: 'default: redis://redis:6379'
   label: redis url
   options: null
   required: false

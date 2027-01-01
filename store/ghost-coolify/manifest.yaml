@@ -47,7 +47,7 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: ghost'
+  hint: 'default: ghost'
   label: mysql database
   options: null
   required: false
@@ -65,19 +65,19 @@ settings:
   required: false
   type: text
 - env: MAIL_OPTIONS_SECURE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: mail options secure
   options: null
   required: false
   type: text
 - env: MAIL_OPTIONS_PORT
-  hint: 'по умолчанию: 465'
+  hint: 'default: 465'
   label: mail options port
   options: null
   required: false
   type: text
 - env: MAIL_OPTIONS_SERVICE
-  hint: 'по умолчанию: Mailgun'
+  hint: 'default: Mailgun'
   label: mail options service
   options: null
   required: false

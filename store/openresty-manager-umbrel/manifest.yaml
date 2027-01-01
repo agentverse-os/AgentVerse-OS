@@ -19,14 +19,14 @@ host_docker_socket: false
 icon: https://getumbrel.github.io/umbrel-apps-gallery/openresty-manager/icon.svg
 login:
   mode: default
-  note: пароль по умолчанию из образа приложения — смените после первого входа
+  note: the default password of the app image — change it after the first sign-in
   password: '#Passw0rd'
   path: null
   user: admin
 name: openresty-manager-umbrel
 notes:
-- 'порт 3080:80 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3443:443 (web) не публикуется: доступ только через edge/gate'
+- 'port 3080:80 (web) is not published: access only through edge/gate'
+- 'port 3443:443 (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

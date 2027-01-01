@@ -42,13 +42,13 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: postgres db
   options: null
   required: false
   type: text
 - env: POSTGRES_USER
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: postgres user
   options: null
   required: false

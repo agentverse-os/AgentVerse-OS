@@ -31,8 +31,8 @@ login:
   user: null
 name: blockstream-blind-oracle-umbrel
 notes:
-- 'порт $APP_PINSERVER_PORT:8096 (node) не публикуется: доступ только через edge/gate'
-- 'порт $APP_PINSERVER_WEB_HOST_PORT:$APP_PINSERVER_WEB_PORT (web) не публикуется: доступ только через edge/gate'
+- 'port $APP_PINSERVER_PORT:8096 (node) is not published: access only through edge/gate'
+- 'port $APP_PINSERVER_WEB_HOST_PORT:$APP_PINSERVER_WEB_PORT (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
@@ -43,19 +43,19 @@ route:
 schema: 1
 settings:
 - env: TOR_DATA_DIR
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: tor data dir
   options: null
   required: false
   type: text
 - env: APP_PINSERVER_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app pinserver hidden service
   options: null
   required: false
   type: text
 - env: APP_TAILSCALE_URL
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app tailscale url
   options: null
   required: false

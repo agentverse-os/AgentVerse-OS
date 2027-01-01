@@ -25,8 +25,8 @@ login:
   user: null
 name: mattermost-umbrel
 notes:
-- 'порт 8443:8443/tcp (app) не публикуется: доступ только через edge/gate'
-- 'порт 8443:8443/udp (app) не публикуется: доступ только через edge/gate'
+- 'port 8443:8443/tcp (app) is not published: access only through edge/gate'
+- 'port 8443:8443/udp (app) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

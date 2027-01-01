@@ -1,5 +1,5 @@
 <script module lang="ts">
-  type Attachment = { name: string; mime: string; data: string; url: string };
+  import { modelReads, readFile, shrinkImage, type Attachment } from './images';
   // Keep unsent drafts when switching chats; incognito drafts stay in memory too.
   const drafts = new Map<string, { text: string; files: Attachment[] }>();
   function saveDraft(id: string, text: string, files: Attachment[]) {
@@ -9,9 +9,9 @@
 </script>
 
 <script lang="ts">
-  // Simple chat (docs/agents-ux.md §6.1): messages with markdown and attachments, tool calls as folded lines, a composer
-  // with the route model, search/pages toggles and a paperclip; the answer arrives as an SSE stream (agents.chatSend).
-  import { tick, untrack, onDestroy } from 'svelte';
+  // Simple chat: messages with markdown and attachments, tool calls as folded lines, a composer with the route model,
+  // search/pages toggles and a paperclip; the answer arrives as an SSE stream (agents.chatSend).
+  import { tick, untrack, onDestroy, onMount } from 'svelte';
   import { data, money, msg, when, ui, phone, touch } from './state.svelte';
   import { agents, byProvider, type SimpleChat, type ChatMessage, type ChatToolUse, type ChatEvent, type ChatPreset } from './api';
   import { menu } from './menu.svelte';
@@ -21,14 +21,23 @@
   import Md from './Md.svelte';
   import Mic from './Mic.svelte';
   import { insertAt, applyInterim, voice, parseCommand, type VoiceCommand, type Interim } from './voice.svelte';
-  /** Answer read-aloud (§4.7, slice 64) — as in the agent
-   *  conversation */
+  import { viewport, fullness } from './viewport.svelte';
+  import { fold, foldTop, keepPlace } from './fold.svelte';
+  import { footOf, looking, marks, Reading, simpleKey } from './readMarks.svelte';
+  /** Answer read-aloud — as in the agent conversation */
   async function speakMsg(key: string, text: string) {
     if (!voice.settings) { try { await voice.load(); } catch {} }
     if (!voice.ready) { toast(t('voice.speakNotReady'), 'bad'); ui.section = 'settings'; ui.settingsTab = 'voice'; return; }
     try { await voice.speak(key, text); } catch (e) { toast(msg(e), 'bad'); }
   }
   let { id, onchange }: { id: string; onchange?: () => void } = $props();
+  // A low screen (as the conversation of an agent — Chat.svelte): the feed on the left the whole height, the composer on the
+  // right, where the block holds both (300 px of the column, 240 of the feed)
+  let chatW = $state(0);
+  const sideLower = $derived(viewport.side && chatW >= 540 && fold.span !== 'tabletop');
+  /** a tabletop: the feed above the fold, the composer on the lower half (app.css, `data-lower`) */
+  const lowerHalf = $derived(fold.span === 'tabletop');
+  let composerFull = $state(false);
   let chat = $state<SimpleChat | null>(null);
   let messages = $state<ChatMessage[]>([]);
   let text = $state('');
@@ -44,6 +53,8 @@
   let fileInput = $state<HTMLInputElement | null>(null);
   let cameraInput = $state<HTMLInputElement | null>(null);
   let following = $state(true);
+  // the screen folds or unfolds: the message at the top of the feed stays there (fold.svelte.ts)
+  onMount(() => keepPlace(() => box, 'data-mid', () => following));
   let active = true;
   let loadError = $state('');
   let loading = $state(false);
@@ -57,8 +68,8 @@
     try {
       const r = await agents.chatGet(requestId);
       if (!active || requestId !== id || seq !== loadSeq) return;
-      chat = r.chat; messages = r.messages; working = r.busy; loadError = '';
-      // an answer being written in another tab, or left running by a closed one: what the server has so far (§6.6)
+      chat = r.chat; messages = r.messages; working = r.busy; loadError = ''; if (!initial) reading.live();
+      // an answer being written in another tab, or left running by a closed one: what the server has so far
       if (!abort) live = r.busy ? { text: r.partial?.text ?? '', tools: r.partial?.tools ?? [], running: r.partial?.running ?? null } : null;
       await tick();
       if (initial || following) scroll();
@@ -75,20 +86,41 @@
   $effect(() => { if (!data.chatRoutes && !data.chatRoutesLoading && !data.chatRoutesError) untrack(() => data.loadChatRoutes()); });
   // A reopened chat or interrupted stream can still be running on the server.
   $effect(() => { if (!working || abort) return; const timer = setInterval(() => { if (!loading) load(); }, 2500); return () => clearInterval(timer); });
-  // jump to a message from search (slice 34): after loading — scroll and highlight
+  // jump to a message from search: after loading — scroll and highlight
   $effect(() => { const f = ui.focusMid; if (!f || f.chat !== id) return; const mid = f.mid; const h = setTimeout(() => { ui.focusMid = null; const el = box?.querySelector(`[data-mid="${mid}"]`) as HTMLElement | null; if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 3000); } }, 700); return () => clearTimeout(h); });
+  // what of it the owner has read, on whichever device (as in Chat.svelte): the messages have their numbers, and he has seen it to one of them
+  const reading = new Reading({
+    key: () => simpleKey(id), box: () => box, here: () => !(ui.popen && ui.isNarrow), ready: () => !!chat && !loadError, last: () => messages.at(-1)?.seq ?? 0, atEnd: () => following, busy: () => false,
+    end: (f) => ((messages.at(-1)?.seq ?? 0) >= f.of ? f.of : null),
+    foot: (end) => footOf(box, '[data-mid]', (e) => messages.find((m) => m.id === e.dataset.mid)?.seq ?? 0, end),
+    first: (f) => { const m = messages.find((m) => m.role === 'assistant' && m.error !== 'stopped' && m.seq > f.from); return m ? { seq: m.seq, ts: m.created_at * 1000 } : null; },
+  });
+  $effect(() => { void [marks.of(simpleKey(id)), marks.told, looking.on, ui.popen, messages.length, chat, loadError, following]; reading.soon(); });
+  onDestroy(() => reading.gone());
+  $effect(() => { if (reading.line) untrack(() => { if (following) void tick().then(scroll); }); });
+  // …an answer to what was written on another device: the chat that is open here is read again, once for each
+  let known = 0;
+  $effect(() => { const of = marks.of(simpleKey(id))?.of ?? 0, last = messages.at(-1)?.seq ?? 0, here = !!chat && !working && !abort; if (here && of > last && of > known) untrack(() => { known = of; void load(); }); });
+  async function toNew() { await tick(); const el = box?.querySelector<HTMLElement>('[data-new-line]'); if (!el || !box) return; box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 40; reading.there(); }
   function scroll() { if (box) { box.scrollTop = box.scrollHeight; following = true; } }
-  function trackScroll() { if (box) following = box.scrollHeight - box.scrollTop - box.clientHeight < 64; }
+  // a turn of the phone or another relayout changes the feed's box: a feed held at its end stays at its end and held — the scroll the
+  // relayout brings is not the owner's (as in Chat.svelte)
+  let boxSize = '';
+  function keepEnd(): boolean {
+    if (!box) return false; const s = `${box.clientWidth}x${box.clientHeight}`; if (s === boxSize) return false;
+    boxSize = s; if (following) box.scrollTop = box.scrollHeight; return true;
+  }
+  $effect(() => { const el = box; if (!el) return; const ro = new ResizeObserver(() => { keepEnd(); reading.soon(); }); ro.observe(el); return () => ro.disconnect(); });
+  function trackScroll() { reading.soon(); if (!box || keepEnd()) return; following = box.scrollHeight - box.scrollTop - box.clientHeight < 64; }
   async function followResponse() { await tick(); if (active && following) scroll(); }
   function autoGrow() { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(window.innerHeight < 480 ? 72 : 180, ta.scrollHeight) + 'px'; }   // short screen — up to three lines
-  /** Dictation (§4.7): text at the cursor position; on touch the field is not
-   *  focused */
+  /** Dictation: text at the cursor position; on touch the field is not focused */
   function insertText(piece: string) {
     const cur = text ?? ''; const s = ta?.selectionStart ?? cur.length, e = ta?.selectionEnd ?? cur.length;
     const r = insertAt(cur, [s, e], piece); text = r.value; sendError = '';
     tick().then(() => { if (ta) { try { ta.setSelectionRange(r.caret, r.caret); } catch {} if (!touch()) ta.focus(); } autoGrow(); });
   }
-  /** Simple chat voice commands (§4.7, slice 69): send, stop, clear, read aloud; the rest is text */
+  /** Simple chat voice commands: send, stop, clear, read aloud; the rest is text */
   async function voiceCommand(cmd: VoiceCommand): Promise<void> {
     switch (cmd.kind) {
       case 'text': insertText(cmd.text); return;
@@ -115,44 +147,27 @@
     if (e.key === 'Escape' && editing) { e.preventDefault(); e.stopPropagation(); cancelEdit(); return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { if (touch()) return; e.preventDefault(); send(); }
   }
-  /** A photo is reduced before upload (§6.6): a phone shot of 3–6 MB is slow to send and is sent again with every later
-   *  turn, while vision models scale an image down to about two thousand pixels anyway. Small images go as they are;
-   *  a format the browser cannot decode (HEIC outside Safari) too. */
-  async function shrinkImage(f: File): Promise<File> {
-    if (!f.type.startsWith('image/') || f.type === 'image/gif' || f.type === 'image/svg+xml') return f;
-    try {
-      const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
-      const scale = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
-      if (scale === 1 && f.size <= 1024 * 1024) { bmp.close(); return f; }
-      const draw = (white: boolean) => { const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale); const g = c.getContext('2d')!; if (white) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } g.drawImage(bmp, 0, 0, c.width, c.height); return c; };
-      const blobOf = (c: HTMLCanvasElement, type: string) => new Promise<Blob | null>(res => c.toBlob(res, type, 0.85));
-      // a screenshot or a drawing stays PNG while that is small; a photo (and a heavy PNG) becomes JPEG on white
-      let blob = f.type === 'image/png' ? await blobOf(draw(false), 'image/png') : null;
-      if (!blob || blob.size > 1024 * 1024) blob = await blobOf(draw(true), 'image/jpeg');
-      bmp.close();
-      if (!blob || blob.size >= f.size) return f;
-      return new File([blob], (f.name || 'image').replace(/\.[^.]+$/, '') + (blob.type === 'image/png' ? '.png' : '.jpg'), { type: blob.type });
-    } catch { return f; }
-  }
   async function addFiles(list: FileList | File[]) {
     if (addingFiles) return;
-    addingFiles = true;
+    addingFiles = true; const unread: string[] = [];
     try {
       for (const original of Array.from(list)) {
         const f = await shrinkImage(original);
         if (!active) return;
         if (f.size > 8 * 1024 * 1024) { toast(t('chat.tooBig', { name: f.name }), 'bad'); continue; }
-        const data64 = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
-        if (!active) return;
-        files.push({ name: f.name || 'image.png', mime: f.type || 'application/octet-stream', data: data64, url: f.type.startsWith('image/') ? URL.createObjectURL(f) : '' });
+        if (!(await modelReads(f))) { unread.push(f.name); continue; }
+        const read = await readFile(f);
+        if (!active) { if (read.url) URL.revokeObjectURL(read.url); return; }
+        files.push(read);
       }
+      if (active && unread.length) { sendError = t(unread.length > 1 ? 'sc.unreadableMany' : 'sc.unreadable', { name: unread.join(', ') }); toast(sendError, 'bad'); }
     } catch (e) { if (active) { sendError = msg(e); toast(sendError, 'bad'); } }
     finally { addingFiles = false; }
   }
   function removeFile(i: number) { const [file] = files.splice(i, 1); if (file?.url) URL.revokeObjectURL(file.url); }
   function onPaste(e: ClipboardEvent) { const items = Array.from(e.clipboardData?.items ?? []).filter(i => i.kind === 'file'); if (!items.length) return; e.preventDefault(); addFiles(items.map(i => i.getAsFile()!).filter(Boolean)); }
   function onDrop(e: DragEvent) { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); }
-  // edit of an own message (§6.6): it returns to the field, sending replaces it and the tail of the chat
+  // edit of an own message: it returns to the field, sending replaces it and the tail of the chat
   let editing = $state<{ id: string; kept: ChatMessage['attachments'] } | null>(null);
   let beforeEdit: { text: string; files: Attachment[] } | null = null;
   function startEdit(m: ChatMessage) {
@@ -176,8 +191,8 @@
     const sentText = text, sentFiles = [...files];
     await run({ text: sentText.trim(), attachments: sentFiles.map(f => ({ name: f.name, mime: f.mime, data: f.data })), tools: chat.tools, ...(edit ? { replace_from: edit.id, keep_files: edit.kept.map(a => a.file) } : {}) }, sentText, sentFiles, edit?.id ?? null);
   }
-  /** Answer the last question again (§6.6): what came after it leaves the screen at once; if the request fails, the reload
-   *  after it brings the old answer back. */
+  /** Answer the last question again: what came after it leaves the screen at once; if the request fails, the reload after
+   *  it brings the old answer back. */
   async function regenerate() {
     if (!chat || working || addingFiles) return;
     let last = -1; for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === 'user') { last = i; break; }
@@ -216,7 +231,7 @@
         else if (ev.kind === 'delta' && live) { live.text += ev.text; }
         else if (ev.kind === 'tool_start' && live) { live.running = ev.name; }
         else if (ev.kind === 'tool' && live) { live.tools.push({ name: ev.name, args: ev.args, result: ev.result, ok: ev.ok }); live.running = null; }
-        else if (ev.kind === 'done' || ev.kind === 'error') { completed = true; if (ev.message) messages.push(ev.message); if (ev.chat) chat = ev.chat; live = null; if (ev.kind === 'error') { sendError = ev.error; toast(ev.error, 'bad'); } }
+        else if (ev.kind === 'done' || ev.kind === 'error') { completed = true; if (ev.message) messages.push(ev.message); reading.live(); if (ev.chat) chat = ev.chat; live = null; if (ev.kind === 'error') { sendError = ev.error; toast(ev.error, 'bad'); } }
         followResponse();
       }, abort.signal);
       if (active && !completed) sendError = t('chat.disconnected');
@@ -267,35 +282,45 @@
       ...(chat ? [{ header: true, label: `${money(chat.cost_usd)} · ${chat.tokens_in + chat.tokens_out} ${t('chat.tokens')}` }] : []),
     ]);
   }
-  // system prompt and presets (slice 37, §6.5): a popup instead of a
-  // prompt() window
+  // system prompt and presets: a popup instead of a prompt() window
   let sysOpen = $state(false); let sysText = $state(''); let presets = $state<ChatPreset[]>([]); let sysBusy = $state(false);
   async function openSystem() { if (!chat) return; sysText = chat.system; sysOpen = true; try { presets = (await agents.chatPresets()).presets; } catch {} }
   async function saveSystem() { if (!chat) return; sysBusy = true; try { chat = await agents.chatPatch(chat.id, { system: sysText.trim() }); toast(t('toast.saved')); sysOpen = false; } catch (e) { toast(msg(e), 'bad'); } finally { sysBusy = false; } }
   async function savePresets(list: ChatPreset[]) { try { presets = (await agents.chatPresetsSave(list)).presets; } catch (e) { toast(msg(e), 'bad'); } }
   function saveAsPreset() { const name = window.prompt(t('chat.presetName'), sysText.split('\n')[0].slice(0, 40)); if (!name || !sysText.trim()) return; savePresets([...presets, { id: '', name: name.trim(), text: sysText.trim() }]); }
   function imgPrefix() { if (!text.startsWith('/img ')) text = '/img ' + text; ta?.focus(); }
+  // (a tabletop: the composer is on the lower half, and so is the prompt — the half of the button it came from: from the end of the fold
+  // down to the composer's row of buttons, over its field — the lower half of a Fold5 is low, and the field is not typed in while the
+  // prompt is written —, the composer at the bottom of the half meanwhile (app.css), scrolling in itself with its "Save" in sight, finding
+  // 1. With the keyboard up the halves give way: over the composer, as elsewhere.)
   function fitSystem(el: HTMLElement) {
     const fit = () => {
-      const anchor = el.parentElement?.getBoundingClientRect(); if (!anchor) return;
-      const top = document.querySelector('.main .top')?.getBoundingClientRect().bottom ?? 0;
-      el.style.maxHeight = `${Math.max(44, Math.min(520, Math.floor(anchor.top - top - 12)))}px`;
+      const comp = el.parentElement; const anchor = comp?.getBoundingClientRect(); if (!comp || !anchor) return;
+      let top = document.querySelector('.main .top')?.getBoundingClientRect().bottom ?? 0;
+      const bar = lowerHalf && !document.documentElement.hasAttribute('data-kbd') ? comp.querySelector<HTMLElement>(':scope > .composer-toolbar') : null;
+      if (bar) { top = Math.max(top, fold.at + fold.size); el.style.bottom = `${comp.clientHeight - bar.offsetTop + 6}px`; } else el.style.removeProperty('bottom');
+      el.style.maxHeight = `${Math.max(44, Math.min(520, Math.floor((bar ? bar.getBoundingClientRect().top : anchor.top) - top - 12)))}px`;
     };
     fit(); const observer = new ResizeObserver(fit);
-    if (el.parentElement) observer.observe(el.parentElement);
+    const comp = el.parentElement; if (comp) observer.observe(comp);
     window.addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit);
-    return { destroy() { observer.disconnect(); window.removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit); } };
+    return { destroy() {
+      observer.disconnect(); window.removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit);
+      // the column of a low screen scrolls again: its end — the field — in view
+      if (comp?.parentElement?.hasAttribute('data-side-lower')) requestAnimationFrame(() => requestAnimationFrame(() => { if (comp.scrollHeight > comp.clientHeight + 1) comp.scrollTop = comp.scrollHeight; }));
+    } };
   }
   const argText = (a: Record<string, unknown>) => Object.values(a).map(v => String(v)).join(' ').slice(0, 160);
   const toolLabel = (n: string) => (n === 'web_search' ? t('chat.toolSearch') : n === 'fetch_url' ? t('chat.toolFetch') : n);
 </script>
 
-<div class="chat" ondragover={(e) => e.preventDefault()} ondrop={onDrop} role="region" aria-label={t('chat.title')}>
+<div class="chat" bind:clientWidth={chatW} data-side-lower={sideLower ? '' : undefined} data-lower={lowerHalf ? '' : undefined} use:foldTop ondragover={(e) => e.preventDefault()} ondrop={onDrop} role="region" aria-label={t('chat.title')}>
   {#if chat?.incognito}<div class="incog"><Icon name="eyeOff" size="s" /> <span>{t('chat.incognitoBar')}{#if chat.expires_at}{' '}· {t('chat.expires', { t: when(chat.expires_at) })}{/if}</span></div>{/if}
   <div class="msgs" bind:this={box} data-following={following} onscroll={trackScroll}>
     {#if loading && !messages.length}<div class="muted" role="status">{t('common.loading')}</div>{/if}
     {#if !loading && !loadError && !messages.length && !live}<div class="empty" style="padding: 40px 12px"><span class="ic"><Icon name="zap" size="l" /></span><b>{t('chat.emptySimple')}</b><span style="max-width: 460px">{t('chat.emptySimpleHint')}</span></div>{/if}
     {#each messages as m (m.id)}
+      {#if m.seq === reading.line?.seq}<div class="new-line" data-new-line role="separator"><span>{t('rd.line', { when: when(m.created_at) })}</span></div>{/if}
       {#if m.role === 'user'}
         <div class="m user" data-mid={m.id}>{#if m.text}<div class="txt">{m.text}</div>{/if}
           {#if m.attachments.length}<div class="atts">{#each m.attachments as a (a.file)}{#if a.mime.startsWith('image/')}<a href={agents.chatFileUrl(chat!.id, a.file)} target="_blank" rel="noopener"><img src={agents.chatFileUrl(chat!.id, a.file)} alt={a.name} /></a>{:else}<a class="chip file" href={agents.chatFileUrl(chat!.id, a.file)} target="_blank" rel="noopener"><Icon name="clip" size="s" /> {a.name} · {Math.round(a.size / 1024)} KB{#if a.mime === 'application/pdf' || a.name.toLowerCase().endsWith('.pdf')}{' '}· {a.text ? t('chat.pdfText') : t('chat.pdfNoText')}{/if}</a>{/if}{/each}</div>{/if}
@@ -314,8 +339,9 @@
     {/if}
   </div>
   {#if !following && messages.length}<button class="latest" onclick={scroll}><Icon name="chevD" size="s" /> {t('chat.latest')}</button>{/if}
+  {#if reading.up && reading.line}<button class="to-new" data-to-new onclick={toNew}>↑ {t('rd.up', { when: when(Math.floor(reading.line.ts / 1000)) })}</button>{/if}
   {#if loadError}<div class="load-warning" role="alert"><span>{chat ? t('ux.refreshFailed') : t('ux.loadFailed')} {loadError}</span><button disabled={loading} onclick={() => load(true)}>{t('common.retry')}</button></div>{/if}
-  <div class="composer chat-composer" class:busy={working} aria-busy={addingFiles || sending}>
+  <div class="composer chat-composer" class:busy={working} class:overfull={composerFull} use:fullness={(f) => (composerFull = f)} aria-busy={addingFiles || sending}>
     {#if data.chatRoutesError}<div class="load-warning" role="alert"><span>{data.chatRoutes ? t('ux.refreshFailed') : t('ux.loadFailed')} {data.chatRoutesError}</span><button disabled={data.chatRoutesLoading} onclick={() => data.loadChatRoutes()}>{t('common.retry')}</button></div>{/if}
     {#if working || addingFiles}
       <div class="composer-state"><span class="composer-status" role="status"><span class="spin"></span> {addingFiles ? t('common.loading') : sending ? t('cmp.sending') : t('chat.thinkingDots')}</span></div>
@@ -380,6 +406,7 @@
   .m.tool { align-self: stretch; max-width: 100%; width: 100%; padding: 0; background: var(--bg-4); font-size: 12.5px; }
   .m.tool summary { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 10px; cursor: pointer; list-style: none; color: var(--fg-2); }
   .m.tool summary::-webkit-details-marker { display: none; }
+  @media (pointer: coarse) { .m.tool > summary { position: relative; } .m.tool > summary::after { content: ''; position: absolute; inset: -6px 0; } .m.tool[open] > summary::after { bottom: 0; } }
   .m.tool summary b { color: var(--fg-1); font-weight: 500; }
   .m.tool summary .mono { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .m.tool.err { border-color: rgb(242 109 109 / .4); }
@@ -389,12 +416,28 @@
   .atts img { max-width: 220px; max-height: 180px; border-radius: 8px; display: block; }
   .bad { color: var(--danger, #f26d6d); }
   .latest { align-self: center; display: flex; align-items: center; gap: 5px; min-height: 30px; height: auto; padding: 4px 12px; font-size: 12px; color: var(--accent); }
+  /* A low screen (as in Chat.svelte): the feed on the left the whole height, the words of a failed refresh under it; the composer is
+     the column on the right, at the bottom while it fits and scrolling by itself when it does not (`fullness`), the feed keeping its
+     height; "Latest messages" over the end of the feed. */
+  .chat[data-side-lower] { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 45%, 420px); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 10px; }
+  .chat[data-side-lower] > .incog { grid-column: 1; grid-row: 1; margin-bottom: 6px; }
+  .chat[data-side-lower] > .msgs { grid-column: 1; grid-row: 2; }
+  .chat[data-side-lower] > .latest { grid-column: 1; grid-row: 2; align-self: end; justify-self: center; margin-bottom: 8px; z-index: 4; }
+  .chat[data-side-lower] > .load-warning { grid-column: 1; grid-row: 3; margin: 6px 0 0; }
+  .chat[data-side-lower] > .chat-composer { grid-column: 2; grid-row: 1 / -1; align-self: end; min-height: 0; max-height: 100%; }
+  .chat[data-side-lower] > .chat-composer > * { flex-shrink: 0; }
+  .chat[data-side-lower] > .chat-composer.overfull { overflow: hidden auto; overscroll-behavior: contain; }
+  /* …but not while the system prompt is open over it: the column does not cut it, its field staying at its bottom (as in Chat.svelte) */
+  .chat[data-side-lower] > .chat-composer:has(> .syspop) { overflow: visible; justify-content: flex-end; }
+  /* one row while a keyboard is open (`data-kbd`), as in Chat.svelte */
+  :global(html[data-kbd]) .chat[data-side-lower] .composer-toolbar { flex-wrap: nowrap; }
+  :global(html[data-kbd]) .chat[data-side-lower] .composer-controls { flex: 1 1 0; }
   .thumbs { display: flex; gap: 6px; flex-wrap: wrap; padding: 2px 4px; }
   .thumb { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
   .thumb img { height: 56px; border-radius: 6px; }
   .thumb .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
   .thumb .x { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; padding: 0; font-size: 14px; line-height: 1; }
-  .syspop { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px); max-height: min(60vh, 520px); overflow: auto; z-index: 30; background: var(--bg-3); border: 1px solid var(--line-2); border-radius: var(--r-2); box-shadow: var(--shadow-3); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .syspop { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px); max-height: min(60vh, 520px); max-height: min(60dvh, 520px); overflow: auto; z-index: 30; background: var(--bg-3); border: 1px solid var(--line-2); border-radius: var(--r-2); box-shadow: var(--shadow-3); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
   .syspop .mh { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12.5px; padding-bottom: 4px; }
   .syspop .sp { flex: 1; }
   .syspop textarea.sys { width: 100%; min-height: 84px; font-size: 13px; resize: vertical; }
@@ -403,6 +446,7 @@
   .syspop .preset .mi-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; }
   .syspop .preset .mi-t .muted { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .syspop .acts { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
+  :global(:root[data-span="tabletop"]) .syspop .acts { position: sticky; bottom: -8px; margin-bottom: -8px; padding-bottom: 8px; background: var(--bg-3); }
   .atts .chip.file { text-decoration: none; color: inherit; }
   .spin { width: 10px; height: 10px; border: 2px solid var(--line-3); border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: sp 1s linear infinite; }
   @keyframes sp { to { transform: rotate(360deg); } }

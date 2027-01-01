@@ -1,15 +1,15 @@
-<!-- Push-to-talk dictation button (docs/agents-ux.md §4.7): hold — recording, release — recognition and onText(text).
-     Keyboard: Space/Enter — start, again — stop. Without a provider key it leads to Settings → Voice. -->
+<!-- Push-to-talk dictation button: hold — recording, release — recognition and onText(text). Keyboard: Space/Enter —
+     start, again — stop. Without a provider key it leads to Settings → Voice. -->
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import { ui, msg } from './state.svelte';
-  import { voice, Recorder, StreamRecorder, transcribe, canRecord, canStream, micDenialHint, MAX_MS, MIN_MS, fmtTime } from './voice.svelte';
+  import { voice, Recorder, StreamRecorder, transcribe, canRecord, canStream, micDenialHint, MAX_MS, MIN_MS, fmtTime, type Heard } from './voice.svelte';
+  import { preloadAudioWasm, vadOn } from './audioWasm';
   import { t } from './i18n';
   import Icon from './Icon.svelte';
   import { holdWake, dropWake } from './wakelock';
 
-  // onPartial — interim text of streaming dictation (§4.7, slice 72): an empty string removes it from the
-  // field
+  // onPartial — interim text of streaming dictation: an empty string removes it from the field
   let { onText, onPartial, label = '', cls = 'composer-attach', title = '' }: { onText: (text: string, ms: number) => void; onPartial?: (text: string) => void; label?: string; cls?: string; title?: string } = $props();
 
   let phase = $state<'idle' | 'recording' | 'transcribing'>('idle');
@@ -28,9 +28,10 @@
 
   async function begin() {
     if (phase !== 'idle') return;
+    if (voice.held) { say(t('talk.micTaken')); return; }
     if (!voice.ready) { say(t('voice.noKey'), 'hint', true); return; }
     if (!canRecord()) { say(t('voice.unsupported'), 'bad'); return; }
-    const my = ++seq; note = null; phase = 'recording'; elapsed = 0; startedAt = performance.now(); live = ''; holdWake('ptt');   // the screen does not go dark while dictating (§9.9)
+    const my = ++seq; note = null; phase = 'recording'; elapsed = 0; startedAt = performance.now(); live = ''; holdWake('ptt');   // the screen does not go dark while dictating
     const streaming = !!voice.settings?.stream && canStream() && !!onPartial;
     const r: Recorder | StreamRecorder = streaming ? new StreamRecorder(voice.settings?.language ?? '', (text) => { if (my === seq && phase === 'recording') onPartial?.(text); }, voice.settings?.provider) : new Recorder();
     rec = r;
@@ -62,13 +63,15 @@
       // the stream broke with interim text — keep what we heard; without text — the fallback batch path
       if (res.text?.trim()) { onText(res.text, performance.now() - t0); say(t('voice.streamBroke', { err: res.failed }), 'bad'); phase = 'idle'; return; }
       onPartial?.('');
-      await batch(my, res.blob, res.failed); return;
+      await batch(my, res.blob, res.failed, res.heard); return;
     }
     const blob = r ? await r.stop() : new Blob();
-    await batch(my, blob, '');
+    await batch(my, blob, '', r?.heard ?? null);
   }
-  async function batch(my: number, blob: Blob, streamErr: string) {
-    if (!blob.size) { phase = 'idle'; say(t('voice.nothing')); return; }
+  // heard — the speech detector's verdict on the take (audio.wasm): one it heard as empty is not sent to the paid
+  // recognition and gets the same hint as an empty transcript; when it cannot say, the take goes as before
+  async function batch(my: number, blob: Blob, streamErr: string, heard: Heard = null) {
+    if (!blob.size || heard === 'none') { phase = 'idle'; say(t('voice.nothing')); return; }
     phase = 'transcribing';
     try {
       const res = await transcribe(blob, voice.settings?.language ?? '');
@@ -96,6 +99,7 @@
     e.preventDefault();
     if (!voice.ready) { toSettings(); return; }
     if (phase === 'recording') { finish(); return; }
+    if (phase === 'idle' && voice.held) { say(t('talk.micTaken')); return; }
     if (phase === 'idle') { keyboard = true; begin(); say(t('voice.stopKey')); }
   }
   async function click(e: MouseEvent) {
@@ -107,6 +111,10 @@
   // The settings load is outside the effect's dependencies: `load` reads and writes its own `loading` flag, and with a
   // failing request the effect would start it again the moment the previous one ended — hundreds of requests a second.
   $effect(() => { document.addEventListener('visibilitychange', vis); untrack(() => { void voice.load(); }); return () => document.removeEventListener('visibilitychange', vis); });
+  // the sound module is fetched in idle time once dictation is set up and something will use it — streaming dictation, or
+  // the empty-take skip switched on (?vad=on); a recording that starts before it is here goes the former way
+  $effect(() => { if (voice.ready && (voice.settings?.stream || vadOn)) untrack(() => preloadAudioWasm()); });
+  $effect(() => { if (phase === 'idle') return; untrack(() => voice.dictates++); return () => { untrack(() => voice.dictates--); }; });
   onDestroy(() => { abort(); if (noteTimer) clearTimeout(noteTimer); });
 </script>
 

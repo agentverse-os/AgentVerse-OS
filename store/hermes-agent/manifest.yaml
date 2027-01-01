@@ -8,9 +8,60 @@ name: hermes-agent
 title: Hermes Agent
 description: "Autonomous AI agent by Nous Research with memory, skills and scheduling; the official dashboard with a chat terminal, a gateway for Telegram, Discord, Slack and WhatsApp, and an OpenAI-compatible API"
 i18n:
-  ru: { description: "Автономный ИИ-агент Nous Research с памятью, скилами и расписанием; официальный дашборд с чатом-терминалом, gateway для Telegram, Discord, Slack, WhatsApp и OpenAI-совместимый API" }
-  uk: { description: "Автономний ШІ-агент Nous Research з пам’яттю, скілами та розкладом; офіційний дашборд із чатом-терміналом, gateway для Telegram, Discord, Slack, WhatsApp і OpenAI-сумісний API" }
-  es: { description: "Agente de IA autónomo de Nous Research con memoria, habilidades y programación; panel oficial con terminal de chat, gateway para Telegram, Discord, Slack y WhatsApp y una API compatible con OpenAI" }
+  ru:
+    description: "Автономный ИИ-агент Nous Research с памятью, скилами и расписанием; официальный дашборд с чатом-терминалом, gateway для Telegram, Discord, Slack, WhatsApp и OpenAI-совместимый API"
+    texts:
+      "Anthropic key": "ключ Anthropic"
+      "First start: give the key of a provider on the tab API Keys of the dashboard (or link an LLM gateway through “Links”), then choose a model in Config. Without a model the chat does not answer.": "Первый запуск: в дашборде на вкладке API Keys укажите ключ провайдера (или подключите LLM-шлюз через «Связи»), затем в Config выберите модель. Без модели чат отвечать не будет."
+      "Google AI key": "ключ Google AI"
+      "Hermes API key": "ключ API Hermes"
+      "OpenAI-compatible LLM address": "OpenAI-совместимый адрес LLM"
+      "OpenRouter key": "ключ OpenRouter"
+      "The Hermes dashboard: Chat is the terminal of the agent in the browser, API Keys and Config are the providers and the model, Channels are the messengers. The model and the key of the provider are set there, or through the “Links” with an LLM gateway.": "Дашборд Hermes: вкладка Chat — терминал агента в браузере, API Keys и Config — провайдеры и модель, Channels — мессенджеры. Модель и ключ провайдера задаются там же или через «Связи» с LLM-шлюзом."
+      "The messengers (Telegram, Discord, Slack, WhatsApp, Signal) are set up on the tab Channels; the gateway already runs in the container.": "Мессенджеры (Telegram, Discord, Slack, WhatsApp, Signal) настраиваются на вкладке Channels; gateway уже запущен в контейнере."
+      "To update: change the tag of the image in the compose (nousresearch/hermes-agent:vYYYY.M.D); the image migrates the configuration by itself at the start.": "Обновление: сменить тег образа в compose (nousresearch/hermes-agent:vГГГГ.М.Д); образ сам мигрирует конфиг при старте."
+      "dashboard password": "пароль дашборда"
+      "filled in by itself when linked with an LLM gateway": "при связи с LLM-шлюзом подставится сам"
+      "for apps that use Hermes as an OpenAI-compatible server: http://hermes:8642 within Cloud OS": "для приложений, которые ходят к Hermes как к OpenAI-совместимому серверу: http://hermes:8642 внутри Cloud OS"
+      "for example http://litellm:4000/v1, filled in by itself once an LLM gateway is linked on the tab “Links”": "например http://litellm:4000/v1 после подключения к LLM-шлюзу на вкладке «Связи» — подставится сам"
+      "key of the OpenAI-compatible API": "ключ OpenAI-совместимого API"
+      "login admin; Cloud OS shows the password": "логин admin; пароль показывает Cloud OS"
+  uk:
+    description: "Автономний ШІ-агент Nous Research з пам’яттю, скілами та розкладом; офіційний дашборд із чатом-терміналом, gateway для Telegram, Discord, Slack, WhatsApp і OpenAI-сумісний API"
+    texts:
+      "Anthropic key": "ключ Anthropic"
+      "First start: give the key of a provider on the tab API Keys of the dashboard (or link an LLM gateway through “Links”), then choose a model in Config. Without a model the chat does not answer.": "Перший запуск: у дашборді на вкладці API Keys вкажіть ключ постачальника (або підключіть LLM-шлюз через «Зв’язки»), потім у Config виберіть модель. Без моделі чат не відповідатиме."
+      "Google AI key": "ключ Google AI"
+      "Hermes API key": "ключ API Hermes"
+      "OpenAI-compatible LLM address": "OpenAI-сумісна адреса LLM"
+      "OpenRouter key": "ключ OpenRouter"
+      "The Hermes dashboard: Chat is the terminal of the agent in the browser, API Keys and Config are the providers and the model, Channels are the messengers. The model and the key of the provider are set there, or through the “Links” with an LLM gateway.": "Дашборд Hermes: вкладка Chat — термінал агента в браузері, API Keys і Config — постачальники й модель, Channels — месенджери. Модель і ключ постачальника задаються там само або через «Зв’язки» з LLM-шлюзом."
+      "The messengers (Telegram, Discord, Slack, WhatsApp, Signal) are set up on the tab Channels; the gateway already runs in the container.": "Месенджери (Telegram, Discord, Slack, WhatsApp, Signal) налаштовуються на вкладці Channels; gateway уже запущено в контейнері."
+      "To update: change the tag of the image in the compose (nousresearch/hermes-agent:vYYYY.M.D); the image migrates the configuration by itself at the start.": "Оновлення: змінити тег образу в compose (nousresearch/hermes-agent:vРРРР.М.Д); образ сам мігрує конфіг під час старту."
+      "dashboard password": "пароль дашборда"
+      "filled in by itself when linked with an LLM gateway": "у разі зв’язку з LLM-шлюзом підставиться сам"
+      "for apps that use Hermes as an OpenAI-compatible server: http://hermes:8642 within Cloud OS": "для застосунків, які ходять до Hermes як до OpenAI-сумісного сервера: http://hermes:8642 усередині Cloud OS"
+      "for example http://litellm:4000/v1, filled in by itself once an LLM gateway is linked on the tab “Links”": "наприклад http://litellm:4000/v1 після підключення до LLM-шлюзу на вкладці «Зв’язки» — підставиться сам"
+      "key of the OpenAI-compatible API": "ключ OpenAI-сумісного API"
+      "login admin; Cloud OS shows the password": "логін admin; пароль показує Cloud OS"
+  es:
+    description: "Agente de IA autónomo de Nous Research con memoria, habilidades y programación; panel oficial con terminal de chat, gateway para Telegram, Discord, Slack y WhatsApp y una API compatible con OpenAI"
+    texts:
+      "Anthropic key": "clave de Anthropic"
+      "First start: give the key of a provider on the tab API Keys of the dashboard (or link an LLM gateway through “Links”), then choose a model in Config. Without a model the chat does not answer.": "Primer inicio: pon la clave de un proveedor en la pestaña API Keys del panel (o conecta un gateway LLM en «Enlaces») y elige un modelo en Config. Sin modelo, el chat no responde."
+      "Google AI key": "clave de Google AI"
+      "Hermes API key": "clave de la API de Hermes"
+      "OpenAI-compatible LLM address": "dirección de un LLM compatible con OpenAI"
+      "OpenRouter key": "clave de OpenRouter"
+      "The Hermes dashboard: Chat is the terminal of the agent in the browser, API Keys and Config are the providers and the model, Channels are the messengers. The model and the key of the provider are set there, or through the “Links” with an LLM gateway.": "El panel de Hermes: Chat es el terminal del agente en el navegador; API Keys y Config, los proveedores y el modelo; Channels, los mensajeros. El modelo y la clave del proveedor se ponen ahí o mediante los «Enlaces» con un gateway LLM."
+      "The messengers (Telegram, Discord, Slack, WhatsApp, Signal) are set up on the tab Channels; the gateway already runs in the container.": "Los mensajeros (Telegram, Discord, Slack, WhatsApp, Signal) se configuran en la pestaña Channels; el gateway ya funciona en el contenedor."
+      "To update: change the tag of the image in the compose (nousresearch/hermes-agent:vYYYY.M.D); the image migrates the configuration by itself at the start.": "Para actualizar: cambia la etiqueta de la imagen en el compose (nousresearch/hermes-agent:vAAAA.M.D); la imagen migra sola la configuración al arrancar."
+      "dashboard password": "contraseña del panel"
+      "filled in by itself when linked with an LLM gateway": "se rellena sola al enlazar con un gateway LLM"
+      "for apps that use Hermes as an OpenAI-compatible server: http://hermes:8642 within Cloud OS": "para aplicaciones que usan Hermes como servidor compatible con OpenAI: http://hermes:8642 dentro de Cloud OS"
+      "for example http://litellm:4000/v1, filled in by itself once an LLM gateway is linked on the tab “Links”": "por ejemplo http://litellm:4000/v1; se rellena solo al conectar un gateway LLM en la pestaña «Enlaces»"
+      "key of the OpenAI-compatible API": "clave de la API compatible con OpenAI"
+      "login admin; Cloud OS shows the password": "usuario admin; Cloud OS muestra la contraseña"
 icon: ./logo.png
 type: app
 compose: ./compose.yaml
@@ -32,23 +83,23 @@ health: null                                           # the dashboard answers 4
 endpoint: { service: hermes, port: 9119 }
 hooks: {}
 settings:
-  - { env: HERMES_DASHBOARD_PASSWORD, type: random, label: пароль дашборда, hint: "логин admin; пароль показывает Cloud OS", required: false, options: null }
-  - { env: OPENAI_BASE_URL, type: text, label: OpenAI-совместимый адрес LLM, hint: "например http://litellm:4000/v1 после подключения LLM-шлюза (LiteLLM, Ollama) на вкладке «Связи» — подставится сам", required: false, options: null }
-  - { env: OPENAI_API_KEY, type: password, label: ключ OpenAI-совместимого API, hint: "при связи с LLM-шлюзом подставится сам", required: false, options: null }
-  - { env: ANTHROPIC_API_KEY, type: password, label: ключ Anthropic, hint: null, required: false, options: null }
-  - { env: OPENROUTER_API_KEY, type: password, label: ключ OpenRouter, hint: null, required: false, options: null }
-  - { env: GOOGLE_API_KEY, type: password, label: ключ Google AI, hint: null, required: false, options: null }
-  - { env: HERMES_API_SERVER_KEY, type: random, label: ключ API Hermes, hint: "для приложений, которые ходят к Hermes как к OpenAI-совместимому серверу: http://hermes:8642 внутри Cloud OS", required: false, options: null }
+  - { env: HERMES_DASHBOARD_PASSWORD, type: random, label: "dashboard password", hint: "login admin; Cloud OS shows the password", required: false, options: null }
+  - { env: OPENAI_BASE_URL, type: text, label: "OpenAI-compatible LLM address", hint: "for example http://litellm:4000/v1, filled in by itself once an LLM gateway is linked on the tab “Links”", required: false, options: null }
+  - { env: OPENAI_API_KEY, type: password, label: "key of the OpenAI-compatible API", hint: "filled in by itself when linked with an LLM gateway", required: false, options: null }
+  - { env: ANTHROPIC_API_KEY, type: password, label: "Anthropic key", hint: null, required: false, options: null }
+  - { env: OPENROUTER_API_KEY, type: password, label: "OpenRouter key", hint: null, required: false, options: null }
+  - { env: GOOGLE_API_KEY, type: password, label: "Google AI key", hint: null, required: false, options: null }
+  - { env: HERMES_API_SERVER_KEY, type: random, label: "Hermes API key", hint: "for apps that use Hermes as an OpenAI-compatible server: http://hermes:8642 within Cloud OS", required: false, options: null }
 login:
   mode: generated
   user: admin
   password: HERMES_DASHBOARD_PASSWORD
   path: null
-  note: "Дашборд Hermes: вкладка Chat — терминал агента в браузере, API Keys и Config — провайдеры и модель, Channels — мессенджеры. Модель и ключ провайдера задаются там же или через «Связи» с LLM-шлюзом (LiteLLM, Ollama)."
+  note: "The Hermes dashboard: Chat is the terminal of the agent in the browser, API Keys and Config are the providers and the model, Channels are the messengers. The model and the key of the provider are set there, or through the “Links” with an LLM gateway."
 notes:
-  - "Первый запуск: в дашборде на вкладке API Keys укажите ключ провайдера (или подключите LLM-шлюз через «Связи»), затем в Config выберите модель. Без модели чат отвечать не будет."
-  - "Мессенджеры (Telegram, Discord, Slack, WhatsApp, Signal) настраиваются на вкладке Channels; gateway уже запущен в контейнере."
-  - "Обновление: сменить тег образа в compose (nousresearch/hermes-agent:vГГГГ.М.Д); образ сам мигрирует конфиг при старте."
+  - "First start: give the key of a provider on the tab API Keys of the dashboard (or link an LLM gateway through “Links”), then choose a model in Config. Without a model the chat does not answer."
+  - "The messengers (Telegram, Discord, Slack, WhatsApp, Signal) are set up on the tab Channels; the gateway already runs in the container."
+  - "To update: change the tag of the image in the compose (nousresearch/hermes-agent:vYYYY.M.D); the image migrates the configuration by itself at the start."
 gallery: []
 readme: ./description.md
 website: https://hermes-agent.nousresearch.com/

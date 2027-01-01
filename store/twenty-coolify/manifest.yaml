@@ -52,67 +52,67 @@ route:
 schema: 1
 settings:
 - env: API_RATE_LIMITING_TTL
-  hint: 'по умолчанию: 100'
+  hint: 'default: 100'
   label: api rate limiting ttl
   options: null
   required: false
   type: text
 - env: API_RATE_LIMITING_LIMIT
-  hint: 'по умолчанию: 100'
+  hint: 'default: 100'
   label: api rate limiting limit
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: twenty-db'
+  hint: 'default: twenty-db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: IS_SIGN_UP_DISABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: is sign up disabled
   options: null
   required: false
   type: text
 - env: PASSWORD_RESET_TOKEN_EXPIRES_IN
-  hint: 'по умолчанию: 5m'
+  hint: 'default: 5m'
   label: password reset token expires in
   options: null
   required: false
   type: password
 - env: WORKSPACE_INACTIVE_DAYS_BEFORE_NOTIFICATION
-  hint: 'по умолчанию: 7'
+  hint: 'default: 7'
   label: workspace inactive days before notification
   options: null
   required: false
   type: text
 - env: WORKSPACE_INACTIVE_DAYS_BEFORE_DELETION
-  hint: 'по умолчанию: 21'
+  hint: 'default: 21'
   label: workspace inactive days before deletion
   options: null
   required: false
   type: text
 - env: STORAGE_TYPE
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: storage type
   options: null
   required: false
   type: text
 - env: EMAIL_DRIVER
-  hint: 'по умолчанию: logger'
+  hint: 'default: logger'
   label: email driver
   options: null
   required: false
   type: text
 - env: DEBUG_MODE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: debug mode
   options: null
   required: false
   type: text
 - env: TELEMETRY_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: telemetry enabled
   options: null
   required: false

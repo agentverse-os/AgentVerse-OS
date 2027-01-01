@@ -58,43 +58,43 @@ route:
 schema: 1
 settings:
 - env: TIMEZONE
-  hint: 'по умолчанию: Europe/Berlin'
+  hint: 'default: Europe/Berlin'
   label: timezone
   options: null
   required: false
   type: text
 - env: WAKAPI_ENVIRONMENT
-  hint: 'по умолчанию: production'
+  hint: 'default: production'
   label: wakapi environment
   options: null
   required: false
   type: text
 - env: WAKAPI_SECURITY_EXPOSE_METRICS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: wakapi security expose metrics
   options: null
   required: false
   type: text
 - env: WAKAPI_DB_NAME
-  hint: 'по умолчанию: wakapi'
+  hint: 'default: wakapi'
   label: wakapi db name
   options: null
   required: false
   type: text
 - env: WAKAPI_DB_HOST
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: wakapi db host
   options: null
   required: false
   type: text
 - env: WAKAPI_DB_PORT
-  hint: 'по умолчанию: 5432'
+  hint: 'default: 5432'
   label: wakapi db port
   options: null
   required: false
   type: text
 - env: WAKAPI_MAIL_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: wakapi mail enabled
   options: null
   required: false
@@ -112,7 +112,7 @@ settings:
   required: false
   type: text
 - env: WAKAPI_MAIL_SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: wakapi mail smtp port
   options: null
   required: false
@@ -130,25 +130,25 @@ settings:
   required: false
   type: password
 - env: WAKAPI_MAIL_SMTP_TLS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: wakapi mail smtp tls
   options: null
   required: false
   type: text
 - env: WAKAPI_ALLOW_SIGNUP
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: wakapi allow signup
   options: null
   required: false
   type: text
 - env: WAKAPI_LEADERBOARD_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: wakapi leaderboard enabled
   options: null
   required: false
   type: text
 - env: WAKAPI_DISABLE_FRONTPAGE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: wakapi disable frontpage
   options: null
   required: false

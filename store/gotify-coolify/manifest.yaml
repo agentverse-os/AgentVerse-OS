@@ -43,49 +43,49 @@ route:
 schema: 1
 settings:
 - env: GOTIFY_USERNAME
-  hint: 'по умолчанию: admin'
+  hint: 'default: admin'
   label: gotify username
   options: null
   required: false
   type: text
 - env: GOTIFY_DATABASE_DIALECT
-  hint: 'по умолчанию: sqlite3'
+  hint: 'default: sqlite3'
   label: gotify database dialect
   options: null
   required: false
   type: text
 - env: GOTIFY_DATABASE_CONNECTION
-  hint: 'по умолчанию: data/gotify.db'
+  hint: 'default: data/gotify.db'
   label: gotify database connection
   options: null
   required: false
   type: text
 - env: GOTIFY_PASSSTRENGTH
-  hint: 'по умолчанию: 10'
+  hint: 'default: 10'
   label: gotify passstrength
   options: null
   required: false
   type: text
 - env: GOTIFY_UPLOADEDIMAGESDIR
-  hint: 'по умолчанию: data/images'
+  hint: 'default: data/images'
   label: gotify uploadedimagesdir
   options: null
   required: false
   type: text
 - env: GOTIFY_PLUGINSDIR
-  hint: 'по умолчанию: data/plugins'
+  hint: 'default: data/plugins'
   label: gotify pluginsdir
   options: null
   required: false
   type: text
 - env: GOTIFY_SERVER_PORT
-  hint: 'по умолчанию: 80'
+  hint: 'default: 80'
   label: gotify server port
   options: null
   required: false
   type: text
 - env: GOTIFY_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: gotify registration
   options: null
   required: false

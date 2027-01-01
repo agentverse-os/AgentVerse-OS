@@ -7,7 +7,7 @@
   import { t } from './i18n.svelte';
   import { wm, deviceClass } from './windows.svelte';
   import Glyph, { type GlyphName } from './Glyph.svelte';
-  import Monitor from './widgets/Monitor.svelte';
+  import HostMonitor from './HostMonitor.svelte';
   import News from './widgets/News.svelte';
   import Clock from './widgets/Clock.svelte';
   import Projects from './widgets/Projects.svelte';
@@ -48,7 +48,7 @@
         <button class="wx" title={t('widgets.remove')} aria-label={t('widgets.remove')} onclick={() => widgets.remove(w.id)}><Glyph name="close" size={14} /></button>
       </header>
       <div class="wbody">
-        {#if w.type === 'monitor'}<Monitor config={w.config} w={fitted.get(w.id)?.w ?? w.w} />
+        {#if w.type === 'monitor'}<HostMonitor />
         {:else if w.type === 'news'}<News config={w.config} onconfig={(p) => widgets.setConfig(w.id, p)} />
         {:else if w.type === 'clock'}<Clock config={w.config} onconfig={(p) => widgets.setConfig(w.id, p)} />
         {:else if w.type === 'projects'}<Projects />

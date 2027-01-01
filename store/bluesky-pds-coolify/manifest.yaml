@@ -58,19 +58,19 @@ settings:
   required: false
   type: text
 - env: PDS_DATA_DIRECTORY
-  hint: 'по умолчанию: /pds'
+  hint: 'default: /pds'
   label: pds data directory
   options: null
   required: false
   type: text
 - env: PDS_BLOB_UPLOAD_LIMIT
-  hint: 'по умолчанию: 104857600'
+  hint: 'default: 104857600'
   label: pds blob upload limit
   options: null
   required: false
   type: text
 - env: PDS_DID_PLC_URL
-  hint: 'по умолчанию: https://plc.directory'
+  hint: 'default: https://plc.directory'
   label: pds did plc url
   options: null
   required: false
@@ -88,37 +88,37 @@ settings:
   required: false
   type: text
 - env: PDS_BSKY_APP_VIEW_URL
-  hint: 'по умолчанию: https://api.bsky.app'
+  hint: 'default: https://api.bsky.app'
   label: pds bsky app view url
   options: null
   required: false
   type: text
 - env: PDS_BSKY_APP_VIEW_DID
-  hint: 'по умолчанию: did:web:api.bsky.app'
+  hint: 'default: did:web:api.bsky.app'
   label: pds bsky app view did
   options: null
   required: false
   type: text
 - env: PDS_REPORT_SERVICE_URL
-  hint: 'по умолчанию: https://mod.bsky.app/xrpc/com.atproto.moderation.createReport'
+  hint: 'default: https://mod.bsky.app/xrpc/com.atproto.moderation.createReport'
   label: pds report service url
   options: null
   required: false
   type: text
 - env: PDS_REPORT_SERVICE_DID
-  hint: 'по умолчанию: did:plc:ar7c4by46qjdydhdevvrndac'
+  hint: 'default: did:plc:ar7c4by46qjdydhdevvrndac'
   label: pds report service did
   options: null
   required: false
   type: text
 - env: PDS_CRAWLERS
-  hint: 'по умолчанию: https://bsky.network'
+  hint: 'default: https://bsky.network'
   label: pds crawlers
   options: null
   required: false
   type: text
 - env: LOG_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: log enabled
   options: null
   required: false

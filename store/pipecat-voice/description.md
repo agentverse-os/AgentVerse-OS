@@ -1,13 +1,10 @@
-**Pipecat Voice** is a voice assistant that opens right in an AgentVerse OS window: press “Connect”, allow the microphone and talk.
-Inside is [Pipecat](https://github.com/pipecat-ai/pipecat), the open framework for voice and multimodal agents by Daily, with its
-built-in WebRTC client.
+**Pipecat Voice** is a voice assistant that opens right in a window of Cloud OS: press "Connect", allow the microphone and talk. Inside is [Pipecat](https://github.com/pipecat-ai/pipecat), an open framework for voice and multimodal agents by Daily, with a WebRTC client built in.
 
-What the stack is made of:
+What it is made of:
 
-- **STT** — faster-whisper via [speaches](https://github.com/speaches-ai/speaches), `Systran/faster-whisper-small` by default (fast on a CPU, understands Russian);
-- **TTS** — Piper with Russian voices (irina, denis, dmitri, ruslan) in the same speaches; for English you can switch to Kokoro;
-- **LLM** — any OpenAI-compatible address, for example **LiteLLM** or **Ollama** from this same list (the app address + `/v1` and a key in the settings), OpenAI or OpenRouter;
-- **VAD** — Silero, pause detection right in the bot.
+- **STT** — faster-whisper through [speaches](https://github.com/speaches-ai/speaches), `Systran/faster-whisper-small` by default (fast on a CPU, many languages);
+- **TTS** — Piper voices in speaches as well (the Russian irina, denis, dmitri and ruslan by default); for English switch to Kokoro;
+- **LLM** — any OpenAI-compatible address. The recommended way: install **LiteLLM** from this same list and give its address and key in the settings, then the voice works on top of your Claude, Codex or Gemini subscriptions;
+- **VAD** — Silero, which finds the pauses in speech right in the bot.
 
-Everything runs locally except the LLM. The first install takes a few minutes: the Pipecat image is built and the models are downloaded.
-Voice, language, models and the system prompt can be changed on the “Settings” tab and applied by redeploying.
+Everything is local but the LLM. The first installation takes a few minutes: the Pipecat image is built and the models are downloaded. The voice, the language, the models and the system prompt are changed on the tab "Settings" and applied by deploying again.

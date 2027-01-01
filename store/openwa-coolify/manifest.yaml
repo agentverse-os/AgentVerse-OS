@@ -41,31 +41,31 @@ route:
 schema: 1
 settings:
 - env: OPENWA_PIDS_LIMIT
-  hint: 'по умолчанию: 2048'
+  hint: 'default: 2048'
   label: openwa pids limit
   options: null
   required: false
   type: text
 - env: OPENWA_MEM_LIMIT
-  hint: 'по умолчанию: 2g'
+  hint: 'default: 2g'
   label: openwa mem limit
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false
   type: text
 - env: ENGINE_TYPE
-  hint: 'по умолчанию: whatsapp-web.js'
+  hint: 'default: whatsapp-web.js'
   label: engine type
   options: null
   required: false
   type: text
 - env: AUTO_START_SESSIONS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: auto start sessions
   options: null
   required: false

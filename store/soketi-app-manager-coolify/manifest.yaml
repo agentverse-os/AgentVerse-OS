@@ -35,7 +35,7 @@ route:
 schema: 1
 settings:
 - env: AUTORUN_LARAVEL_MIGRATION
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: autorun laravel migration
   options: null
   required: false

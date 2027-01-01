@@ -57,7 +57,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: chaskiq'
+  hint: 'default: chaskiq'
   label: postgres db
   options: null
   required: false
@@ -87,19 +87,19 @@ settings:
   required: false
   type: text
 - env: ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example'
+  hint: 'default: admin@example'
   label: admin email
   options: null
   required: false
   type: text
 - env: DEFAULT_SENDER_EMAIL
-  hint: 'по умолчанию: admin@example'
+  hint: 'default: admin@example'
   label: default sender email
   options: null
   required: false
   type: text
 - env: ACTIVE_STORAGE_SERVICE
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: active storage service
   options: null
   required: false

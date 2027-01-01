@@ -60,7 +60,7 @@ route:
 schema: 1
 settings:
 - env: INSTANCE_NAME
-  hint: 'по умолчанию: self-hosted-convex'
+  hint: 'default: self-hosted-convex'
   label: instance name
   options: null
   required: false
@@ -96,7 +96,7 @@ settings:
   required: false
   type: text
 - env: RUST_LOG
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: rust log
   options: null
   required: false

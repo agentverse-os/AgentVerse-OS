@@ -1,6 +1,6 @@
 // Contract of the localization dictionaries: one file in messages/ is one namespace with four languages. English defines the key set,
 // Russian/Ukrainian/Spanish are type-checked against it: an extra or missing key is a compile error. The Russian strings are the source texts
-// of the UI (the e2e tests look up elements by them), English is the default for an unknown browser language.
+// of the UI, English is the default for an unknown browser language.
 export type Lang = 'en' | 'ru' | 'uk' | 'es';
 /** Language setting in the appearance: auto — by the browser
  *  language. */

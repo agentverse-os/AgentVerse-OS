@@ -37,7 +37,7 @@ route:
 schema: 1
 settings:
 - env: APP_WEALTHFOLIO_SECRET_KEY
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app wealthfolio secret key
   options: null
   required: false

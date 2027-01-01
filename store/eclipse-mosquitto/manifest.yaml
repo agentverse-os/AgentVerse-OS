@@ -26,7 +26,7 @@ login:
   user: admin
 name: eclipse-mosquitto
 notes:
-- 'порт 1883→1883 (eclipse-mosquitto) не публикуется: доступ только через edge/gate'
+- 'port 1883→1883 (eclipse-mosquitto) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

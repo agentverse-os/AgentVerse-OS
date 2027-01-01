@@ -37,7 +37,7 @@ route:
 schema: 1
 settings:
 - env: ORBIT_TRUSTED_PROXIES
-  hint: 'по умолчанию: 127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
+  hint: 'default: 127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
   label: orbit trusted proxies
   options: null
   required: false

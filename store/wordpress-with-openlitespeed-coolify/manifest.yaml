@@ -40,7 +40,7 @@ route:
 schema: 1
 settings:
 - env: WORDPRESS_DB_NAME
-  hint: 'по умолчанию: wordpress'
+  hint: 'default: wordpress'
   label: wordpress db name
   options: null
   required: false

@@ -39,7 +39,7 @@ route:
 schema: 1
 settings:
 - env: APP_PROXY_PORT
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app proxy port
   options: null
   required: false

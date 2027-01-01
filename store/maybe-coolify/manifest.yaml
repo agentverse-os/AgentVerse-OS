@@ -47,25 +47,25 @@ route:
 schema: 1
 settings:
 - env: RAILS_FORCE_SSL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rails force ssl
   options: null
   required: false
   type: text
 - env: RAILS_ASSUME_SSL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rails assume ssl
   options: null
   required: false
   type: text
 - env: GOOD_JOB_EXECUTION_MODE
-  hint: 'по умолчанию: async'
+  hint: 'default: async'
   label: good job execution mode
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: maybe-db'
+  hint: 'default: maybe-db'
   label: postgres db
   options: null
   required: false

@@ -27,7 +27,7 @@ login:
   user: null
 name: gitea-umbrel
 notes:
-- 'порт ${APP_GITEA_SSH_PORT}:${APP_GITEA_SSH_PORT} (server) не публикуется: доступ только через edge/gate'
+- 'port ${APP_GITEA_SSH_PORT}:${APP_GITEA_SSH_PORT} (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

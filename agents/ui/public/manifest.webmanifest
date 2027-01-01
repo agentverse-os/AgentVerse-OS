@@ -2,14 +2,14 @@
   "id": "/agents/",
   "name": "AgentVerse Agents",
   "short_name": "Agents",
-  "description": "Агенты AgentVerse OS: беседы, рутины, модели и расходы",
+  "description": "The agents of AgentVerse OS: chats, routines, models and spending",
   "start_url": "/agents/",
   "scope": "/agents/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0a0c10",
   "theme_color": "#0a0c10",
-  "lang": "ru",
+  "lang": "en",
   "icons": [
     {
       "src": "/agents/icon-192.png",
@@ -41,9 +41,9 @@
   },
   "shortcuts": [
     {
-      "name": "Новая беседа",
-      "short_name": "Новая",
-      "description": "Беседа с агентом в рабочем месте",
+      "name": "New chat",
+      "short_name": "New",
+      "description": "A chat with an agent in a workspace",
       "url": "/agents/?new=1",
       "icons": [
         {
@@ -54,9 +54,9 @@
       ]
     },
     {
-      "name": "Входящие",
-      "short_name": "Входящие",
-      "description": "Запросы разрешений и завершённые ходы",
+      "name": "Inbox",
+      "short_name": "Inbox",
+      "description": "Permission requests and finished turns",
       "url": "/agents/?section=inbox",
       "icons": [
         {
@@ -67,9 +67,9 @@
       ]
     },
     {
-      "name": "Чат",
-      "short_name": "Чат",
-      "description": "Простой чат с моделью",
+      "name": "Chat",
+      "short_name": "Chat",
+      "description": "A simple chat with a model",
       "url": "/agents/?section=chat",
       "icons": [
         {

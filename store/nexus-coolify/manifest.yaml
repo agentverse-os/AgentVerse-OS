@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: NEXUS_SECURITY_RANDOMPASSWORD
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: nexus security randompassword
   options: null
   required: false

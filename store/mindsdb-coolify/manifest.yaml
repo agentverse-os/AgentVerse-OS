@@ -49,7 +49,7 @@ route:
 schema: 1
 settings:
 - env: FLASK_DEBUG
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: flask debug
   options: null
   required: false
@@ -79,31 +79,31 @@ settings:
   required: false
   type: password
 - env: LANGFUSE_RELEASE
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: langfuse release
   options: null
   required: false
   type: text
 - env: LANGFUSE_DEBUG
-  hint: 'по умолчанию: False'
+  hint: 'default: False'
   label: langfuse debug
   options: null
   required: false
   type: text
 - env: LANGFUSE_TIMEOUT
-  hint: 'по умолчанию: 10'
+  hint: 'default: 10'
   label: langfuse timeout
   options: null
   required: false
   type: text
 - env: LANGFUSE_SAMPLE_RATE
-  hint: 'по умолчанию: 1.0'
+  hint: 'default: 1.0'
   label: langfuse sample rate
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: mindsdb-db'
+  hint: 'default: mindsdb-db'
   label: postgres db
   options: null
   required: false

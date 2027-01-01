@@ -153,265 +153,265 @@ route:
 schema: 1
 settings:
 - env: DB_TYPE
-  hint: 'по умолчанию: postgresdb'
+  hint: 'default: postgresdb'
   label: db type
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: postgres db
   options: null
   required: false
   type: text
 - env: DB_POSTGRESDB_HOST
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: db postgresdb host
   options: null
   required: false
   type: text
 - env: DB_POSTGRESDB_PORT
-  hint: 'по умолчанию: 5432'
+  hint: 'default: 5432'
   label: db postgresdb port
   options: null
   required: false
   type: text
 - env: DATABASE_PROVIDER
-  hint: 'по умолчанию: postgresql'
+  hint: 'default: postgresql'
   label: database provider
   options: null
   required: false
   type: text
 - env: DEL_INSTANCE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: del instance
   options: null
   required: false
   type: text
 - env: DATABASE_SAVE_DATA_INSTANCE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: database save data instance
   options: null
   required: false
   type: text
 - env: DATABASE_SAVE_DATA_NEW_MESSAGE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: database save data new message
   options: null
   required: false
   type: text
 - env: DATABASE_SAVE_MESSAGE_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: database save message update
   options: null
   required: false
   type: text
 - env: DATABASE_SAVE_DATA_CONTACTS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: database save data contacts
   options: null
   required: false
   type: text
 - env: DATABASE_SAVE_DATA_CHATS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: database save data chats
   options: null
   required: false
   type: text
 - env: DATABASE_SAVE_DATA_LABELS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: database save data labels
   options: null
   required: false
   type: text
 - env: DATABASE_SAVE_DATA_HISTORIC
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: database save data historic
   options: null
   required: false
   type: text
 - env: DATABASE_CONNECTION_CLIENT_NAME
-  hint: 'по умолчанию: evolution_v2'
+  hint: 'default: evolution_v2'
   label: database connection client name
   options: null
   required: false
   type: text
 - env: RABBITMQ_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq enabled
   options: null
   required: false
   type: text
 - env: RABBITMQ_URI
-  hint: 'по умолчанию: amqp://admin:admin@rabbitmq:5672/default'
+  hint: 'default: amqp://admin:admin@rabbitmq:5672/default'
   label: rabbitmq uri
   options: null
   required: false
   type: text
 - env: RABBITMQ_EXCHANGE_NAME
-  hint: 'по умолчанию: evolution_v2'
+  hint: 'default: evolution_v2'
   label: rabbitmq exchange name
   options: null
   required: false
   type: text
 - env: RABBITMQ_GLOBAL_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq global enabled
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_APPLICATION_STARTUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events application startup
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_INSTANCE_CREATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events instance create
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_INSTANCE_DELETE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events instance delete
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_QRCODE_UPDATED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events qrcode updated
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_MESSAGES_SET
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events messages set
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_MESSAGES_UPSERT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: rabbitmq events messages upsert
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_MESSAGES_EDITED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events messages edited
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_MESSAGES_UPDATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events messages update
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_MESSAGES_DELETE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events messages delete
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_SEND_MESSAGE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events send message
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CONTACTS_SET
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events contacts set
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CONTACTS_UPSERT
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events contacts upsert
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CONTACTS_UPDATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events contacts update
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_PRESENCE_UPDATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events presence update
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CHATS_SET
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events chats set
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CHATS_UPSERT
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events chats upsert
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CHATS_UPDATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events chats update
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CHATS_DELETE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events chats delete
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_GROUPS_UPSERT
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events groups upsert
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_GROUP_UPDATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events group update
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_GROUP_PARTICIPANTS_UPDATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events group participants update
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CONNECTION_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: rabbitmq events connection update
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_CALL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events call
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_TYPEBOT_START
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events typebot start
   options: null
   required: false
   type: text
 - env: RABBITMQ_EVENTS_TYPEBOT_CHANGE_STATUS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: rabbitmq events typebot change status
   options: null
   required: false
   type: text
 - env: SQS_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: sqs enabled
   options: null
   required: false
@@ -441,211 +441,211 @@ settings:
   required: false
   type: text
 - env: WEBSOCKET_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: websocket enabled
   options: null
   required: false
   type: text
 - env: WEBSOCKET_GLOBAL_EVENTS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: websocket global events
   options: null
   required: false
   type: text
 - env: WA_BUSINESS_TOKEN_WEBHOOK
-  hint: 'по умолчанию: evolution'
+  hint: 'default: evolution'
   label: wa business token webhook
   options: null
   required: false
   type: password
 - env: WA_BUSINESS_URL
-  hint: 'по умолчанию: https://graph.facebook.com'
+  hint: 'default: https://graph.facebook.com'
   label: wa business url
   options: null
   required: false
   type: text
 - env: WA_BUSINESS_VERSION
-  hint: 'по умолчанию: v20.0'
+  hint: 'default: v20.0'
   label: wa business version
   options: null
   required: false
   type: text
 - env: WA_BUSINESS_LANGUAGE
-  hint: 'по умолчанию: pt_BR'
+  hint: 'default: pt_BR'
   label: wa business language
   options: null
   required: false
   type: text
 - env: WEBHOOK_GLOBAL_URL
-  hint: 'по умолчанию: '''''
+  hint: 'default: '''''
   label: webhook global url
   options: null
   required: false
   type: text
 - env: WEBHOOK_GLOBAL_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: webhook global enabled
   options: null
   required: false
   type: text
 - env: WEBHOOK_GLOBAL_WEBHOOK_BY_EVENTS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: webhook global webhook by events
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_APPLICATION_STARTUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: webhook events application startup
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_QRCODE_UPDATED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events qrcode updated
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_MESSAGES_SET
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events messages set
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_MESSAGES_UPSERT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events messages upsert
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_MESSAGES_EDITED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events messages edited
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_MESSAGES_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events messages update
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_MESSAGES_DELETE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events messages delete
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_SEND_MESSAGE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events send message
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CONTACTS_SET
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events contacts set
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CONTACTS_UPSERT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events contacts upsert
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CONTACTS_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events contacts update
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_PRESENCE_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events presence update
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CHATS_SET
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events chats set
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CHATS_UPSERT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events chats upsert
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CHATS_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events chats update
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CHATS_DELETE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events chats delete
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_GROUPS_UPSERT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events groups upsert
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_GROUPS_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events groups update
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_GROUP_PARTICIPANTS_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events group participants update
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CONNECTION_UPDATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events connection update
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_LABELS_EDIT
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events labels edit
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_LABELS_ASSOCIATION
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events labels association
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_CALL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: webhook events call
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_TYPEBOT_START
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: webhook events typebot start
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_TYPEBOT_CHANGE_STATUS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: webhook events typebot change status
   options: null
   required: false
   type: text
 - env: WEBHOOK_EVENTS_ERRORS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: webhook events errors
   options: null
   required: false
@@ -657,115 +657,115 @@ settings:
   required: false
   type: text
 - env: CONFIG_SESSION_PHONE_CLIENT
-  hint: 'по умолчанию: Evolution API V2'
+  hint: 'default: Evolution API V2'
   label: config session phone client
   options: null
   required: false
   type: text
 - env: CONFIG_SESSION_PHONE_NAME
-  hint: 'по умолчанию: Chrome'
+  hint: 'default: Chrome'
   label: config session phone name
   options: null
   required: false
   type: text
 - env: QRCODE_LIMIT
-  hint: 'по умолчанию: 30'
+  hint: 'default: 30'
   label: qrcode limit
   options: null
   required: false
   type: text
 - env: OPENAI_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: openai enabled
   options: null
   required: false
   type: text
 - env: DIFY_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: dify enabled
   options: null
   required: false
   type: text
 - env: FLOWISE_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: flowise enabled
   options: null
   required: false
   type: text
 - env: N8N_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: n8n enabled
   options: null
   required: false
   type: text
 - env: TYPEBOT_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: typebot enabled
   options: null
   required: false
   type: text
 - env: TYPEBOT_API_VERSION
-  hint: 'по умолчанию: latest'
+  hint: 'default: latest'
   label: typebot api version
   options: null
   required: false
   type: text
 - env: CHATWOOT_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: chatwoot enabled
   options: null
   required: false
   type: text
 - env: CHATWOOT_MESSAGE_READ
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: chatwoot message read
   options: null
   required: false
   type: text
 - env: CHATWOOT_MESSAGE_DELETE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: chatwoot message delete
   options: null
   required: false
   type: text
 - env: CHATWOOT_IMPORT_PLACEHOLDER_MEDIA_MESSAGE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: chatwoot import placeholder media message
   options: null
   required: false
   type: text
 - env: CACHE_REDIS_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: cache redis enabled
   options: null
   required: false
   type: text
 - env: CACHE_REDIS_URI
-  hint: 'по умолчанию: redis://redis:6379/6'
+  hint: 'default: redis://redis:6379/6'
   label: cache redis uri
   options: null
   required: false
   type: text
 - env: CACHE_REDIS_PREFIX_KEY
-  hint: 'по умолчанию: evolution_v2'
+  hint: 'default: evolution_v2'
   label: cache redis prefix key
   options: null
   required: false
   type: password
 - env: CACHE_REDIS_SAVE_INSTANCES
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: cache redis save instances
   options: null
   required: false
   type: text
 - env: CACHE_LOCAL_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: cache local enabled
   options: null
   required: false
   type: text
 - env: S3_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: s3 enabled
   options: null
   required: false
@@ -783,43 +783,43 @@ settings:
   required: false
   type: password
 - env: S3_BUCKET
-  hint: 'по умолчанию: evolution'
+  hint: 'default: evolution'
   label: s3 bucket
   options: null
   required: false
   type: text
 - env: S3_PORT
-  hint: 'по умолчанию: 443'
+  hint: 'default: 443'
   label: s3 port
   options: null
   required: false
   type: text
 - env: S3_REGION
-  hint: 'по умолчанию: us-east-1'
+  hint: 'default: us-east-1'
   label: s3 region
   options: null
   required: false
   type: text
 - env: S3_ENDPOINT
-  hint: 'по умолчанию: files.site.com'
+  hint: 'default: files.site.com'
   label: s3 endpoint
   options: null
   required: false
   type: text
 - env: S3_USE_SSL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: s3 use ssl
   options: null
   required: false
   type: text
 - env: AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: authentication expose in fetch instances
   options: null
   required: false
   type: text
 - env: LANGUAGE
-  hint: 'по умолчанию: en'
+  hint: 'default: en'
   label: language
   options: null
   required: false

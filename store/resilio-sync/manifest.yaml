@@ -22,7 +22,7 @@ login:
   user: null
 name: resilio-sync
 notes:
-- 'порт 55555→55555 (resilio-sync) не публикуется: доступ только через edge/gate'
+- 'port 55555→55555 (resilio-sync) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

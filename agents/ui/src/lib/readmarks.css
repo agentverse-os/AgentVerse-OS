@@ -1,0 +1,37 @@
+/* What the owner has not read yet: the number of a row and its name, "Mark all read" over a list, the line in a chat and the button that leads to it. */
+.unseen { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-fg); font-size: 12px; font-weight: 700; line-height: 1; font-style: normal; }
+.unseen .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sess.fresh .t, .bline.fresh .bn, .rline.fresh .l1 b, .bot-line.fresh .bn, .bsub.fresh .t, .th.fresh .tt, .card.fresh .c-mid b { font-weight: 700; color: var(--fg-1); }
+/* (a phone shows the numbers of the rail at the same size as the one of "Inbox") */
+.count.fresh-n { background: var(--accent); color: var(--accent-fg); }
+.read-all { flex: none; height: 24px; padding: 0 6px; border: 0; background: transparent; color: var(--fg-3); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.read-all:hover { color: var(--fg-1); }
+.filters .read-all { margin-left: auto; }
+/* (the list of the bots on a phone has no head of its own, and these words stand in the row of the filters: one row, whatever comes into it — the lines under it are not to move from under the finger as the first number comes and the last
+   one goes —; what does not fit is scrolled to. The fingers' share of the buttons is inside it: a row that scrolls cuts what sticks out) */
+@media (max-width: 599px) {
+  div.filters.bot-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-block: -9px; padding: 9px 2px; }
+  .filters.bot-filters > button { flex: none; }
+  .filters.bot-filters > .read-all { position: sticky; right: -2px; background: var(--bg-0); box-shadow: -8px 0 8px var(--bg-0); }
+}
+/* the other list of "Chat" has something new: its name in the switch says so */
+.has-new { position: relative; }
+.has-new::before { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+/* in the feed: from here on he has not seen it */
+.new-line { flex: none; display: flex; align-items: center; gap: 10px; min-width: 0; margin: 4px 0; color: var(--accent-text, var(--accent)); font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.new-line::before, .new-line::after { content: ''; flex: 1; min-width: 12px; height: 1px; background: currentColor; opacity: .4; }
+/* (between the feed and the field, as "↓ N new" stands: it hides nothing of the answer) */
+.to-new { align-self: center; flex: none; z-index: 4; max-width: 100%; height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(var(--accent-rgb) / .45); background: var(--bg-2); color: var(--accent-text, var(--accent)); font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow-2, 0 6px 18px rgb(0 0 0 / .35)); }
+.to-new:hover { border-color: var(--accent); }
+/* (where the field is not under the feed it lies over the end of it, as that one does) */
+.chat[data-side-lower] > .to-new { grid-column: 1; grid-row: 2; align-self: end; justify-self: center; margin-bottom: 8px; }
+.chat[data-lower] > .to-new { grid-row: 3; align-self: end; justify-self: center; margin: 0 auto 8px; }
+:is(.chat[data-side-lower], .chat[data-lower]) > .jump ~ .to-new { margin-bottom: 46px; }
+
+@media (max-width: 599px), (pointer: coarse) {
+  .read-all { position: relative; height: 32px; min-height: 32px !important; padding: 0 8px; font-size: 12.5px; }
+  .read-all::after { content: ''; position: absolute; inset: -6px 0; }
+  .to-new { position: relative; height: 34px; min-height: 34px !important; overflow: visible; }
+  .to-new::after { content: ''; position: absolute; inset: -6px 0; }
+}

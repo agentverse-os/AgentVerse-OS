@@ -1,0 +1,193 @@
+/* "Settings → MCP servers" and "Settings → Skills" (sections/McpServers.svelte, sections/SkillsTab.svelte,
+   ui/MsWindow.svelte). One column about 880 px wide; a list is two-line rows inside one card, separated by hairlines; a
+   status is a phrase with a dot — yellow when it needs something from the owner, red when it failed, nothing when all is
+   well. Foreign text (addresses, commands, errors) always wraps or is cut with an ellipsis, never widens the page. */
+.ms-page { display: grid; gap: 22px; max-width: 880px; min-width: 0; align-content: start; }
+.ms-intro { color: var(--fg-2); font-size: 12.5px; line-height: 1.5; max-width: 74ch; margin: 0; }
+.ms-g { display: grid; gap: 8px; min-width: 0; }
+.ms-gh { display: flex; align-items: center; gap: 6px 10px; min-height: 28px; padding: 0 2px; min-width: 0; flex-wrap: wrap; }
+.ms-gh > div { min-width: 0; flex: 1 1 200px; }
+.ms-gh h3 { font-size: 13.5px; font-weight: 650; margin: 0; }
+.ms-gh small { display: block; color: var(--fg-3); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.ms-when { font-size: 11.5px; color: var(--fg-3); white-space: nowrap; }
+.ms-card { background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); box-shadow: var(--shadow-1); min-width: 0; overflow: hidden; }
+.ms-card > .in { display: grid; gap: 12px; padding: 14px 16px; min-width: 0; }
+.ms-rows > * + *, .ms-rows > button + button, .ms-rows > button.ms-new { border-top: 1px solid var(--line-1); }
+/* a row of the list: the whole row opens the page; a button the row needs (a sign-in) stands beside it */
+.ms-row { display: flex; align-items: center; gap: 8px; min-height: 60px; padding-right: 10px; min-width: 0; }
+.ms-row:has(> .ms-main:hover) { background: var(--bg-3); }
+.ms-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: auto; min-height: 60px; padding: 9px 4px 9px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; white-space: normal; font-weight: 400; color: var(--fg-1); }
+.ms-main:active { transform: none; }
+button.ms-new { width: 100%; height: auto; min-height: 56px; display: flex; justify-content: flex-start; gap: 12px; padding: 9px 14px; border: 0; border-radius: 0; background: transparent; color: var(--fg-2); text-align: left; font-weight: 600; }
+button.ms-new:hover { background: var(--bg-3); color: var(--fg-1); }
+.ms-logo { width: 32px; height: 32px; border-radius: 9px; display: inline-grid; place-items: center; flex: none; position: relative; font-size: 12px; font-weight: 650; line-height: 1; background: var(--bg-3); color: var(--fg-2); border: 1px solid var(--line-1); }
+.ms-row:has(> .ms-main:hover) .ms-logo, .ms-cr:hover .ms-logo { background: var(--bg-4); }
+.ms-logo.m { width: 40px; height: 40px; border-radius: 11px; font-size: 13px; }
+.ms-logo.l { width: 44px; height: 44px; border-radius: 12px; font-size: 15px; }
+.ms-logo.dashed { border-style: dashed; border-color: var(--line-3); background: transparent; }
+.ms-logo.has::after { content: "✓"; position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; background: var(--ok); color: var(--bg-0); box-shadow: 0 0 0 2px var(--bg-2); }
+/* A service's own mark (mcp-brands/, shown by <img>): the marks are drawn for a light ground, so the tile under one is white
+   in every scheme and stays white under the pointer; the picture keeps its proportions inside the tile. */
+.ms-logo.brand, .ms-row:has(> .ms-main:hover) .ms-logo.brand, .ms-cr:hover .ms-logo.brand { background: #fff; }
+.ms-mark { width: 20px; height: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none; }
+.ms-logo.m > .ms-mark { width: 26px; height: 26px; }
+.ms-logo.l > .ms-mark { width: 28px; height: 28px; }
+.ms-tx { display: grid; gap: 2px; min-width: 0; flex: 1 1 0; }
+.ms-tx > b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ms-tx > small, .ms-l2 { color: var(--fg-3); font-size: 12px; }
+.ms-tx > small { overflow-wrap: anywhere; }
+.ms-l2 { display: flex; align-items: center; gap: 2px 8px; min-width: 0; flex-wrap: wrap; }
+/* an address or a command is foreign text: it wraps anywhere, it is never cut */
+.ms-addr { min-width: 0; overflow-wrap: anywhere; }
+.ms-l2 > .ms-addr { flex: 0 1 auto; }
+.ms-st { color: var(--fg-2); font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
+.ms-st::before { content: ""; display: inline-block; vertical-align: middle; width: 6px; height: 6px; margin: -2px 6px 0 0; border-radius: 50%; background: var(--fg-3); }
+.ms-st.warn::before { background: var(--warn); } .ms-st.bad::before { background: var(--bad); }
+.ms-st.quiet { color: var(--fg-3); } .ms-st.quiet::before { display: none; }
+b > .ms-st { color: var(--fg-1); font-weight: 600; }
+.ms-sum { flex: 0 1 auto; max-width: 45%; color: var(--fg-3); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
+.ms-chev { width: 18px; flex: none; display: grid; place-items: center; color: var(--fg-3); }
+button.ms-pill, button.ms-xs, a.ms-pill { position: relative; flex: none; height: auto; min-height: 28px; padding: 0 12px; font-size: 12px; }
+button.ms-pill, a.ms-pill { border-radius: 999px; font-weight: 600; }
+button.ms-xs { padding: 0 8px; }
+.ms-empty { border: 1px dashed var(--line-3); border-radius: var(--r-3); padding: 28px 20px; display: grid; gap: 10px; justify-items: center; text-align: center; color: var(--fg-3); }
+.ms-empty b { color: var(--fg-1); }
+/* the page of a server or a skill */
+.ms-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ms-head h2 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ms-head .ms-tx > span { font-size: 12px; color: var(--fg-3); }
+button.ms-back { border-radius: 50%; flex: none; }
+.ms-set { display: flex; align-items: center; gap: 8px 12px; min-width: 0; flex-wrap: wrap; }
+.ms-set > div { flex: 1 1 260px; min-width: 0; display: grid; gap: 2px; }
+.ms-set > div > b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.ms-set > div > small { color: var(--fg-3); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.ms-set > .row { flex: none; }
+.ms-note { border-top: 1px solid var(--line-1); padding-top: 12px; }
+.ms-set b > svg { vertical-align: -2px; margin-right: 4px; color: var(--warn); }
+.ms-set.ok b > svg { color: var(--ok); }
+.ms-foreign { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ms-fl { display: grid; gap: 5px; min-width: 0; }
+.ms-fl > span { font-size: 12px; color: var(--fg-2); font-weight: 550; }
+.ms-fl > span > i { font-style: normal; font-weight: 400; color: var(--fg-3); margin-left: 6px; }
+.ms-fl input:not([type="checkbox"]), .ms-fl textarea, .ms-fl select { width: 100%; }
+.ms-fl > small { color: var(--fg-3); font-size: 11.5px; }
+.ms-fl textarea { resize: vertical; min-height: 64px; }
+.ms-fl2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.ms-kv { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.ms-kvr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto auto; gap: 6px; width: 100%; align-items: center; }
+.ms-kept { color: var(--fg-3); font-size: 11.5px; line-height: 1.45; }
+.ms-save { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line-1); flex-wrap: wrap; }
+.ms-save > .muted { flex: 1 1 160px; font-size: 12px; }
+.ms-as .seg { flex-wrap: wrap; max-width: 100%; flex: 0 1 auto; }
+.ms-as .seg button { height: auto; min-height: 26px; white-space: normal; }
+.ms-er { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 12px 7px 14px; min-width: 0; }
+.ms-er .ms-l2 { display: block; }
+.ms-ic { width: 22px; height: 22px; display: inline-grid; place-items: center; flex: none; color: var(--fg-3); }
+.ms-wr { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; cursor: pointer; min-width: 0; flex-wrap: wrap; }
+.ms-wr:hover { background: var(--bg-3); }
+.ms-wr.taken { cursor: default; opacity: .7; }
+.ms-wr > svg { color: var(--fg-3); flex: none; }
+.ms-wr small { display: block; }
+/* the service's note at a workspace (an engine there keeps its own entry of the same name): a phrase with the yellow dot */
+.ms-ws-note { font-size: 12px; line-height: 1.45; }
+.ms-wr > .ms-st, .ms-wr > .chip { flex: 0 1 auto; margin-left: auto; max-width: 100%; }
+.ms-wr input[type="checkbox"], .ms-chk input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--accent); }
+.ms-chk { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.ms-chk input { margin-top: 2px !important; } .ms-chk small { display: block; color: var(--fg-3); font-size: 11.5px; }
+.ms-chk.off { cursor: default; opacity: .7; }
+button.ms-danger { justify-self: start; color: var(--bad); }
+.ms-err { display: flex; align-items: flex-start; gap: 6px; color: var(--bad); font-size: 12.5px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ms-err > svg { flex: none; margin-top: 2px; }
+.ms-hint { color: var(--fg-3); font-size: 11.5px; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
+.ms-cnt { font-size: 12px; color: var(--fg-3); font-weight: 600; }
+.ms-none { display: grid; gap: 10px; justify-items: center; padding: 28px 12px; color: var(--fg-3); text-align: center; overflow-wrap: anywhere; }
+.ms-q { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: var(--r-2); border: 1px solid var(--line-2); background: var(--bg-4); color: var(--fg-3); }
+.ms-q:focus-within { border-color: rgb(var(--accent-rgb) / .7); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .18); }
+.ms-q input { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0; border: 0; background: transparent; color: var(--fg-1); }
+.ms-q input:focus { box-shadow: none; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-chips button { flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--fg-2); font-size: 12px; }
+.ms-chips button[aria-pressed="true"] { background: var(--fg-1); color: var(--bg-0); border-color: transparent; }
+.ms-cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 2px 16px; }
+.ms-cr { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px; margin: 0 -8px; border-radius: var(--r-2); min-width: 0; }
+.ms-cr:hover { background: var(--bg-3); }
+.ms-or { display: flex; align-items: center; gap: 10px; color: var(--fg-3); font-size: 11.5px; }
+.ms-or::before, .ms-or::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
+.ms-signin { justify-items: center; text-align: center; }
+.ms-signin > h2 { margin: 0; }
+.ms-signin ol { display: grid; gap: 16px; width: 100%; margin: 0; padding-left: 1.5em; text-align: left; }
+.ms-signin li > * + * { margin-top: 8px; }
+.ms-signin li small { display: block; color: var(--fg-3); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.ms-signin li .row { flex-wrap: wrap; }
+.ms-signin input { width: 100%; }
+.ms-term { height: 340px; min-height: 0; }
+/* skills */
+.sk-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.sk-tabs { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.sk-tabs button { flex: none; height: 30px; padding: 0 10px; gap: 6px; border-radius: 8px; font-size: 12.5px; background: transparent; border-color: transparent; color: var(--fg-2); }
+.sk-tabs button[aria-selected="true"] { background: var(--bg-3); color: var(--fg-1); }
+.sk-tabs .num { color: var(--fg-3); font-size: 11.5px; }
+.sk-tools > .sp { flex: 1 1 0; }
+.sk-tools .ms-q { flex: 1 1 180px; max-width: 280px; }
+/* (an unfolded Fold: the tabs, the search and "New skill" do not fit one row, and the button stood alone on a second one) */
+@container ms (min-width: 560.02px) and (max-width: 720px) { .sk-tools .ms-q { order: 2; flex: 1 0 100%; max-width: none; } }
+button.sk-row { display: grid; gap: 3px; width: 100%; height: auto; min-height: 58px; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; justify-content: stretch; justify-items: stretch; text-align: left; white-space: normal; font-weight: 400; color: var(--fg-1); }
+button.sk-row:hover { background: var(--bg-3); }
+button.sk-row:active { transform: none; }
+.sk-l1 { display: flex; align-items: center; gap: 4px 8px; min-width: 0; }
+.sk-l1 b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.sk-meta { color: var(--fg-3); font-size: 11.5px; white-space: nowrap; margin-left: auto; }
+.sk-d { color: var(--fg-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sk-ask { border-color: rgb(242 184 75 / .45); }
+.sk-form textarea { min-height: 120px; line-height: 1.5; }
+.sk-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+/* a narrow column: the summary of a row goes under its lines, a key row puts its name on a line of its own */
+.ms-page { container: ms / inline-size; }
+@container ms (max-width: 560px) {
+  .ms-main { flex-wrap: wrap; row-gap: 2px; }
+  .ms-sum { flex: 1 0 100%; max-width: none; text-align: left; padding-left: 44px; }
+  .ms-kvr { grid-template-columns: minmax(0, 1fr) auto auto; } .ms-kvr > input:first-child { grid-column: 1 / -1; }
+  .sk-l1 { flex-wrap: wrap; } .sk-meta { flex: 1 0 100%; order: 3; white-space: normal; margin-left: 0; }
+  .sk-d { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .sk-tabs { flex: 1 0 100%; } .sk-tools > .sp { display: none; } .sk-tools .ms-q { flex: 1 1 140px; max-width: none; }
+  .ms-head h2 { font-size: 17px; }
+}
+@container ms (max-width: 320px) { .ms-row { flex-wrap: wrap; padding-bottom: 8px; } .ms-row > .ms-pill { margin-left: 58px; } .ms-sum { padding-left: 0; } .ms-main { padding-left: 10px; } }
+/* under a finger what is pressed is at least 44 px high, as the rest of "Settings" */
+@media (pointer: coarse) {
+  .ms-page button:not(.switch):not(.ms-main):not(.sk-row), .ms-page select, .ms-page input:not([type="checkbox"]):not([type="radio"]), .ms-win button:not(.switch), .ms-win select, .ms-win input:not([type="checkbox"]):not([type="radio"]), .ms-win a.btn { min-height: 44px; }
+  .ms-page button.link, .ms-win button.link { display: inline-flex; align-items: center; }
+  .ms-q { min-height: 44px; } .ms-q input { min-height: 42px !important; }
+  .sk-tabs button, .ms-chips button { height: 44px; }
+}
+
+/* windows: in the middle of the screen on a wide one, a sheet from the bottom on a phone */
+.ms-scrim { position: fixed; inset: 0; z-index: 110; background: rgb(0 0 0 / .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: max(16px, var(--sat)) max(16px, var(--sar)) max(16px, var(--sab)) max(16px, var(--sal)); }
+.ms-win { width: min(920px, 100%); max-height: min(700px, calc(min(100dvh, var(--app-h, 100dvh)) - 32px)); display: flex; flex-direction: column; min-width: 0; border-radius: var(--r-4); background: var(--bg-2); border: 1px solid var(--line-2); box-shadow: var(--shadow-3); overflow: hidden; animation: pop var(--dur) ease-out; outline: none; }
+.ms-win.tall { height: min(700px, calc(min(100dvh, var(--app-h, 100dvh)) - 32px)); }
+.ms-win.mid { width: min(580px, 100%); }
+.ms-win.narrow { width: min(500px, 100%); }
+.ms-win.small { width: min(440px, 100%); }
+.ms-grab { display: none; }
+.ms-dh { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px 4px 18px; min-width: 0; }
+.ms-dh h2, .ms-db h2 { font-size: 16px; font-weight: 650; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ms-dh > .sp { flex: 1; }
+.ms-dq { flex: none; display: flex; gap: 8px; padding: 4px 18px 10px; min-width: 0; }
+.ms-win > .ms-chips { flex: none; padding: 0 18px 10px; }
+.ms-db { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 4px 18px 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.ms-df { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid var(--line-1); font-size: 12.5px; flex-wrap: wrap; }
+.ms-df > .sp { flex: 1; }
+.ms-df > .muted { min-width: 0; }
+.ms-df button.danger { background: var(--bad-soft); border-color: transparent; font-weight: 600; }
+.ms-win.small .ms-db { padding-top: 18px; gap: 8px; } .ms-win.small .ms-db p { line-height: 1.5; margin: 0; }
+@media (max-width: 599px), (pointer: coarse) and (max-width: 699px) {
+  .ms-scrim { place-items: end center; padding: max(8px, var(--sat)) 0 0; }
+  .ms-win, .ms-win.mid, .ms-win.narrow, .ms-win.small { width: min(100%, 640px); max-height: calc(min(100dvh, var(--app-h, 100dvh)) - var(--sat) - 24px); border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: var(--sab); animation: up .2s ease-out; }
+  .ms-win.tall { height: calc(min(100dvh, var(--app-h, 100dvh)) - var(--sat) - 24px); }
+  .ms-grab { display: block; flex: none; width: 40px; height: 4px; border-radius: 4px; background: var(--line-3); margin: 8px auto 0; }
+  .ms-dq { flex-wrap: wrap; } .ms-dq > button { flex: 1 1 auto; }
+  .ms-kvr { grid-template-columns: minmax(0, 1fr) auto auto; } .ms-kvr > input:first-child { grid-column: 1 / -1; }
+  .ms-term { height: 280px; }
+}
+/* the phone's keyboard is up: the window keeps to what is seen above it */
+html.kbd .ms-scrim { bottom: auto; height: var(--app-h, 100dvh); }

@@ -43,13 +43,13 @@ route:
 schema: 1
 settings:
 - env: ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: admin email
   options: null
   required: false
   type: text
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: wiki-db'
+  hint: 'default: wiki-db'
   label: postgresql database
   options: null
   required: false

@@ -43,43 +43,43 @@ route:
 schema: 1
 settings:
 - env: JEAN_VERSION
-  hint: 'по умолчанию: v1.0.16'
+  hint: 'default: v1.0.16'
   label: jean version
   options: null
   required: false
   type: text
 - env: JEAN_HEADLESS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: jean headless
   options: null
   required: false
   type: text
 - env: JEAN_HOST
-  hint: 'по умолчанию: 0.0.0.0'
+  hint: 'default: 0.0.0.0'
   label: jean host
   options: null
   required: false
   type: text
 - env: JEAN_PORT
-  hint: 'по умолчанию: 3456'
+  hint: 'default: 3456'
   label: jean port
   options: null
   required: false
   type: text
 - env: JEAN_NO_TOKEN
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: jean no token
   options: null
   required: false
   type: password
 - env: JEAN_ALLOW_UNSAFE_NO_TOKEN
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: jean allow unsafe no token
   options: null
   required: false
   type: password
 - env: JEAN_ALLOW_NATIVE_OPEN
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: jean allow native open
   options: null
   required: false

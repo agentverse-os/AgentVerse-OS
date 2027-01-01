@@ -56,13 +56,13 @@ settings:
   required: false
   type: text
 - env: NEXT_PUBLIC_IS_CLOUD
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: next public is cloud
   options: null
   required: false
   type: text
 - env: API_RATE_LIMIT
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: api rate limit
   options: null
   required: false

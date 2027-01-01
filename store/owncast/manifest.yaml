@@ -22,7 +22,7 @@ login:
   user: null
 name: owncast
 notes:
-- 'порт 1935→1935 (owncast) не публикуется: доступ только через edge/gate'
+- 'port 1935→1935 (owncast) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

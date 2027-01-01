@@ -19,13 +19,13 @@ host_docker_socket: false
 icon: https://getumbrel.github.io/umbrel-apps-gallery/zabbix/icon.svg
 login:
   mode: default
-  note: пароль по умолчанию из образа приложения — смените после первого входа
+  note: the default password of the app image — change it after the first sign-in
   password: zabbix
   path: null
   user: Admin
 name: zabbix-umbrel
 notes:
-- 'порт 10050:10050 (zabbix-server) не публикуется: доступ только через edge/gate'
+- 'port 10050:10050 (zabbix-server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

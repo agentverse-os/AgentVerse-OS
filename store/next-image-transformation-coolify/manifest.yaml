@@ -35,13 +35,13 @@ route:
 schema: 1
 settings:
 - env: ALLOWED_REMOTE_DOMAINS
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: allowed remote domains
   options: null
   required: false
   type: text
 - env: IMGPROXY_URL
-  hint: 'по умолчанию: http://imgproxy:8080'
+  hint: 'default: http://imgproxy:8080'
   label: imgproxy url
   options: null
   required: false

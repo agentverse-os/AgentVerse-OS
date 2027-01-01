@@ -1,0 +1,14 @@
+# The WebAssembly modules of the app built from our own Rust. Built for the browser by `npm run wasm` in agents/ui
+# (scripts/wasm.mjs): cargo build --release --target wasm32-unknown-unknown, no wasm-bindgen. `rustup target add
+# wasm32-unknown-unknown` once on the build machine.
+[workspace]
+resolver = "2"
+members = ["logic", "audio"]
+
+# A module is downloaded by a phone: size first. A panic aborts (a trap in the browser, the module is started anew).
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

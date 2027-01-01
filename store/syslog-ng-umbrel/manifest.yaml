@@ -28,8 +28,8 @@ login:
   user: null
 name: syslog-ng-umbrel
 notes:
-- 'порт 514:5514/udp (syslog) не публикуется: доступ только через edge/gate'
-- 'порт 601:6601/tcp (syslog) не публикуется: доступ только через edge/gate'
+- 'port 514:5514/udp (syslog) is not published: access only through edge/gate'
+- 'port 601:6601/tcp (syslog) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

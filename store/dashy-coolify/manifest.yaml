@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: timezone
   options: null
   required: false

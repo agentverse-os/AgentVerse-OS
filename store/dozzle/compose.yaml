@@ -1,5 +1,6 @@
-# Dozzle reads Docker through the read-only proxy cloudos-docker-ro (bootstrap/docker-proxy), not through the
-# host socket.
+# Dozzle reads Docker, never through the host socket. DOCKER_HOST and the dockerro network below are the catalog's marker of
+# "this service reads Docker": at deploy the core rewrites them into the app's own read-only view — a socket that shows only
+# the containers the owner allowed, without their environment and commands.
 services:
   dozzle:
     image: amir20/dozzle:v11.4.2

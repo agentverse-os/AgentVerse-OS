@@ -53,7 +53,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: plausible-db'
+  hint: 'default: plausible-db'
   label: postgres db
   options: null
   required: false
@@ -71,7 +71,7 @@ settings:
   required: false
   type: password
 - env: MAILER_ADAPTER
-  hint: 'по умолчанию: Bamboo.LocalAdapter'
+  hint: 'default: Bamboo.LocalAdapter'
   label: mailer adapter
   options: null
   required: false

@@ -1,0 +1,35 @@
+/* The files an answer names (Answer.svelte, AnswerFiles.svelte). Behind app.css, tokens of the app alone; every class here is new. The tiles look as those of the rooms do (rooms/files.css): a file is one thing wherever it stands. */
+/* ---------- a name in the words: quiet, no higher than its line */
+.md [data-wf]:is([data-is="file"], [data-is="dir"], [data-is="ask"]) { cursor: pointer; text-decoration: underline dotted rgb(var(--accent-rgb) / .85); text-underline-offset: 3px; text-decoration-skip-ink: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.md [data-how="link"]:is([data-is="file"], [data-is="dir"], [data-is="ask"]) { color: var(--accent-text); }
+.md img[data-wf]:not([src]) { font-style: italic; color: var(--fg-2); }
+/* (…and once it is sent for it keeps its place — KEPT of answerLook.svelte.ts —: forty of them without a height were all on the screen at once, and all were fetched) */
+.md img[data-wf][src]:not([data-came]) { min-width: min(220px, 100%); min-height: 124px; background: var(--bg-4); }
+@media (hover: hover) { .md [data-wf]:is([data-is="file"], [data-is="dir"], [data-is="ask"]):hover { color: var(--accent-text); text-decoration-style: solid; } }
+/* (over the reach of the buttons of a message, as its links are: app.css) */
+@media (hover: none) { .m.agent > .md [data-wf]:is([data-is="file"], [data-is="dir"], [data-is="ask"]) { position: relative; z-index: 1; } }
+
+/* ---------- the tiles */
+.af { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; max-width: 100%; font-size: 13px; }
+.log > .af { flex: none; align-self: stretch; margin-top: -4px; max-width: 92%; } .agent-log .af { margin: 6px 0; } .bot-event > .af { margin: 2px 0 6px 22px; }
+.af-files, .af-pics { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.af-file { min-width: min(240px, 100%); max-width: 100%; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-3); color: var(--fg-1); line-height: 1.3; }
+.af-row { display: flex; min-height: 44px; }
+.af .af-get { flex: 1; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; justify-content: stretch; gap: 0 9px; align-items: center; min-width: 0 !important; height: auto; min-height: 0 !important; padding: 5px 2px 5px 7px; border: 0; border-radius: inherit; background: transparent; color: inherit; font-weight: inherit; line-height: inherit; text-align: left; text-decoration: none !important; white-space: normal; transform: none; cursor: pointer; }
+.af-get > i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--bg-4); color: var(--fg-2); }
+.af-t { min-width: 0; } .af-t b { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; unicode-bidi: isolate; text-align: left; } .af-t small { display: block; font-size: 12px; line-height: 1.3; color: var(--fg-3); overflow-wrap: anywhere; }
+.af-go { display: grid; place-items: center; width: 24px; color: var(--fg-3); }
+.af-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: af-spin .8s linear infinite; } @keyframes af-spin { to { transform: rotate(360deg); } }
+.af .af-more { flex: none; width: 44px; min-width: 44px !important; height: auto; min-height: 44px; padding: 0; border: 0; border-radius: 0 var(--r-2) var(--r-2) 0; color: var(--fg-3); }
+.af-file.gone { border-style: dashed; background: transparent; color: var(--fg-3); } .af .gone > .af-get { grid-template-columns: 30px minmax(0, 1fr); padding-right: 10px; cursor: default; }
+.af .af-rest { position: relative; height: 30px; min-height: 30px !important; padding: 0 10px 0 7px; font-size: 12.5px; color: var(--fg-2); } .af-rest::after { content: ''; position: absolute; inset: -6px 0 -8px; }
+@media (hover: hover) { .af-file:not(.gone):hover { border-color: var(--line-3); } .af-get:hover .af-go { color: var(--fg-1); } }
+/* a picture: as high from the beginning as it will be, so that nothing moves when it comes */
+.af-pic { width: 240px; min-width: 0; overflow: clip; } .af-shot { display: block; height: 124px; background: var(--bg-4); } .af-shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.af .af-pic .af-get { grid-template-columns: minmax(0, 1fr) auto; padding-left: 9px; } :root[data-short] .af-shot { height: 84px; }
+/* several pictures on a phone stand two in a row: four of them one under another put the words of the answer off the screen. (A card of the canvas may be narrower than two of them) */
+@container pane (min-width: 260px) and (max-width: 559.98px) { .af-pics:has(> .af-pic + .af-pic) { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); } .af-pics > .af-pic:not(:only-child) { width: auto; } .af-pics > .af-pic:not(:only-child) > .af-shot { height: 96px; } }
+/* …and where they are narrow the name takes the place of the arrow: all of the tile is the way to the file */
+@container pane (max-width: 379.98px) { .af .af-pic:not(:only-child) .af-get { grid-template-columns: minmax(0, 1fr); } .af .af-pic:not(:only-child) .af-get:not([aria-busy]) > .af-go { display: none; } }
+/* a card of the canvas as narrow as three columns: the name takes the place of the arrow — all of the tile is the way to the file */
+@container pane (max-width: 299.98px) { .log > .af { max-width: 100%; } .af .af-get { grid-template-columns: 30px minmax(0, 1fr); } .af .af-pic .af-get { grid-template-columns: minmax(0, 1fr); } .af .af-get:not([aria-busy]) > .af-go { display: none; } .af-shot { height: 96px; } }

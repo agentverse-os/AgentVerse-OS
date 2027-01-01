@@ -37,19 +37,19 @@ route:
 schema: 1
 settings:
 - env: WEBUI_PORT
-  hint: 'по умолчанию: 8080'
+  hint: 'default: 8080'
   label: webui port
   options: null
   required: false
   type: text
 - env: RELEASE_TYPE
-  hint: 'по умолчанию: stable'
+  hint: 'default: stable'
   label: release type
   options: null
   required: false
   type: text
 - env: UPDATE_VT_CRON
-  hint: 'по умолчанию: "0 * * * *"'
+  hint: 'default: "0 * * * *"'
   label: update vt cron
   options: null
   required: false

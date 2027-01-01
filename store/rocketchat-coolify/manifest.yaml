@@ -39,31 +39,31 @@ route:
 schema: 1
 settings:
 - env: MONGODB_ADVERTISED_HOSTNAME
-  hint: 'по умолчанию: mongodb'
+  hint: 'default: mongodb'
   label: mongodb advertised hostname
   options: null
   required: false
   type: text
 - env: MONGODB_INITIAL_PRIMARY_PORT_NUMBER
-  hint: 'по умолчанию: 27017'
+  hint: 'default: 27017'
   label: mongodb initial primary port number
   options: null
   required: false
   type: text
 - env: MONGODB_DATABASE
-  hint: 'по умолчанию: rocketchat'
+  hint: 'default: rocketchat'
   label: mongodb database
   options: null
   required: false
   type: text
 - env: MONGODB_REPLICA_SET_NAME
-  hint: 'по умолчанию: rs0'
+  hint: 'default: rs0'
   label: mongodb replica set name
   options: null
   required: false
   type: text
 - env: MAIL_URL
-  hint: 'по умолчанию: test@example.com'
+  hint: 'default: test@example.com'
   label: mail url
   options: null
   required: false

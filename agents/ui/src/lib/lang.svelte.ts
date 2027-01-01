@@ -17,6 +17,18 @@ export function detectLang(): Lang {
   return 'en';
 }
 
+/** The services answer in the language of the page: it goes with every request in a cookie (and, where a request is made by hand, in the header
+ *  `LANG_HEADER`: another page of this origin may have set the cookie to its own). The service worker has no cookies of the page: for it the
+ *  language is kept beside its notes (public/sw-extra.js) */
+export const LANG_HEADER = 'X-Agentverse-Lang';
+function tellServices(lang: Lang) {
+  try { if (!document.cookie.split('; ').includes(`agentverse_lang=${lang}`)) document.cookie = `agentverse_lang=${lang}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; } catch { /* no page */ }
+  try {
+    const rq = indexedDB.open('agents-notes', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('kv')) rq.result.createObjectStore('kv'); };
+    rq.onsuccess = () => { const tx = rq.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put(lang, 'lang'); tx.oncomplete = tx.onabort = () => rq.result.close(); };
+  } catch { /* the device keeps nothing */ }
+}
+
 class LangState {
   setting = $state<LangSetting>((ls('agents.lang') as LangSetting) || 'auto');
   /** Desktop language from the core (appearance → language) if set explicitly; picked up at
@@ -30,6 +42,7 @@ class LangState {
     const lang: Lang = isLang(s) ? s : (this.desktop ?? detectLang());
     if (this.lang !== lang) this.lang = lang;
     if (typeof document !== 'undefined' && document.documentElement.lang !== lang) document.documentElement.lang = lang;
+    tellServices(lang);
   }
   set(s: LangSetting) {
     this.setting = isLang(s) ? s : 'auto';

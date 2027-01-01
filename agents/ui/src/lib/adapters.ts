@@ -1,6 +1,6 @@
-// Provider adapters for the chat (modelled on CloudCLI): Claude Code and Codex name models, effort, modes, tools and
-// commands differently — the UI asks the adapter instead of checking `agent` in place. What the installed CLI really can
-// do comes from agentd as the session `caps` (Claude models and slash commands — from its `initialize`).
+// Provider adapters for the chat: Claude Code and Codex name models, effort, modes, tools and commands differently — the
+// UI asks the adapter instead of checking `agent` in place. What the installed CLI really can do comes from agentd as
+// the session `caps` (Claude models and slash commands — from its `initialize`).
 import { t } from './i18n';
 import type { Caps, SessionEvent } from './api';
 
@@ -22,6 +22,12 @@ export function modelWindow(caps: Caps | null, id: string | null | undefined, fa
   const m = caps?.models?.find(x => x.value === (id ?? 'default') || x.resolved === id);
   return (m as any)?.context ?? (id && /\[1m\]|1m/i.test(id) ? 1_000_000 : fallback);
 }
+/** The entry of the engine's own list a model stands in: by its value, else by the model an entry stands for — and one with a name of its own before
+ *  "default", which may stand for the same one. No such entry — the model as it is */
+export function rowModel(caps: Caps | null | undefined, id: string): string {
+  const all = caps?.models ?? []; if (all.some(x => x.value === id)) return id;
+  return (all.find(x => x.resolved === id && x.value !== 'default') ?? all.find(x => x.resolved === id))?.value ?? id;
+}
 export type Command = { name: string; hint?: string; desc?: string; local?: boolean };
 export type Ctx = { used: number; window: number; pct: number; source: 'provider' | 'estimate'; threshold?: number; categories?: any };
 
@@ -33,7 +39,7 @@ export interface Adapter {
   modelLabel(id: string | null | undefined, caps: Caps | null): string;
   efforts(caps: Caps | null): Opt[];
   /** Everything the provider accepts via the /effort command (wider
-   *  than the slider) */
+   *  than the steps of the "Mode and effort" form) */
   effortsAll: string[];
   effortLabel(v: string | null | undefined): string;
   modes(caps?: Caps | null): Opt[];
@@ -95,7 +101,7 @@ export const claude: Adapter = {
   models: (caps) => (caps?.models ?? []).map(m => ({ value: m.value ?? '', label: m.label ?? m.value ?? '', hint: fmtWin((m as any).context), desc: m.description ?? undefined, context: (m as any).context })),
   modelLabel(id, caps) {
     if (!id) { const d = caps?.models?.find(x => x.value === 'default'); const cur = d?.description?.match(/currently ([^)·]+\)?)/i)?.[1]; return cur ? `${t('agents.modelDefault')} · ${cur.trim()}` : t('agents.modelDefault'); }
-    const m = caps?.models?.find(x => x.value === id || x.resolved === id); return m?.label ?? shortModel(id);
+    return caps?.models?.find(x => x.value === rowModel(caps, id))?.label ?? shortModel(id);
   },
   // as in Claude Code's own picker: low · medium · high · xhigh · max · ultracode (the top step is "xhigh + workflows")
   efforts: (caps) => (caps?.efforts ?? ['low', 'medium', 'high', 'xhigh', 'max', 'ultracode']).map(v => ({ value: v, label: v, hint: caps?.effort_hints?.[v] ?? effortHint(v) })),
@@ -140,7 +146,8 @@ export const codex: Adapter = {
     { value: 'on-request', label: t('agents.modeOnRequest'), hint: t('cmp.modeOnRequestHint') }, { value: 'untrusted', label: t('agents.modeUntrusted'), hint: t('cmp.modeUntrustedHint') },
     { value: 'never', label: t('agents.modeNever'), hint: t('cmp.modeNeverHint') },
   ],
-  modeLabel: (v) => ({ 'on-request': t('agents.modeOnRequest'), untrusted: t('agents.modeUntrusted'), never: t('agents.modeNever') } as Record<string, string>)[v ?? 'on-request'] ?? (v ?? ''),
+  // (`bypassPermissions` — a bot's chat with hands, agentd bots.rs `full_mode`: what `never` is to it)
+  modeLabel: (v) => ({ 'on-request': t('agents.modeOnRequest'), untrusted: t('agents.modeUntrusted'), never: t('agents.modeNever'), bypassPermissions: t('agents.modeNever') } as Record<string, string>)[v ?? 'on-request'] ?? (v ?? ''),
   commands: () => LOCAL().map(c => (c.name === 'effort' ? { ...c, hint: '<low|medium|high|xhigh>' } : c.name === 'mode' ? { ...c, hint: '<on-request|untrusted|never>' } : c)),
   toolLabel: (name) => (name === 'Bash' ? t('cmp.toolCommand') : name === 'Edit' ? t('cmp.toolPatch') : name),
   toolSummary(name, input) { if (name === 'Edit' && input?.changes?.length) return (input.changes as string[]).join(', '); return genericSummary(name, input); },
@@ -159,7 +166,7 @@ export const codex: Adapter = {
   supportsFiles: true, supportsCompact: false,
 };
 
-/** An ACP engine (Gemini CLI, pi, …): models and modes are what the agent returned in session/new (caps), no efforts, commands — its slash
+/** An ACP engine (pi, Oh My Pi, …): models and modes are what the agent returned in session/new (caps), no efforts, commands — its slash
  *  commands. */
 export function acpAdapter(id: string, name: string, icon: string): Adapter {
   const modeName = (m: { id: string; name: string }) => t('acpmode.' + m.id) !== 'acpmode.' + m.id ? t('acpmode.' + m.id) : m.name;
@@ -177,7 +184,6 @@ export function acpAdapter(id: string, name: string, icon: string): Adapter {
     supportsFiles: false, supportsCompact: false,
   };
 }
-export const gemini = acpAdapter('gemini', 'Gemini CLI', 'gemini');
 export const pi = acpAdapter('pi', 'pi', 'pi');
 /** Antigravity (agentd agy.rs on top of headless agy): models — the gate catalog, modes and efforts — from caps (its own),
  *  no commands. */
@@ -188,5 +194,23 @@ export const antigravity: Adapter = {
   commands: () => LOCAL().filter(c => c.name !== 'effort'),
 };
 export const omp = acpAdapter('omp', 'Oh My Pi', 'omp');
-export const ADAPTERS: Record<string, Adapter> = { claude, codex, gemini, pi, antigravity, omp };
-export const adapterFor = (agent?: string | null): Adapter => ADAPTERS[agent ?? 'claude'] ?? (agent ? acpAdapter(agent, agent, 'cpu') : claude);
+/** DeepSeek Harness (agentd dsh.rs over ACP): models — its session's (through the gate, the gate's), modes — the two the
+ *  adapter keeps for it, efforts — the levels of the session's model (none for a model without them), no commands of its
+ *  own. */
+export const dsh: Adapter = {
+  ...acpAdapter('dsh', 'DeepSeek Harness', 'dsh'),
+  efforts: (caps) => (caps?.efforts ?? []).map(v => ({ value: v, label: v, hint: caps?.effort_hints?.[v] ?? effortHint(v) })),
+  effortsAll: ['off', 'low', 'high', 'max'],
+  commands: () => LOCAL().filter(c => c.name !== 'effort'),
+};
+export const ADAPTERS: Record<string, Adapter> = { claude, codex, pi, antigravity, omp, dsh };
+/** Engines taken out of agentd's catalog (engines.rs `RETIRED`): their conversations stay in the lists with their title and
+ *  icon and are read as before; nothing starts them again — the chat shows a line in place of the composer. */
+export const RETIRED_ENGINES: { id: string; title: string; icon: string }[] = [{ id: 'gemini', title: 'Gemini CLI', icon: 'gemini' }];
+/** The title of a retired engine, or null for an engine of the catalog. */
+export const retiredOf = (agent?: string | null): string | null => RETIRED_ENGINES.find(e => e.id === agent)?.title ?? null;
+export const adapterFor = (agent?: string | null): Adapter => {
+  if (Object.hasOwn(ADAPTERS, agent ?? 'claude')) return ADAPTERS[agent ?? 'claude'];   // (a divider of the feed names engines too: the workspace's word may be `constructor`)
+  const gone = RETIRED_ENGINES.find(e => e.id === agent);
+  return gone ? acpAdapter(gone.id, gone.title, gone.icon) : agent ? acpAdapter(agent, agent, 'cpu') : claude;
+};

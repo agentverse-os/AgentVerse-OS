@@ -42,7 +42,7 @@ route:
 schema: 1
 settings:
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: vikunja'
+  hint: 'default: vikunja'
   label: postgresql database
   options: null
   required: false

@@ -25,10 +25,10 @@ login:
   user: null
 name: pi-hole-coolify
 notes:
-- 'порт 53:53/tcp (pihole) не публикуется: доступ только через edge/gate'
-- 'порт 53:53/udp (pihole) не публикуется: доступ только через edge/gate'
-- 'порт 67:67/udp (pihole) не публикуется: доступ только через edge/gate'
-- 'порт 123:123/udp (pihole) не публикуется: доступ только через edge/gate'
+- 'port 53:53/tcp (pihole) is not published: access only through edge/gate'
+- 'port 53:53/udp (pihole) is not published: access only through edge/gate'
+- 'port 67:67/udp (pihole) is not published: access only through edge/gate'
+- 'port 123:123/udp (pihole) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null

@@ -1,7 +1,7 @@
-// Wake Lock (docs/agents-ux.md §9.9): the screen does not go dark while dictation is held or a turn is running in
-// the open Thread. Holders name a reason (a key); the lock is taken while there is at least one key and released
-// with the last one. When the tab goes to the background the browser releases the lock itself — on return we take
-// it again if reasons remain.
+// Wake Lock: the screen does not go dark while dictation is held or a turn is running in the open Thread. Holders
+// name a reason (a key); the lock is taken while there is at least one key and released with the last one. When
+// the tab goes to the background the browser releases the lock itself — on return we take it again if reasons
+// remain.
 type WakeLockSentinel = { release: () => Promise<void>; addEventListener: (t: 'release', cb: () => void) => void };
 const holders = new Set<string>();
 let sentinel: WakeLockSentinel | null = null;
@@ -11,6 +11,8 @@ async function acquire() {
   if (sentinel || !wakeLockSupported() || typeof document === 'undefined' || document.visibilityState !== 'visible') return;
   try {
     const s = await (navigator as Navigator & { wakeLock: { request: (t: 'screen') => Promise<WakeLockSentinel> } }).wakeLock.request('screen');
+    // (given back while it was being asked for: nobody needs it any more)
+    if (!holders.size) { void s.release().catch(() => {}); return; }
     sentinel = s; s.addEventListener('release', () => { if (sentinel === s) sentinel = null; });
   } catch {}
 }

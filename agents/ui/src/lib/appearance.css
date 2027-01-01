@@ -176,6 +176,130 @@
   --claude: #925322; --codex: #1d6372; --shell: #554368;
 }
 
+/* Retro 95: the colours of the mid-90s desktop, the same family as the Desktop's look "Retro 95". The `--rt-*` tokens are
+   the parts of its shape (bevel edges, title bars, the note colour, glyphs drawn in the mode's ink); the block that uses
+   them closes this file. */
+:root[data-scheme="retro"][data-theme="light"] {
+  --bg-0: #c0c0c0; --bg-1: #c0c0c0; --bg-2: #c0c0c0; --bg-3: #dfdfdf; --bg-4: #ffffff;
+  --fg-1: #000000; --fg-2: #222222; --fg-3: #3c3c3c;
+  --line-1: #808080; --line-2: #808080; --line-3: #404040;
+  --accent: #000080; --accent-2: #800080; --accent-rgb: 0 0 128;
+  --accent-soft: rgb(0 0 128 / .10); --accent-fg: #ffffff;
+  --ok: #00582a; --warn: #6b4300; --bad: #990000; --info: #004a9e;
+  --ok-soft: rgb(0 88 42 / .10); --warn-soft: rgb(107 67 0 / .10); --bad-soft: rgb(153 0 0 / .08);
+  --claude: #7d4218; --codex: #10584a; --shell: #404040;
+  --rt-face: #c0c0c0; --rt-hi: #ffffff; --rt-lite: #dfdfdf; --rt-shadow: #808080; --rt-dark: #0a0a0a; --rt-well: #ffffff;
+  --rt-gray: #808080; --rt-gray-edge: #ffffff; --rt-dither-a: #ffffff;
+  --rt-title-a: #000080; --rt-title-b: #000080; --rt-title-fg: #ffffff;
+  --rt-idle-a: #6b6b6b; --rt-idle-b: #6b6b6b; --rt-idle-fg: #ffffff;
+  --rt-note: #ffffe1; --rt-note-line: #0a0a0a; --rt-on-warn: #ffffff;
+  --rt-glyph-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 6 .5 2h7Z'/%3E%3C/svg%3E");
+  --rt-glyph-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2 7.5 6h-7Z'/%3E%3C/svg%3E");
+  --rt-glyph-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 4 6 .5v7Z'/%3E%3C/svg%3E");
+  --rt-glyph-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 4 2 7.5v-7Z'/%3E%3C/svg%3E");
+  --rt-glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 2h1v1h1v1h1V3h1V2h1V1h1V0h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0Z'/%3E%3C/svg%3E");
+}
+
+/* The dark variant the Desktop never had, built the way the dark schemes of the time were: charcoal faces, a lighter
+   highlight edge and a black shadow edge, a navy title bar fading to blue, dark wells. */
+:root[data-scheme="retro"][data-theme="dark"] {
+  --bg-0: #3c3c3c; --bg-1: #3c3c3c; --bg-2: #3c3c3c; --bg-3: #464646; --bg-4: #1e1e1e;
+  --fg-1: #e8e8e8; --fg-2: #c8c8c8; --fg-3: #b4b4b4;
+  --line-1: #262626; --line-2: #262626; --line-3: #8a8a8a;
+  --accent: #8ab4ff; --accent-2: #5fd3d3; --accent-rgb: 138 180 255;
+  --accent-soft: rgb(138 180 255 / .10); --accent-fg: #000000;
+  --ok: #6fd28a; --warn: #f0c040; --bad: #ff9a90; --info: #8ab4ff;
+  --ok-soft: rgb(111 210 138 / .12); --warn-soft: rgb(240 192 64 / .12); --bad-soft: rgb(255 154 144 / .12);
+  --claude: #f5b78c; --codex: #93dacb; --shell: #c8c8c8;
+  --rt-face: #3c3c3c; --rt-hi: #7a7a7a; --rt-lite: #555555; --rt-shadow: #242424; --rt-dark: #000000; --rt-well: #1e1e1e;
+  --rt-gray: #8a8a8a; --rt-gray-edge: #1e1e1e; --rt-dither-a: #555555;
+  --rt-title-a: #000080; --rt-title-b: #1084d0; --rt-title-fg: #ffffff;
+  --rt-idle-a: #262626; --rt-idle-b: #4a4a4a; --rt-idle-fg: #d0d0d0;
+  --rt-note: #33332a; --rt-note-line: #6b6b58; --rt-on-warn: #000000;
+  --rt-glyph-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M4 6 .5 2h7Z'/%3E%3C/svg%3E");
+  --rt-glyph-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M4 2 7.5 6h-7Z'/%3E%3C/svg%3E");
+  --rt-glyph-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M2 4 6 .5v7Z'/%3E%3C/svg%3E");
+  --rt-glyph-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='%23e8e8e8'%3E%3Cpath d='M6 4 2 7.5v-7Z'/%3E%3C/svg%3E");
+  --rt-glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' fill='%23e8e8e8'%3E%3Cpath d='M0 2h1v1h1v1h1V3h1V2h1V1h1V0h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0Z'/%3E%3C/svg%3E");
+}
+
+/* Retro Terminal: a phosphor screen of the late 70s and the 80s — near-black glass (a dark OLED pixel costs no power) and the
+   light of one phosphor for the text, the frames and the inverse bars. The accent picks the phosphor: green from the scheme
+   (and for "green"), amber for orange, cyan for blue, a violet-white for violet. The status colours are the terminal's ANSI
+   colours, each kept apart from every phosphor (the "ok" of the green screen is turquoise, the warning of the amber one is
+   yellow, the info of the cyan one is periwinkle). `--crt-rgb` is the colour of the frames (`--line-*`), `--bg-3` the
+   half-intensity cell. The default text stays below white brightness (#4ee35a, its brightest channel 227); the block that
+   draws the shape closes this file. */
+:root[data-scheme="crt"][data-theme="dark"] {
+  --bg-0: #020502; --bg-1: #020502; --bg-2: #020502; --bg-3: #0d200f; --bg-4: #020502;
+  --fg-1: #4ee35a; --fg-2: #42c04d; --fg-3: #389f41;
+  --crt-rgb: 98 247 108;
+  --line-1: rgb(var(--crt-rgb) / .24); --line-2: rgb(var(--crt-rgb) / .5); --line-3: rgb(var(--crt-rgb) / .85);
+  --accent: #62f76c; --accent-2: #e08cff; --accent-rgb: 98 247 108;
+  --accent-soft: rgb(98 247 108 / .08); --accent-fg: #021004;
+  --ok: #2ee6d6; --warn: #ffc94a; --bad: #ff6e6e; --info: #8c9cff;
+  --ok-soft: rgb(46 230 214 / .12); --warn-soft: rgb(255 201 74 / .12); --bad-soft: rgb(255 110 110 / .12);
+  --claude: #f5b78c; --codex: #93dacb; --shell: #b9cbb9;
+}
+/* "green" picks the scheme's own phosphor: the generic accent rules further down would win otherwise */
+:root[data-scheme="crt"][data-theme="dark"][data-accent="green"] {
+  --accent: #62f76c; --accent-2: #e08cff; --accent-rgb: 98 247 108; --accent-soft: rgb(98 247 108 / .08); --accent-fg: #021004;
+}
+:root[data-scheme="crt"][data-theme="dark"][data-accent="orange"] {
+  --bg-0: #060402; --bg-1: #060402; --bg-2: #060402; --bg-3: #1a1205; --bg-4: #060402;
+  --fg-1: #e4a03a; --fg-2: #c08631; --fg-3: #a2712a;
+  --crt-rgb: 255 179 61;
+  --accent: #ffb33d; --accent-2: #ff8fb0; --accent-rgb: 255 179 61; --accent-soft: rgb(255 179 61 / .08); --accent-fg: #140b00;
+  --ok: #5fe08a; --warn: #f5ea6a; --bad: #ff6b78; --info: #7cc4ff;
+  --ok-soft: rgb(95 224 138 / .12); --warn-soft: rgb(245 234 106 / .12); --bad-soft: rgb(255 107 120 / .12);
+}
+:root[data-scheme="crt"][data-theme="dark"][data-accent="blue"] {
+  --bg-0: #020507; --bg-1: #020507; --bg-2: #020507; --bg-3: #071b21; --bg-4: #020507;
+  --fg-1: #48c8e4; --fg-2: #3ca8c0; --fg-3: #328ca0;
+  --crt-rgb: 94 224 255;
+  --accent: #5ee0ff; --accent-2: #ff9ad5; --accent-rgb: 94 224 255; --accent-soft: rgb(94 224 255 / .08); --accent-fg: #00121a;
+  --ok: #5fe08a; --warn: #ffc94a; --bad: #ff6b6b; --info: #a4a4ff;
+  --ok-soft: rgb(95 224 138 / .12); --warn-soft: rgb(255 201 74 / .12); --bad-soft: rgb(255 107 107 / .12);
+}
+:root[data-scheme="crt"][data-theme="dark"][data-accent="violet"] {
+  --bg-0: #040309; --bg-1: #040309; --bg-2: #040309; --bg-3: #120e22; --bg-4: #040309;
+  --fg-1: #b09ae4; --fg-2: #9481c0; --fg-3: #7d6ca3;
+  --crt-rgb: 196 173 255;
+  --accent: #c4adff; --accent-2: #ff9ad5; --accent-rgb: 196 173 255; --accent-soft: rgb(196 173 255 / .08); --accent-fg: #0d0820;
+  --ok: #5fe08a; --warn: #ffc94a; --bad: #ff6b6b; --info: #6cc4ff;
+  --ok-soft: rgb(95 224 138 / .12); --warn-soft: rgb(255 201 74 / .12); --bad-soft: rgb(255 107 107 / .12);
+}
+
+/* The light variant is the paper of the same machine — a line-printer listing: warm paper, one ink for the text, the frames
+   and the inverse bars, and the pale band of green-bar paper (`--bg-3`) under every other row of a table. The accent picks
+   the ribbon and the band: green, amber (orange), blue-bar (blue), violet. */
+:root[data-scheme="crt"][data-theme="light"] {
+  --bg-0: #f5f1e4; --bg-1: #f5f1e4; --bg-2: #f5f1e4; --bg-3: #e3ebd5; --bg-4: #fbf8ef;
+  --fg-1: #1b231c; --fg-2: #3c463d; --fg-3: #525c53;
+  --crt-rgb: 27 35 28;
+  --line-1: rgb(var(--crt-rgb) / .2); --line-2: rgb(var(--crt-rgb) / .48); --line-3: rgb(var(--crt-rgb) / .85);
+  --accent: #253229; --accent-2: #6b3f8f; --accent-rgb: 37 50 41;
+  --accent-soft: rgb(37 50 41 / .08); --accent-fg: #f5f1e4;
+  --ok: #0b7340; --warn: #8a5200; --bad: #b0203a; --info: #1a5fb4;
+  --ok-soft: rgb(11 115 64 / .10); --warn-soft: rgb(138 82 0 / .10); --bad-soft: rgb(176 32 58 / .08);
+  --claude: #925322; --codex: #206b59; --shell: #3c463d;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="green"] {
+  --accent: #253229; --accent-2: #6b3f8f; --accent-rgb: 37 50 41; --accent-soft: rgb(37 50 41 / .08); --accent-fg: #f5f1e4;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="orange"] {
+  --bg-3: #f0e2c4; --fg-1: #2a2010; --fg-2: #4a4030; --fg-3: #5f5544; --crt-rgb: 42 32 16;
+  --accent: #3b2a12; --accent-2: #8f3a5a; --accent-rgb: 59 42 18; --accent-soft: rgb(59 42 18 / .08); --accent-fg: #f5f1e4;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="blue"] {
+  --bg-3: #dae9eb; --fg-1: #13232a; --fg-2: #354449; --fg-3: #4b595e; --crt-rgb: 19 35 42;
+  --accent: #1f3038; --accent-2: #6b3f8f; --accent-rgb: 31 48 56; --accent-soft: rgb(31 48 56 / .08); --accent-fg: #f5f1e4;
+}
+:root[data-scheme="crt"][data-theme="light"][data-accent="violet"] {
+  --bg-3: #e6e0f1; --fg-1: #211c33; --fg-2: #423c52; --fg-3: #575067; --crt-rgb: 33 28 51;
+  --accent: #2d2642; --accent-2: #8f3a5a; --accent-rgb: 45 38 66; --accent-soft: rgb(45 38 66 / .08); --accent-fg: #f5f1e4;
+}
+
 /* These stacks use fonts already loaded by the app or available on the device. */
 :root[data-ui-font="inter"] { --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 :root[data-ui-font="system"] { --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -227,3 +351,533 @@ body { font-weight: var(--text-weight, 400); }
   --accent-soft: rgb(133 64 17 / .08); --accent-fg: #ffffff;
 }
 
+/* ---------- Retro 95 (scheme `retro`): the app dressed as a mid-90s desktop program — the twin of the Desktop's look
+   "Retro 95" (desktop/src/app.css, `:root[data-look="retro"]`). The palettes above give its colours in both modes; this
+   block gives the shape: hard two-step bevels instead of shadows and blur, square corners, title bars on the app's windows
+   (canvas cards, the conversation, dialogs), white wells for what is typed and read, pressed buttons for what is chosen,
+   the dithered veil of the time behind dialogs. No component knows about the scheme: tokens first, then the rules. The
+   owner's accent, text tone, density and fonts keep working; only the two neutral faces give way to a face of the time.
+   Hit areas do not change: bevels are drawn inside the boxes. ---------- */
+:root[data-scheme="retro"] {
+  --r-1: 0px; --r-2: 0px; --r-3: 0px; --r-4: 0px; --dur: 0s;
+  --shadow-1: none; --shadow-2: none; --shadow-3: none;
+  /* raised: light falls from the top left; sunken: the same edges the other way round; the thin pairs are for small parts;
+     etched: the groove that frames a group */
+  --rt-out: inset -1px -1px 0 var(--rt-dark), inset 1px 1px 0 var(--rt-hi), inset -2px -2px 0 var(--rt-shadow), inset 2px 2px 0 var(--rt-lite);
+  --rt-in: inset -1px -1px 0 var(--rt-hi), inset 1px 1px 0 var(--rt-shadow), inset -2px -2px 0 var(--rt-lite), inset 2px 2px 0 var(--rt-dark);
+  --rt-out-1: inset -1px -1px 0 var(--rt-shadow), inset 1px 1px 0 var(--rt-hi);
+  --rt-in-1: inset -1px -1px 0 var(--rt-hi), inset 1px 1px 0 var(--rt-shadow);
+  --rt-etch: inset 1px 1px 0 var(--rt-shadow), inset -1px -1px 0 var(--rt-hi), inset 2px 2px 0 var(--rt-hi), inset -2px -2px 0 var(--rt-shadow);
+  /* the default button: a dark frame around the raised edges */
+  --rt-default: inset 0 0 0 1px var(--rt-dark), inset -2px -2px 0 var(--rt-dark), inset 2px 2px 0 var(--rt-hi), inset -3px -3px 0 var(--rt-shadow), inset 3px 3px 0 var(--rt-lite);
+  /* a pressed toggle, the track of a scrollbar: the two greys dithered; the veil behind a dialog: every other pixel black */
+  --rt-dither: repeating-conic-gradient(var(--rt-dither-a) 0 25%, var(--rt-face) 0 50%) 0 0 / 2px 2px;
+  --rt-veil: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 2px 2px;
+  --rt-title: linear-gradient(90deg, var(--rt-title-a), var(--rt-title-b));
+  --rt-idle: linear-gradient(90deg, var(--rt-idle-a), var(--rt-idle-b));
+  --rt-font: Tahoma, "MS Sans Serif", Verdana, "DejaVu Sans", system-ui, sans-serif;
+}
+/* the face: Inter (the default) and the system face give way to a compact sans of the time; the owner's other faces stay */
+:root[data-scheme="retro"]:is([data-ui-font="inter"], [data-ui-font="system"]) { --font: var(--rt-font); }
+:root[data-scheme="retro"] :is(h1, h2, h3, .page-h h2, .thread .t-head h2) { letter-spacing: 0; }
+/* corners: square everywhere — components draw their own radii (pills, bubbles, sheets); the bots' faces keep their drawing,
+   radio buttons stay round */
+:root[data-scheme="retro"] :not(.bot-ava *, input[type="radio"]),
+:root[data-scheme="retro"] :not(.bot-ava *)::before, :root[data-scheme="retro"] :not(.bot-ava *)::after { border-radius: 0 !important; }
+/* no glass and no glow */
+:root[data-scheme="retro"] * { backdrop-filter: none !important; }
+:root[data-scheme="retro"] ::selection { background: var(--accent); color: var(--accent-fg); }
+:root[data-scheme="retro"] :focus-visible { outline: 1px dotted var(--fg-1); outline-offset: -1px; }
+:root[data-scheme="retro"] a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---- buttons. Plain ones are raised and sink while pressed; the main action is the default button in a dark frame; a
+   disabled one has engraved letters. Toolbar buttons (ghost) are flat until the pointer is on them. Rows, tabs, menu items
+   and tiles are buttons only to be pressable: they keep their own look and are dressed further down. */
+:root[data-scheme="retro"] button:not(:where(.ghost, .link, .switch, .sess, .sess-more, .nav, .tb, .mi, .hit, .tab, .bline, .bsub, .bot-line, .pick, .swatch, .swatch-c, .card-select, .grip, .fold, .w-link, .ma, .x, .asl, .lnk, .ttl, .mp-mode, .mp-step, .mp-reset, .pg-toggle, .clipbtn, .cp, .composer-mode-summary, .composer-context, .composer-limit, .composer-reading, .composer-attach, .composer-more, .pi, .mode, .crumb, .txt, .rt-item)) {
+  background: var(--rt-face); border-style: none; box-shadow: var(--rt-out); transition: none; filter: none; transform: none;
+}
+:root[data-scheme="retro"] button:not(:where(.ghost, .link, .switch, .sess, .sess-more, .nav, .tb, .mi, .hit, .tab, .bline, .bsub, .bot-line, .pick, .swatch, .swatch-c, .card-select, .grip, .fold, .w-link, .ma, .x, .asl, .lnk, .ttl, .mp-mode, .mp-step, .mp-reset, .pg-toggle, .clipbtn, .cp, .composer-mode-summary, .composer-context, .composer-limit, .composer-reading, .composer-attach, .composer-more, .pi, .mode, .crumb, .txt, .rt-item)):is(:active, [aria-pressed="true"], .active, .on, .selected):not(:disabled) {
+  box-shadow: var(--rt-in);
+}
+:root[data-scheme="retro"] button:not(:where(.ghost, .link, .switch, .sess, .sess-more, .nav, .tb, .mi, .hit, .tab, .bline, .bsub, .bot-line, .pick, .swatch, .swatch-c, .card-select, .grip, .fold, .w-link, .ma, .x, .asl, .lnk, .ttl, .mp-mode, .mp-step, .mp-reset, .pg-toggle, .clipbtn, .cp, .composer-mode-summary, .composer-context, .composer-limit, .composer-reading, .composer-attach, .composer-more, .pi, .mode, .crumb, .txt, .rt-item)):is([aria-pressed="true"], .active, .on, .selected) { background: var(--rt-dither); color: var(--fg-1); }
+:root[data-scheme="retro"] :is(button.primary, .btn.primary) { background: var(--rt-face); color: var(--fg-1); font-weight: 700; box-shadow: var(--rt-default); }
+:root[data-scheme="retro"] :is(button.primary, .btn.primary):active:not(:disabled) { box-shadow: inset 0 0 0 1px var(--rt-dark), inset 2px 2px 0 var(--rt-shadow), inset -1px -1px 0 var(--rt-shadow); }
+:root[data-scheme="retro"] :is(button.danger, .btn.danger) { color: var(--bad); }
+:root[data-scheme="retro"] :is(button, .btn):disabled { opacity: 1; color: var(--rt-gray); text-shadow: 1px 1px 0 var(--rt-gray-edge); }
+:root[data-scheme="retro"] button:focus-visible { outline: 1px dotted currentColor; outline-offset: -4px; }
+/* toolbar buttons: flat, a thin raised edge under the pointer, sunk while pressed or chosen */
+:root[data-scheme="retro"] :is(button.ghost, .composer-attach, .composer-more) { background: transparent; border-style: none; box-shadow: none; transition: none; transform: none; }
+@media (hover: hover) { :root[data-scheme="retro"] :is(button.ghost, .composer-attach, .composer-more):hover:not(:disabled) { background: transparent; box-shadow: var(--rt-out-1); color: var(--fg-1); } }
+:root[data-scheme="retro"] :is(button.ghost, .composer-attach, .composer-more):active:not(:disabled) { box-shadow: var(--rt-in-1); }
+/* (not the name of the chosen card: its letters are the title bar's, white, and were lost on the dither) */
+:root[data-scheme="retro"] button.ghost:not(.ttl):is(.active, [aria-pressed="true"]) { background: var(--rt-dither); box-shadow: var(--rt-in-1); color: var(--fg-1); }
+/* a group of buttons, one of them chosen: a toolbar strip, the chosen one pressed and dithered */
+:root[data-scheme="retro"] .seg { gap: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+:root[data-scheme="retro"] .seg button { color: var(--fg-1); font-weight: 400; }
+:root[data-scheme="retro"] .seg button.active { background: var(--rt-dither); box-shadow: var(--rt-in); font-weight: 700; }
+:root[data-scheme="retro"] .filters button { color: var(--fg-1); height: 24px; }
+:root[data-scheme="retro"] .filters button.active { background: var(--rt-dither); box-shadow: var(--rt-in-1); font-weight: 700; }
+:root[data-scheme="retro"] .opts button.active { color: var(--fg-1); font-weight: 700; }
+:root[data-scheme="retro"] .subnav { padding: 2px; gap: 0; background: var(--rt-well); box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .subnav button { background: transparent; box-shadow: none; color: var(--fg-1); }
+:root[data-scheme="retro"] .subnav button.active { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
+:root[data-scheme="retro"] .radio-options label, :root[data-scheme="retro"] .radio-options label.selected { border-color: transparent; background: transparent; }
+
+/* ---- fields: white wells (dark ones in the dark mode); a list box carries the classic drop-down button */
+:root[data-scheme="retro"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea, .field) {
+  background-color: var(--rt-well); color: var(--fg-1); border-style: none; box-shadow: var(--rt-in); transition: none;
+}
+:root[data-scheme="retro"] :is(input, select, textarea):focus { box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] select:focus-visible { outline: 1px dotted var(--fg-1); outline-offset: -5px; }
+:root[data-scheme="retro"] :is(input, select, textarea):disabled { background-color: var(--rt-face); color: var(--rt-gray); }
+:root[data-scheme="retro"] :is(input, textarea)::placeholder { color: var(--fg-3); }
+:root[data-scheme="retro"] select {
+  padding-right: 24px;
+  background: var(--rt-glyph-down) right 7px center / 8px 8px no-repeat,
+    linear-gradient(var(--rt-dark), var(--rt-dark)) right 2px top 2px / 1px calc(100% - 4px) no-repeat,
+    linear-gradient(var(--rt-dark), var(--rt-dark)) right 2px bottom 2px / 16px 1px no-repeat,
+    linear-gradient(var(--rt-shadow), var(--rt-shadow)) right 3px top 3px / 1px calc(100% - 6px) no-repeat,
+    linear-gradient(var(--rt-shadow), var(--rt-shadow)) right 3px bottom 3px / 14px 1px no-repeat,
+    linear-gradient(var(--rt-hi), var(--rt-hi)) right 17px top 2px / 1px calc(100% - 5px) no-repeat,
+    linear-gradient(var(--rt-hi), var(--rt-hi)) right 3px top 2px / 15px 1px no-repeat,
+    linear-gradient(var(--rt-face), var(--rt-face)) right 3px top 3px / 14px calc(100% - 6px) no-repeat,
+    var(--rt-well);
+}
+:root[data-scheme="retro"] select option { background: var(--rt-well); color: var(--fg-1); }
+:root[data-scheme="retro"] :is(input[type="checkbox"], input[type="radio"]) {
+  appearance: none; -webkit-appearance: none; flex: none; width: 13px; height: 13px; margin: 0; padding: 0; border: 0;
+  background: var(--rt-well); box-shadow: var(--rt-in); vertical-align: -2px; cursor: pointer;
+}
+:root[data-scheme="retro"] input[type="checkbox"]:checked { background: var(--rt-glyph-check) center / 7px 7px no-repeat, var(--rt-well); }
+:root[data-scheme="retro"] input[type="radio"] { border-radius: 50%; }
+:root[data-scheme="retro"] input[type="radio"]:checked { background: radial-gradient(circle, var(--fg-1) 0 2px, transparent 2.5px), var(--rt-well); }
+:root[data-scheme="retro"] :is(input[type="checkbox"], input[type="radio"]):disabled { background-color: var(--rt-face); }
+:root[data-scheme="retro"] :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 1px dotted var(--fg-1); outline-offset: 2px; }
+@media (pointer: coarse) { :root[data-scheme="retro"] :is(input[type="checkbox"], input[type="radio"]) { width: 18px; height: 18px; } :root[data-scheme="retro"] input[type="checkbox"]:checked { background-size: 10px 10px; } }
+/* a switch: a well with a raised square knob, the accent once it is on (the hit area is the component's own) */
+:root[data-scheme="retro"] .switch { background: var(--rt-well); box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .switch::after { background: var(--rt-face); box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] .switch.on { background: var(--accent); }
+@media (pointer: coarse) {
+  :root[data-scheme="retro"] button.switch, :root[data-scheme="retro"] button.switch.on { background: transparent; box-shadow: none; }
+  :root[data-scheme="retro"] .switch::before { background: var(--rt-well); box-shadow: var(--rt-in); }
+  :root[data-scheme="retro"] .switch.on::before { background: var(--accent); }
+}
+
+/* ---- small parts: chips and badges are shallow sunken plates; counters and status dots are square */
+:root[data-scheme="retro"] :is(.chip, .badge) { background: var(--rt-face); border: 0; box-shadow: var(--rt-in-1); }
+:root[data-scheme="retro"] :is(.chip, .badge):is(.ok, .warn, .bad, .accent) { background: var(--rt-face); }
+:root[data-scheme="retro"] .count { background: var(--rt-face); color: var(--fg-1); box-shadow: var(--rt-out-1); }
+:root[data-scheme="retro"] .count.warn { background: var(--warn); color: var(--rt-on-warn); box-shadow: none; }
+:root[data-scheme="retro"] kbd { background: var(--rt-face); border: 0; box-shadow: var(--rt-out-1); color: var(--fg-1); }
+:root[data-scheme="retro"] .dot.waiting { box-shadow: none; }
+:root[data-scheme="retro"] .av { box-shadow: var(--rt-out-1); }
+/* a meter: blocks of the accent in a shallow well */
+:root[data-scheme="retro"] .bar:has(> i), :root[data-scheme="retro"] .lrow .bar { height: 12px; padding: 2px; background: var(--rt-well); box-shadow: var(--rt-in-1); }
+:root[data-scheme="retro"] :is(.bar, .lrow .bar) > i { background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px); }
+:root[data-scheme="retro"] :is(.bar.warn, .lrow.warn .bar) > i { background: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px); }
+:root[data-scheme="retro"] :is(.bar.bad, .lrow.bad .bar) > i { background: repeating-linear-gradient(90deg, var(--bad) 0 6px, transparent 6px 8px); }
+:root[data-scheme="retro"] .bar.ok > i { background: repeating-linear-gradient(90deg, var(--ok) 0 6px, transparent 6px 8px); }
+/* a tooltip: the pale yellow note with a dark line */
+@media (hover: hover) { :root[data-scheme="retro"] [data-tip]:hover::after { background: var(--rt-note); color: var(--fg-1); border: 1px solid var(--rt-note-line); box-shadow: none; } }
+
+/* ---- the frame of the app: the rail and the side panel are grey toolbars with an etched edge; the list of workspaces is a
+   white well with the chosen row in the accent; the top bar is a toolbar; the bottom bar of a phone is a taskbar */
+:root[data-scheme="retro"] :is(.rail, .panel) { border-right: 0; box-shadow: inset -1px 0 0 var(--rt-hi), inset -2px 0 0 var(--rt-shadow); }
+:root[data-scheme="retro"] .inspector { border-left: 0; box-shadow: inset 1px 0 0 var(--rt-shadow), inset 2px 0 0 var(--rt-hi); }
+:root[data-scheme="retro"] .rail .logo { box-shadow: none; }
+:root[data-scheme="retro"] .rail .nav { color: var(--fg-1); }
+@media (hover: hover) { :root[data-scheme="retro"] .rail .nav:hover { background: transparent; box-shadow: var(--rt-out-1); } }
+:root[data-scheme="retro"] .rail .nav.active { background: var(--rt-dither); box-shadow: var(--rt-in); color: var(--fg-1); }
+:root[data-scheme="retro"] .rail .nav.active::before { content: none; }
+:root[data-scheme="retro"] .rail .health { box-shadow: var(--rt-in-1); }
+:root[data-scheme="retro"] .panel .p-body { margin: 0 8px 8px; padding: 3px; background: var(--rt-well); box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .panel .p-foot { border-top: 0; box-shadow: inset 0 1px 0 var(--rt-shadow), inset 0 2px 0 var(--rt-hi); }
+:root[data-scheme="retro"] .top { border-bottom: 1px solid var(--rt-hi); box-shadow: inset 0 -1px 0 var(--rt-shadow); }
+:root[data-scheme="retro"] .inspector section { border-bottom: 1px solid var(--rt-hi); box-shadow: inset 0 -1px 0 var(--rt-shadow); }
+:root[data-scheme="retro"] .tabbar { border-top: 0; box-shadow: inset 0 1px 0 var(--rt-lite), inset 0 2px 0 var(--rt-hi); gap: 3px; padding-left: 3px; padding-right: 3px; }
+:root[data-scheme="retro"] .tabbar .tb { color: var(--fg-1); background: var(--rt-face); box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] .tabbar .tb.active { background: var(--rt-dither); box-shadow: var(--rt-in); color: var(--fg-1); font-weight: 700; }
+/* rows of the lists: nothing under the pointer, the chosen one in the accent like a selected item of the time */
+:root[data-scheme="retro"] :is(.ws .wrow, .sess, .sess-more, .bline, .bsub, .bot-line, .panel .hits .hit):hover { background: transparent; }
+:root[data-scheme="retro"] :is(.sess.active, .bsub.on) { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
+:root[data-scheme="retro"] :is(.sess.active, .bsub.on) :is(.t, .sub, .tm, svg, .wm, .av) { color: inherit; }
+:root[data-scheme="retro"] :is(.sess.active, .bsub.on) .av { background: transparent; box-shadow: none; }
+:root[data-scheme="retro"] .bline.on { background: var(--bg-3); box-shadow: none; }
+:root[data-scheme="retro"] .sess.active .wt { color: inherit; border-color: currentColor; }
+:root[data-scheme="retro"] :is(.sess.active, .bsub.on, .rt-item.active) .dot { box-shadow: 0 0 0 1px var(--accent-fg); }
+:root[data-scheme="retro"] .sess.active::before { content: none; }
+:root[data-scheme="retro"] .ws .wrow:focus-visible, :root[data-scheme="retro"] .sess:focus-visible { outline-offset: -1px; }
+
+/* ---- windows: a canvas card and the conversation are windows — a raised frame and a title bar, in the accent of the title
+   on the active one, grey on the others; buttons on the bar keep their grey */
+:root[data-scheme="retro"] :is(.card, .thread) { padding: 3px; border: 0; background: var(--rt-face); box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] .card.active { box-shadow: var(--rt-out); }
+/* (the bar is a gradient, and a ring and a plate need a colour: its left end beside the dot, its right end under the buttons) */
+:root[data-scheme="retro"] .c-head { --ring: var(--rt-idle-a); --plate: var(--rt-idle-b); height: auto; min-height: 26px; padding: 1px 3px 1px 6px; border-bottom: 0; background: var(--rt-idle); color: var(--rt-idle-fg); }
+:root[data-scheme="retro"] .card.active .c-head { --ring: var(--rt-title-a); --plate: var(--rt-title-b); }
+:root[data-scheme="retro"] .card.active .c-head, :root[data-scheme="retro"] .thread .t-head { background: var(--rt-title); color: var(--rt-title-fg); }
+:root[data-scheme="retro"] :is(.c-head, .thread .t-head) :is(.ttl b, .ttl span, .handle, .fold, h2, .muted, .dim, .thread-summary) { color: inherit; }
+:root[data-scheme="retro"] :is(.card.active .c-head, .thread .t-head) :is(.ttl span, .muted, .thread-summary) { opacity: .85; }
+:root[data-scheme="retro"] :is(.c-head, .thread .t-head) button.ghost { color: inherit; }
+/* the icon of a window stands on a small grey plate at the left of its title bar, as programs of the time had it */
+:root[data-scheme="retro"] :is(.c-head, .thread .t-head) .av { background: var(--rt-face); box-shadow: var(--rt-out-1); }
+:root[data-scheme="retro"] :is(.c-head, .thread .t-head) .fold:hover { background: transparent; color: inherit; }
+:root[data-scheme="retro"] .thread .t-head { margin: 0 0 3px; padding: 2px 3px 2px 6px; min-height: 30px; }
+:root[data-scheme="retro"] .thread .t-head h2 { font-weight: 700; }
+:root[data-scheme="retro"] .c-body { background: var(--rt-face); }
+:root[data-scheme="retro"] .group { border: 0; background: transparent; box-shadow: var(--rt-etch); }
+/* tabs of a conversation: a tab strip over a raised page */
+:root[data-scheme="retro"] .pane .tabs { border-bottom: 0; gap: 0; align-items: flex-end; padding: 2px 2px 0; margin-bottom: 0; box-shadow: inset 0 -1px 0 var(--rt-hi); }
+:root[data-scheme="retro"] .pane .tabs .tab { color: var(--fg-1); background: var(--rt-face); box-shadow: inset 1px 1px 0 var(--rt-hi), inset -1px 0 0 var(--rt-dark), inset -2px 0 0 var(--rt-shadow); margin-bottom: 1px; }
+:root[data-scheme="retro"] .pane .tabs .tab.active { position: relative; z-index: 1; margin-bottom: -1px; padding-bottom: 2px; font-weight: 700; box-shadow: inset 1px 1px 0 var(--rt-hi), inset -1px 0 0 var(--rt-dark), inset -2px 0 0 var(--rt-shadow); }
+@media (hover: hover) { :root[data-scheme="retro"] .pane .tabs .tab:hover { background: var(--rt-face); } }
+:root[data-scheme="retro"] .pane .body { padding: 4px; box-shadow: inset 1px 0 0 var(--rt-hi), inset -1px -1px 0 var(--rt-dark), inset -2px -2px 0 var(--rt-shadow); }
+
+/* ---- the conversation: the log is a white well; the agent writes on the paper, the owner's words stand on the pale note,
+   tools are small raised strips with their output in a well, a question for the owner is a message box */
+:root[data-scheme="retro"] :is(.chat .log, .chat .msgs) { padding: 8px 8px 10px; background: var(--rt-well); box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .chat .m { border: 0; background: transparent; }
+:root[data-scheme="retro"] .chat .m.user { background: var(--rt-note); border: 1px solid var(--rt-note-line); }
+:root[data-scheme="retro"] .chat .m.tool { background: var(--rt-face); box-shadow: var(--rt-out-1); }
+:root[data-scheme="retro"] .chat .m.tool pre { background: var(--rt-well); box-shadow: var(--rt-in-1); border: 0; margin: 0 2px 2px; }
+:root[data-scheme="retro"] :is(.chat .m.perm, .chat .m.sys.task.note, .chat .m.cmd) { background: var(--rt-face); box-shadow: var(--rt-out); border: 0; }
+:root[data-scheme="retro"] .chat .m.think .txt, :root[data-scheme="retro"] .chat .m.bot-event .ev-text { border-left: 0; box-shadow: inset 1px 0 0 var(--rt-shadow), inset 2px 0 0 var(--rt-hi); }
+:root[data-scheme="retro"] .chat .m .ma { background: transparent; }
+@media (hover: hover) { :root[data-scheme="retro"] .chat .m .ma { background: var(--rt-face); box-shadow: var(--rt-out-1); } :root[data-scheme="retro"] .chat .m .ma:hover { box-shadow: var(--rt-out); } }
+:root[data-scheme="retro"] :is(.chat .popup, .chat .modes, .syspop) { background: var(--rt-face); border: 0; box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] :is(.chat .popup .pi, .chat .modes .mode):is(:hover, .sel) { background: var(--accent); color: var(--accent-fg); }
+/* Markdown: code in a shallow well, tables with raised headings, quotes and rules etched */
+:root[data-scheme="retro"] .md code { background: var(--bg-3); border: 0; }
+:root[data-scheme="retro"] :is(.md pre, .md .codebox) { background: var(--bg-3); border: 0; box-shadow: var(--rt-in-1); }
+:root[data-scheme="retro"] .md .codebox > pre { background: transparent; box-shadow: none; }
+:root[data-scheme="retro"] .md pre code { background: transparent; }
+:root[data-scheme="retro"] .md .codebox > .cp, :root[data-scheme="retro"] .md .diagram .dh button { background: var(--rt-face); border: 0; box-shadow: var(--rt-out-1); color: var(--fg-1); }
+:root[data-scheme="retro"] .md th { background: var(--rt-face); border: 0; box-shadow: var(--rt-out-1); }
+:root[data-scheme="retro"] .md td { border-color: var(--rt-lite); }
+:root[data-scheme="retro"] .md blockquote { border-left: 0; padding-left: 12px; box-shadow: inset 1px 0 0 var(--rt-shadow), inset 2px 0 0 var(--rt-hi); }
+:root[data-scheme="retro"] :is(.md hr, hr) { border: 0; border-top: 1px solid var(--rt-shadow); border-bottom: 1px solid var(--rt-hi); }
+:root[data-scheme="retro"] .md .diagram { background: var(--rt-well); border: 0; box-shadow: var(--rt-in-1); }
+/* the Git and Files tabs: lists and the diff in wells (the diff keeps its green and red on the white) */
+:root[data-scheme="retro"] :is(.git .list, .git .diff) { border: 0; background: var(--rt-well); box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .git .branch { border: 0; box-shadow: var(--rt-out); background: var(--rt-face); }
+/* the composer: a grey group with the text in a well, its controls are buttons, sending is the default button */
+:root[data-scheme="retro"] .chat-composer { padding: 6px; border: 0; background: var(--rt-face); box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] .chat-composer:is(:focus-within, .dragging) { box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] .chat-composer .composer-input { padding: 3px 5px; background: var(--rt-well); box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .chat-composer .composer-input textarea { background: transparent; box-shadow: none; }
+:root[data-scheme="retro"] .composer-control { color: var(--fg-1); }
+:root[data-scheme="retro"] .composer-control.on { color: var(--fg-1); }
+:root[data-scheme="retro"] :is(.composer-notice, .composer-error, .editbar, .qcard, .load-warning, .draft-notice) { border: 0; box-shadow: var(--rt-in-1); }
+
+/* ---- groups, pop-ups and dialogs: a group of settings is an etched frame; menus, toasts and pop-ups are raised; a dialog
+   is a window with a title bar; the app behind a dialog, a sheet or a drawer is veiled by the dither */
+:root[data-scheme="retro"] :is(.card-s, .acct-card, .tbl, .detail, .mcp-row, .ntf-ch, .ntf-new, .start:not(.m), .host-cmd, .gflow, .note) { border: 0; background: var(--rt-face); box-shadow: var(--rt-etch); }
+:root[data-scheme="retro"] .rt-item { border: 0; background: var(--rt-face); box-shadow: var(--rt-out); color: var(--fg-1); }
+:root[data-scheme="retro"] .rt-item.active { box-shadow: var(--rt-in); background: var(--accent); color: var(--accent-fg); }
+:root[data-scheme="retro"] .rt-item.active :is(.sub, .brief, .st, .dot) { color: inherit; }
+:root[data-scheme="retro"] .inbox .item { box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] thead th { background: var(--rt-face); border-bottom: 0; box-shadow: var(--rt-out-1); color: var(--fg-1); }
+:root[data-scheme="retro"] td { border-bottom-color: var(--rt-lite); }
+:root[data-scheme="retro"] :is(tr.click:hover td, tr.open td) { background: var(--accent); color: var(--accent-fg); }
+:root[data-scheme="retro"] :is(.menu, .toast, .palette .box, .upd-banner, .ptt-pill, .mode-panel, .dd-list) { border: 0; background: var(--rt-face); box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] .menu { padding: 3px; }
+:root[data-scheme="retro"] :is(.menu .mi, .palette .res .mi, .sheet .mi):is(:hover, .sel, :focus-visible) { background: var(--accent); color: var(--accent-fg); }
+:root[data-scheme="retro"] :is(.menu .mi, .palette .res .mi):is(:hover, .sel, :focus-visible) :is(.k, .muted) { color: inherit; }
+:root[data-scheme="retro"] :is(.menu hr, .menu .mh.sub) { border-top: 1px solid var(--rt-shadow); box-shadow: 0 1px 0 var(--rt-hi); }
+:root[data-scheme="retro"] .menu input.ms { background: var(--rt-well); box-shadow: var(--rt-in); border: 0; }
+:root[data-scheme="retro"] .toast .ic { box-shadow: var(--rt-out-1); }
+:root[data-scheme="retro"] :is(.rename-dlg, .bot-dlg) { padding: 3px 3px 14px; border: 0; background: var(--rt-face); box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] .rename-dlg form { padding: 0 11px; }
+:root[data-scheme="retro"] .rename-dlg h3 { margin: 0 -11px 10px; }
+:root[data-scheme="retro"] .rename-dlg h3, :root[data-scheme="retro"] .bot-dlg .dh { padding: 3px 3px 3px 8px; min-height: 28px; background: var(--rt-title); color: var(--rt-title-fg); }
+:root[data-scheme="retro"] .bot-dlg .dh { margin: 0 0 10px; }
+:root[data-scheme="retro"] .bot-dlg > :not(.dh) { margin-left: 11px; margin-right: 11px; }
+:root[data-scheme="retro"] .bot-dlg .dh button.ghost { color: inherit; }
+:root[data-scheme="retro"] .mode-panel .mp-head { background: var(--rt-title); color: var(--rt-title-fg); border-bottom: 0; margin: 3px 3px 0; }
+:root[data-scheme="retro"] .mode-panel .mp-head .mp-engine { color: inherit; }
+:root[data-scheme="retro"] .mode-panel .mp-head .mp-close { color: var(--fg-1); }
+:root[data-scheme="retro"] .mode-panel .mp-grab { background: var(--rt-title-fg); opacity: .6; }
+:root[data-scheme="retro"] .mp-mode.on { background: var(--accent); color: var(--accent-fg); }
+:root[data-scheme="retro"] .mp-mode.on :is(.mp-desc, .mp-ic, .mp-mark) { color: inherit; background: transparent; }
+:root[data-scheme="retro"] .mp-steps { border: 0; background: var(--rt-well); box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .mp-step.on { background: var(--accent); color: var(--accent-fg); }
+:root[data-scheme="retro"] .mp-ic { box-shadow: var(--rt-out-1); background: var(--rt-face); }
+:root[data-scheme="retro"] :is(.scrim, .insp-scrim, .sheet:not(.mode-panel), .palette, .rename-scrim, .bot-layer, .mp-backdrop) { background: var(--rt-veil); }
+:root[data-scheme="retro"] .sheet:not(.mode-panel) .box, :root[data-scheme="retro"] .bot-layer.as-sheet .box { background: var(--rt-face); box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] :is(.sheet .grab, .bot-layer .grab) { height: 6px; background: transparent; box-shadow: inset 0 1px 0 var(--rt-hi), inset 0 2px 0 var(--rt-shadow), inset 0 4px 0 var(--rt-face), inset 0 5px 0 var(--rt-hi), inset 0 6px 0 var(--rt-shadow); }
+@media (max-width: 859px) { :root[data-scheme="retro"] .panel { box-shadow: var(--rt-out); } }
+@media (max-width: 1099px) { :root[data-scheme="retro"] .inspector { box-shadow: var(--rt-out); } }
+/* the appearance picker itself: the scheme cards are raised, the chosen one pressed */
+:root[data-scheme="retro"] .scheme-card.selected { box-shadow: var(--rt-in); }
+:root[data-scheme="retro"] .scheme-preview { box-shadow: var(--rt-in-1); }
+
+/* ---- scrollbars: wide, a raised thumb on a dithered track, an arrow button at each end */
+:root[data-scheme="retro"] ::-webkit-scrollbar { width: 16px; height: 16px; background: var(--rt-dither); }
+:root[data-scheme="retro"] ::-webkit-scrollbar-thumb { background: var(--rt-face); border: 0; border-radius: 0; box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] ::-webkit-scrollbar-corner { background: var(--rt-face); }
+:root[data-scheme="retro"] ::-webkit-scrollbar-button:single-button { display: block; width: 16px; height: 16px; background: var(--rt-face) center / 8px 8px no-repeat; box-shadow: var(--rt-out); }
+:root[data-scheme="retro"] ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: var(--rt-glyph-up); }
+:root[data-scheme="retro"] ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: var(--rt-glyph-down); }
+:root[data-scheme="retro"] ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: var(--rt-glyph-left); }
+:root[data-scheme="retro"] ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: var(--rt-glyph-right); }
+@supports not selector(::-webkit-scrollbar) { :root[data-scheme="retro"] * { scrollbar-color: var(--rt-face) var(--rt-lite); } }
+
+/* ---------- Retro Terminal (scheme `crt`): the app as a phosphor text terminal of the late 70s and the 80s; the light mode
+   is the paper of the same machine, a line-printer listing. The palettes above give its colours in both modes and make the
+   accent the phosphor (or, on paper, the ribbon and the band); this block gives the shape. Square corners; no shadows, no
+   gradients that pretend to be light, no blur. Frames are thin lines in the phosphor (on paper, in ink), as box-drawing
+   characters draw them, and a window, a dialog or a sheet gets the double line. Title bars and whatever is chosen are
+   inverse video; buttons are `[ Label ]` brackets drawn in their own colour and invert while pressed; focus is a solid block
+   frame, never a soft ring; meters are rows of block cells. One face for everything: the owner's code font replaces the two
+   neutral faces. Nothing moves, nothing glows, nothing lies over the screen: the cost on a phone is that of any flat scheme.
+   No component knows about the scheme: tokens first, then the rules. Hit areas do not change. ---------- */
+:root[data-scheme="crt"] {
+  --r-1: 0px; --r-2: 0px; --r-3: 0px; --r-4: 0px; --dur: 0s;
+  --shadow-1: none; --shadow-2: none; --shadow-3: none;
+  /* inverse video: the phosphor (on paper, the ink) as the ground, the screen as the letters */
+  --crt-bar: var(--accent); --crt-bar-fg: var(--accent-fg);
+  /* a frame and the double frame of a window */
+  --crt-line: 1px solid var(--line-2); --crt-window: 3px double var(--line-3);
+  /* the two brackets of a button, `[` and `]`, drawn in the button's own colour (a danger button gets red ones) */
+  --crt-brackets: linear-gradient(currentColor 0 0) left top / 1px 100% no-repeat, linear-gradient(currentColor 0 0) right top / 1px 100% no-repeat,
+    linear-gradient(currentColor 0 0) left top / 5px 1px no-repeat, linear-gradient(currentColor 0 0) left bottom / 5px 1px no-repeat,
+    linear-gradient(currentColor 0 0) right top / 5px 1px no-repeat, linear-gradient(currentColor 0 0) right bottom / 5px 1px no-repeat;
+  /* a meter: lit cells over dim ones */
+  --crt-cells: repeating-linear-gradient(90deg, rgb(var(--crt-rgb) / .16) 0 5px, transparent 5px 7px);
+  /* behind a dialog the screen is simply dimmed */
+  --crt-veil: rgb(0 0 0 / .72);
+}
+/* on paper the veil is a halftone of ink dots over a wash of the paper */
+:root[data-scheme="crt"][data-theme="light"] { --crt-veil: radial-gradient(circle, rgb(var(--crt-rgb) / .5) .9px, transparent 1.4px) 0 0 / 4px 4px, rgb(245 241 228 / .6); }
+/* the face: Inter (the default) and the system face give way to the owner's code font; the owner's other faces stay */
+:root[data-scheme="crt"]:is([data-ui-font="inter"], [data-ui-font="system"]) { --font: var(--mono); }
+:root[data-scheme="crt"] :is(h1, h2, h3, .page-h h2, .thread .t-head h2, .kpi .val) { letter-spacing: 0; }
+/* corners: square everywhere (components draw their own radii); the bots' faces keep their drawing, a radio stays round */
+:root[data-scheme="crt"] :not(.bot-ava *, input[type="radio"]),
+:root[data-scheme="crt"] :not(.bot-ava *)::before, :root[data-scheme="crt"] :not(.bot-ava *)::after { border-radius: 0 !important; }
+:root[data-scheme="crt"] * { backdrop-filter: none !important; }
+:root[data-scheme="crt"] ::selection { background: var(--accent); color: var(--accent-fg); }
+:root[data-scheme="crt"] :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:root[data-scheme="crt"] a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- buttons: `[ Label ]`. Pressed, toggled on or chosen — inverse; the main action is inverse from the start and turns
+   back to brackets while pressed; a disabled one is dim. Toolbar buttons (ghost) are bare until the pointer is on them. Rows,
+   tabs, menu items and tiles are buttons only to be pressable: they keep their own look and are dressed further down. */
+:root[data-scheme="crt"] button:not(:where(.ghost, .link, .switch, .sess, .sess-more, .nav, .tb, .mi, .hit, .tab, .bline, .bsub, .bot-line, .pick, .swatch, .swatch-c, .card-select, .grip, .fold, .w-link, .ma, .x, .asl, .lnk, .ttl, .mp-mode, .mp-step, .mp-reset, .pg-toggle, .clipbtn, .cp, .composer-mode-summary, .composer-context, .composer-limit, .composer-reading, .composer-attach, .composer-more, .pi, .mode, .crumb, .txt, .rt-item, .scheme-card, .nmb, .ico)) {
+  background: var(--crt-brackets), transparent; border-color: transparent; box-shadow: none; transition: none; filter: none; transform: none;
+}
+:root[data-scheme="crt"] button:not(:where(.ghost, .link, .switch, .sess, .sess-more, .nav, .tb, .mi, .hit, .tab, .bline, .bsub, .bot-line, .pick, .swatch, .swatch-c, .card-select, .grip, .fold, .w-link, .ma, .x, .asl, .lnk, .ttl, .mp-mode, .mp-step, .mp-reset, .pg-toggle, .clipbtn, .cp, .composer-mode-summary, .composer-context, .composer-limit, .composer-reading, .composer-attach, .composer-more, .pi, .mode, .crumb, .txt, .rt-item, .scheme-card, .nmb, .ico)):is(:active, :focus-visible, [aria-pressed="true"], .active, .on, .selected):not(:disabled) {
+  background: var(--crt-bar); color: var(--crt-bar-fg);
+}
+:root[data-scheme="crt"] :is(button.primary, .btn.primary) { background: var(--crt-bar); color: var(--crt-bar-fg); font-weight: 700; }
+:root[data-scheme="crt"] :is(button.primary, .btn.primary):active:not(:disabled) { background: var(--crt-brackets), transparent; color: var(--fg-1); }
+:root[data-scheme="crt"] :is(button.danger, .btn.danger) { color: var(--bad); }
+:root[data-scheme="crt"] :is(button, .btn):disabled { opacity: 1; color: rgb(var(--crt-rgb) / .42); }
+:root[data-scheme="crt"] :is(button.primary, .btn.primary):disabled { background: var(--crt-brackets), transparent; }
+:root[data-scheme="crt"] button:focus-visible { outline-offset: 2px; }
+/* toolbar buttons: bare, the brackets under the pointer, inverse while pressed or chosen */
+:root[data-scheme="crt"] :is(button.ghost, .composer-attach, .composer-more) { background: transparent; border-color: transparent; box-shadow: none; transition: none; transform: none; }
+@media (hover: hover) { :root[data-scheme="crt"] :is(button.ghost, .composer-attach, .composer-more):hover:not(:disabled) { background: var(--crt-brackets), transparent; color: var(--fg-1); } }
+:root[data-scheme="crt"] :is(button.ghost, .composer-attach, .composer-more):is(:active, .active, [aria-pressed="true"]):not(:disabled) { background: var(--crt-bar); color: var(--crt-bar-fg); }
+/* a group of buttons, one of them chosen: one frame, the chosen one inverse */
+:root[data-scheme="crt"] .seg { gap: 0; padding: 0; border: var(--crt-line); background: transparent; box-shadow: none; }
+:root[data-scheme="crt"] .seg button { background: transparent; color: var(--fg-2); font-weight: 400; box-shadow: none; }
+:root[data-scheme="crt"] .seg button + button { box-shadow: inset 1px 0 0 var(--line-1); }
+:root[data-scheme="crt"] .seg button.active { background: var(--crt-bar); color: var(--crt-bar-fg); font-weight: 700; box-shadow: none; }
+:root[data-scheme="crt"] :is(.filters, .subnav, .opts) button { background: transparent; color: var(--fg-2); box-shadow: none; }
+:root[data-scheme="crt"] :is(.filters, .subnav, .opts) button.active { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-scheme="crt"] .radio-options label { border-color: var(--line-2); background: transparent; }
+:root[data-scheme="crt"] .radio-options label.selected { border-color: var(--accent); background: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* ---- fields: a frame around what is typed, a solid double-weight frame while typing, the caret in the phosphor */
+:root[data-scheme="crt"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea, .field) {
+  background-color: var(--bg-4); color: var(--fg-1); border: var(--crt-line); box-shadow: none; transition: none; caret-color: var(--accent);
+}
+:root[data-scheme="crt"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); outline: none; }
+:root[data-scheme="crt"] :is(input, select, textarea):disabled { color: rgb(var(--crt-rgb) / .42); border-style: dashed; }
+:root[data-scheme="crt"] :is(input, textarea)::placeholder { color: var(--fg-3); opacity: 1; }
+/* a list box: its arrow is a small block chevron in the field's own colour */
+:root[data-scheme="crt"] select {
+  padding-right: 26px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 15px center, right 10px center; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+:root[data-scheme="crt"] select option { background: var(--bg-0); color: var(--fg-1); }
+/* the fields that are part of something larger stay bare */
+:root[data-scheme="crt"] :is(.chat-composer .composer-input textarea, .palette input) { border: 0; background: transparent; box-shadow: none; }
+:root[data-scheme="crt"] .menu input.ms { border: 0; border-bottom: var(--crt-line); background: var(--bg-0); box-shadow: none; }
+/* check boxes `[■]` and radio buttons `(●)`: a frame and, when set, a lit cell inside */
+:root[data-scheme="crt"] :is(input[type="checkbox"], input[type="radio"]) {
+  appearance: none; -webkit-appearance: none; flex: none; width: 14px; height: 14px; margin: 0; padding: 2px; border: 1px solid var(--line-3);
+  background: transparent content-box; vertical-align: -2px; cursor: pointer;
+}
+:root[data-scheme="crt"] :is(input[type="checkbox"], input[type="radio"]):checked { background-color: var(--accent); border-color: var(--accent); }
+:root[data-scheme="crt"] input[type="radio"] { border-radius: 50%; }
+:root[data-scheme="crt"] :is(input[type="checkbox"], input[type="radio"]):disabled { border-style: dashed; }
+:root[data-scheme="crt"] :is(input[type="checkbox"], input[type="radio"]):disabled:checked { background-color: rgb(var(--crt-rgb) / .42); }
+:root[data-scheme="crt"] :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline-offset: 2px; }
+@media (pointer: coarse) { :root[data-scheme="crt"] :is(input[type="checkbox"], input[type="radio"]) { width: 18px; height: 18px; padding: 3px; } }
+/* a switch `[■  ]` / `[  ■]`: a frame with a square knob; on, the frame fills with the phosphor (the hit area is the component's own) */
+:root[data-scheme="crt"] .switch { background: transparent; box-shadow: inset 0 0 0 1px var(--line-3); }
+:root[data-scheme="crt"] .switch::after { top: 4px; left: 4px; width: 12px; height: 12px; background: var(--line-3); box-shadow: none; }
+:root[data-scheme="crt"] .switch.on { background: var(--accent); box-shadow: none; }
+:root[data-scheme="crt"] .switch.on::after { background: var(--accent-fg); }
+:root[data-scheme="crt"] .acct-card .pool-switch::after { top: 3px; left: 3px; }
+@media (pointer: coarse) {
+  :root[data-scheme="crt"] button.switch, :root[data-scheme="crt"] button.switch.on { background: transparent; box-shadow: none; }
+  :root[data-scheme="crt"] .switch::before { background: transparent; box-shadow: inset 0 0 0 1px var(--line-3); }
+  :root[data-scheme="crt"] .switch.on::before { background: var(--accent); box-shadow: none; }
+  :root[data-scheme="crt"] .switch::after { top: 16px; left: 8px; }
+}
+
+/* ---- small parts: a status word is bracketed as a boot log prints it (`[ ok ]`); a counter is an inverse cell; a dot is a
+   square cell; an agent's mark sits in a thin frame of its own colour */
+:root[data-scheme="crt"] :is(.chip, .badge) { background: var(--crt-brackets), transparent; border-color: transparent; }
+:root[data-scheme="crt"] .count { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-scheme="crt"] .count.warn { background: var(--warn); color: var(--bg-0); }
+:root[data-scheme="crt"] kbd { background: transparent; border: var(--crt-line); color: var(--fg-2); }
+:root[data-scheme="crt"] :is(.dot.waiting, .dot.background) { box-shadow: none; }
+:root[data-scheme="crt"] .av { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent); }
+/* a meter: lit cells of the phosphor over dim cells, in a frame */
+:root[data-scheme="crt"] :is(.bar:has(> i), .lrow .bar) { height: 10px; padding: 1px; background: var(--crt-cells); border: var(--crt-line); }
+:root[data-scheme="crt"] :is(.bar, .lrow .bar) > i { background: repeating-linear-gradient(90deg, var(--accent) 0 5px, transparent 5px 7px); }
+:root[data-scheme="crt"] :is(.bar.warn, .lrow.warn .bar) > i { background: repeating-linear-gradient(90deg, var(--warn) 0 5px, transparent 5px 7px); }
+:root[data-scheme="crt"] :is(.bar.bad, .lrow.bad .bar) > i { background: repeating-linear-gradient(90deg, var(--bad) 0 5px, transparent 5px 7px); }
+:root[data-scheme="crt"] .bar.ok > i { background: repeating-linear-gradient(90deg, var(--ok) 0 5px, transparent 5px 7px); }
+@media (hover: hover) { :root[data-scheme="crt"] [data-tip]:hover::after { background: var(--bg-0); color: var(--fg-1); border: var(--crt-line); box-shadow: none; } }
+
+/* ---- the frame of the app: single lines between the rail, the side panel, the content and the inspector; the chosen place
+   in the rail and in the bottom bar of a phone is inverse */
+:root[data-scheme="crt"] :is(.rail, .panel) { border-right-color: var(--line-2); }
+:root[data-scheme="crt"] .inspector { border-left-color: var(--line-2); }
+:root[data-scheme="crt"] :is(.top, .inspector section) { border-bottom-color: var(--line-2); }
+:root[data-scheme="crt"] :is(.panel .p-foot, .tabbar) { border-top-color: var(--line-2); }
+:root[data-scheme="crt"] .rail .logo { box-shadow: none; }
+:root[data-scheme="crt"] :is(.rail .nav, .tabbar .tb) { color: var(--fg-2); }
+@media (hover: hover) { :root[data-scheme="crt"] .rail .nav:hover { background: transparent; color: var(--fg-1); box-shadow: inset 0 0 0 1px var(--line-2); } }
+:root[data-scheme="crt"] :is(.rail .nav, .tabbar .tb).active { background: var(--crt-bar); color: var(--crt-bar-fg); box-shadow: none; }
+:root[data-scheme="crt"] .rail .nav.active::before { content: none; }
+:root[data-scheme="crt"] :is(.rail .nav, .tabbar .tb).active .count { background: var(--crt-bar-fg); color: var(--crt-bar); }
+/* rows of the lists: a dim cell under the pointer, the chosen one inverse */
+:root[data-scheme="crt"] :is(.ws .wrow, .sess, .sess-more, .bline, .bsub, .bot-line, .panel .hits .hit):hover { background: var(--bg-3); }
+:root[data-scheme="crt"] :is(.sess.active, .bsub.on) { background: var(--crt-bar); color: var(--crt-bar-fg); border-color: transparent; box-shadow: none; }
+:root[data-scheme="crt"] :is(.sess.active, .bsub.on) :is(.t, .sub, .tm, svg, .wm, .av, .smark, .muted, .dim) { color: inherit; }
+:root[data-scheme="crt"] :is(.sess.active, .bsub.on) .av { box-shadow: none; }
+:root[data-scheme="crt"] .bline.on { background: var(--bg-3); box-shadow: none; }
+:root[data-scheme="crt"] .sess.active .wt { color: inherit; border-color: currentColor; }
+:root[data-scheme="crt"] :is(.sess.active, .bsub.on, .rt-item.active) .dot { box-shadow: 0 0 0 1px var(--crt-bar-fg); }
+:root[data-scheme="crt"] .sess.active::before { content: none; }
+
+/* ---- windows: a canvas card and the conversation are windows — a double frame and a title bar, inverse on the active one */
+:root[data-scheme="crt"] .card { border: 3px double var(--line-2); background: var(--bg-2); box-shadow: none; }
+:root[data-scheme="crt"] .card:hover { border-color: var(--line-3); }
+:root[data-scheme="crt"] .card.active { border-color: var(--accent); box-shadow: none; }
+:root[data-scheme="crt"] .c-head { border-bottom: var(--crt-line); background: transparent; }
+:root[data-scheme="crt"] .card.active .c-head { --ring: var(--crt-bar); }
+:root[data-scheme="crt"] .card.active .c-head, :root[data-scheme="crt"] .thread .t-head { background: var(--crt-bar); color: var(--crt-bar-fg); border-bottom-color: var(--crt-bar); }
+:root[data-scheme="crt"] :is(.card.active .c-head, .thread .t-head) :is(.ttl b, .ttl span, .handle, .fold, h2, .muted, .dim, .thread-summary, .meta, .smark, button, .chip, .badge) { color: inherit; }
+:root[data-scheme="crt"] .thread { border: var(--crt-window); }
+:root[data-scheme="crt"] .thread .t-head { margin: 0; padding: 3px 6px 3px 10px; min-height: 34px; }
+:root[data-scheme="crt"] .thread .t-head h2 { font-weight: 700; }
+:root[data-scheme="crt"] .thread .t-body { padding: 0 6px 6px; }
+:root[data-scheme="crt"] .group { border: 1px dashed var(--line-2); background: transparent; }
+/* tabs of a conversation: a strip over a line, the open one inverse */
+:root[data-scheme="crt"] .pane .tabs { border-bottom: var(--crt-line); }
+:root[data-scheme="crt"] .pane .tabs .tab { color: var(--fg-2); background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-scheme="crt"] .pane .tabs .tab.active { background: var(--crt-bar); color: var(--crt-bar-fg); }
+
+/* ---- the conversation: the agent writes straight on the screen; the owner's words stand on half-intensity cells; a tool is
+   a framed box with its output under a dashed rule; a question for the owner is a dialog in a double frame */
+:root[data-scheme="crt"] .chat .m { border-color: var(--line-1); background: transparent; }
+:root[data-scheme="crt"] .chat .m.agent { border-color: transparent; }
+:root[data-scheme="crt"] .chat .m.user { background: var(--bg-3); border-color: var(--line-2); }
+:root[data-scheme="crt"] .chat .m.tool { background: transparent; border-color: var(--line-2); }
+:root[data-scheme="crt"] .chat .m.tool.err { border-color: var(--bad); }
+:root[data-scheme="crt"] .chat .m.tool pre { background: transparent; border: 0; border-top: 1px dashed var(--line-2); }
+:root[data-scheme="crt"] :is(.chat .m.perm, .chat .m.sys.task.note, .chat .m.cmd) { background: transparent; border: var(--crt-window); }
+:root[data-scheme="crt"] :is(.chat .m.think .txt, .chat .m.bot-event .ev-text) { border-left: 1px dashed var(--line-2); }
+:root[data-scheme="crt"] .chat .m .ma { background: transparent; }
+@media (hover: hover) { :root[data-scheme="crt"] .chat .m .ma { background: var(--bg-0); } }
+:root[data-scheme="crt"] .chat .jump { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-scheme="crt"] :is(.chat .popup, .chat .modes, .syspop) { background: var(--bg-0); border: 1px solid var(--line-3); box-shadow: none; }
+:root[data-scheme="crt"] :is(.chat .popup .pi, .chat .modes .mode):is(:hover, .sel) { background: var(--crt-bar); color: var(--crt-bar-fg); }
+/* Markdown: inline code on a dim cell, a code block in a frame, a table drawn in lines with a double rule under its head, a
+   quote behind a double bar */
+:root[data-scheme="crt"] .md code { background: var(--bg-3); border: 0; }
+:root[data-scheme="crt"] :is(.md pre, .md .codebox) { background: transparent; border: var(--crt-line); }
+:root[data-scheme="crt"] .md .codebox > pre { border: 0; }
+:root[data-scheme="crt"] .md pre code { background: transparent; }
+:root[data-scheme="crt"] :is(.md .codebox > .cp, .md .diagram .dh button) { background: var(--crt-brackets), var(--bg-0); border: 0; color: var(--fg-2); }
+:root[data-scheme="crt"] .md :is(th, td) { border: var(--crt-line); }
+:root[data-scheme="crt"] .md th { background: transparent; border-bottom: var(--crt-window); }
+:root[data-scheme="crt"] .md blockquote { border-left: var(--crt-window); padding-left: 12px; }
+:root[data-scheme="crt"] :is(.md hr, hr) { border: 0; border-top: 1px dashed var(--line-2); }
+:root[data-scheme="crt"] .md .diagram { background: transparent; border: var(--crt-line); }
+/* the Git and Files tabs: lists and the diff in frames */
+:root[data-scheme="crt"] :is(.git .list, .git .diff) { border: var(--crt-line); background: transparent; }
+:root[data-scheme="crt"] .git .branch { border-color: transparent; background: var(--crt-brackets), transparent; }
+/* the composer: a frame that turns solid while typing; its controls are brackets, sending is inverse */
+:root[data-scheme="crt"] .chat-composer { border: var(--crt-line); background: var(--bg-4); }
+:root[data-scheme="crt"] .chat-composer:is(:focus-within, .dragging) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+:root[data-scheme="crt"] .composer-control { border-color: transparent; color: var(--fg-1); }
+:root[data-scheme="crt"] .composer-control.on { color: var(--crt-bar-fg); }
+:root[data-scheme="crt"] :is(.composer-notice, .composer-error, .editbar, .qcard, .load-warning, .draft-notice) { border: 1px solid currentColor; background: transparent; }
+:root[data-scheme="crt"] .load-warning { border-color: var(--warn); }
+
+/* ---- groups, pop-ups and dialogs: a group of settings is a frame; a menu is a framed list with the chosen line inverse; a
+   dialog, a toast or a sheet is a window in the double frame with an inverse title bar; behind it the screen dims */
+:root[data-scheme="crt"] :is(.card-s, .acct-card, .tbl, .detail, .mcp-row, .ntf-ch, .ntf-new, .start:not(.m), .host-cmd, .gflow, .note) { border: var(--crt-line); background: var(--bg-2); box-shadow: none; }
+:root[data-scheme="crt"] .rt-item { border: var(--crt-line); background: transparent; color: var(--fg-1); box-shadow: none; }
+@media (hover: hover) { :root[data-scheme="crt"] .rt-item:hover { border-color: var(--line-3); } }
+:root[data-scheme="crt"] .rt-item.active { background: var(--crt-bar); color: var(--crt-bar-fg); border-color: var(--crt-bar); box-shadow: none; }
+:root[data-scheme="crt"] .rt-item.active :is(.sub, .brief, .st, .muted, .dim) { color: inherit; }
+:root[data-scheme="crt"] thead th { background: var(--bg-1); border-bottom: var(--crt-window); color: var(--fg-2); }
+:root[data-scheme="crt"] td { border-bottom-color: var(--line-1); }
+:root[data-scheme="crt"] :is(tr.click:hover td, tr.open td) { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-scheme="crt"] :is(.menu, .dd-list) { border: 1px solid var(--line-3); background: var(--bg-0); box-shadow: none; padding: 3px; }
+:root[data-scheme="crt"] :is(.toast, .palette .box, .upd-banner, .ptt-pill, .mode-panel) { border: var(--crt-window); background: var(--bg-0); box-shadow: none; }
+:root[data-scheme="crt"] :is(.menu .mi, .palette .res .mi, .sheet .mi):is(:hover, .sel, :focus-visible) { background: var(--crt-bar); color: var(--crt-bar-fg); outline: none; }
+:root[data-scheme="crt"] :is(.menu .mi, .palette .res .mi, .sheet .mi):is(:hover, .sel, :focus-visible) :is(.k, .muted, .dim) { color: inherit; }
+:root[data-scheme="crt"] :is(.menu hr, .menu .mh.sub) { border-top: 1px dashed var(--line-2); }
+:root[data-scheme="crt"] .palette .q { border-bottom: var(--crt-line); }
+:root[data-scheme="crt"] .palette .foot { border-top: var(--crt-line); }
+:root[data-scheme="crt"] .toast .ic { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+/* dictation keeps its red while it records, the warning pill its red frame */
+:root[data-scheme="crt"] :is(.ptt-btn.on, .ptt.rec .ptt-btn) { background: var(--bad); color: var(--bg-0); }
+:root[data-scheme="crt"] .ptt-pill.rec { background: var(--bad); color: var(--bg-0); border-color: var(--bad); }
+:root[data-scheme="crt"] .ptt-pill.bad { color: var(--bad); border-color: var(--bad); }
+:root[data-scheme="crt"] :is(.rename-dlg, .bot-dlg) { padding: 0 0 14px; border: var(--crt-window); background: var(--bg-0); box-shadow: none; }
+:root[data-scheme="crt"] .rename-dlg form { padding: 0 14px; }
+:root[data-scheme="crt"] .rename-dlg h3 { margin: 0 -14px 10px; }
+:root[data-scheme="crt"] :is(.rename-dlg h3, .bot-dlg .dh) { padding: 3px 6px 3px 10px; min-height: 30px; background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-scheme="crt"] .bot-dlg .dh { margin: 0 0 10px; }
+:root[data-scheme="crt"] .bot-dlg > :not(.dh) { margin-left: 14px; margin-right: 14px; }
+:root[data-scheme="crt"] :is(.rename-dlg h3, .bot-dlg .dh) :is(button, .muted, .dim, svg) { color: inherit; }
+:root[data-scheme="crt"] .mode-panel .mp-head { background: var(--crt-bar); color: var(--crt-bar-fg); border-bottom: 0; }
+:root[data-scheme="crt"] .mode-panel .mp-head :is(.mp-engine, .mp-close, .muted, .dim) { color: inherit; }
+:root[data-scheme="crt"] .mode-panel .mp-grab { background: var(--crt-bar-fg); opacity: .6; }
+:root[data-scheme="crt"] :is(.mp-mode, .mp-step).on { background: var(--crt-bar); color: var(--crt-bar-fg); }
+:root[data-scheme="crt"] .mp-mode.on :is(.mp-desc, .mp-ic, .mp-mark, .muted) { color: inherit; background: transparent; }
+:root[data-scheme="crt"] .mp-steps { border: var(--crt-line); background: transparent; }
+:root[data-scheme="crt"] .mp-ic { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+:root[data-scheme="crt"] :is(.scrim, .insp-scrim, .sheet:not(.mode-panel), .palette, .rename-scrim, .bot-layer, .mp-backdrop) { background: var(--crt-veil); }
+:root[data-scheme="crt"] :is(.sheet:not(.mode-panel) .box, .bot-layer.as-sheet .box) { background: var(--bg-0); border: var(--crt-window); border-bottom: 0; box-shadow: none; }
+:root[data-scheme="crt"] :is(.sheet .grab, .bot-layer .grab) { height: 4px; background: transparent; border-top: 1px solid var(--line-3); border-bottom: 1px solid var(--line-3); }
+@media (max-width: 859px) { :root[data-scheme="crt"] .panel { border-right: var(--crt-window); } }
+@media (max-width: 1099px) { :root[data-scheme="crt"] .inspector { border-left: var(--crt-window); } }
+/* the appearance picker itself: the scheme cards are framed, the chosen one in the double frame */
+:root[data-scheme="crt"] .scheme-card { border: var(--crt-line); background: transparent; }
+:root[data-scheme="crt"] .scheme-card.selected { padding: 6px; border: 3px double var(--accent); box-shadow: none; }
+:root[data-scheme="crt"] .scheme-preview { box-shadow: inset 0 0 0 1px var(--line-1); }
+
+/* ---- paper: the bands of green-bar paper under every other row of a table and of a list of runs */
+:root[data-scheme="crt"][data-theme="light"] :is(.md, .tbl) tbody tr:nth-child(even) > td,
+:root[data-scheme="crt"][data-theme="light"] .runs .tr:nth-child(even) { background: var(--bg-3); }
+
+/* ---- scrollbars: a narrow track of dim cells and a block thumb */
+:root[data-scheme="crt"] ::-webkit-scrollbar { width: 10px; height: 10px; background: rgb(var(--crt-rgb) / .06); }
+:root[data-scheme="crt"] ::-webkit-scrollbar-thumb { background: rgb(var(--crt-rgb) / .45); border: 2px solid transparent; background-clip: padding-box; }
+:root[data-scheme="crt"] ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--crt-rgb) / .7); }
+:root[data-scheme="crt"] ::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) { :root[data-scheme="crt"] * { scrollbar-color: rgb(var(--crt-rgb) / .45) transparent; } }

@@ -22,7 +22,7 @@ login:
   user: null
 name: grav-2
 notes:
-- 'порт ${APP_PORT}:80 (grav-2) не публикуется: доступ только через edge/gate'
+- 'port ${APP_PORT}:80 (grav-2) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

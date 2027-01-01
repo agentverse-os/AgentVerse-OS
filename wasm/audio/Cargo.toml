@@ -1,0 +1,18 @@
+[package]
+name = "cloudos-audio"
+version = "0.1.0"
+edition = "2021"
+description = "AgentVerse OS: the sound of the Agents app inside its AudioWorklet — resampling with an anti-aliasing filter and a speech detector — audio.wasm"
+
+[lib]
+# cdylib — the module itself; rlib — so the tests of the same code run on the build machine
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+# The speech detector: a small neural network over 16 ms frames at 16 kHz, pure Rust, MIT OR Apache-2.0. Pinned: 1.2.2 is
+# from 2026-08-19 and builds with our compiler (its MSRV is 1.87); 2.0.0 is younger than two weeks and needs Rust 1.95.
+earshot = { version = "=1.2.2", default-features = false, features = ["libm"] }
+# The float functions without std (the kernel's sin, sqrt): the crate earshot itself takes for them. MIT, no
+# dependencies, 0.2.16 is from 2026-01-24.
+libm = "=0.2.16"

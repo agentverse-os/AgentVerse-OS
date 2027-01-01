@@ -39,19 +39,19 @@ route:
 schema: 1
 settings:
 - env: APP_ANYTHING_LLM_JWT_SECRET
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app anything llm jwt secret
   options: null
   required: false
   type: password
 - env: APP_ANYTHING_LLM_SIG_KEY
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app anything llm sig key
   options: null
   required: false
   type: password
 - env: APP_ANYTHING_LLM_SIG_SALT
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app anything llm sig salt
   options: null
   required: false

@@ -2,7 +2,7 @@
 name = "agentd"
 version = "0.1.0"
 edition = "2021"
-description = "AgentVerse OS: адаптер в workspace — PTY-демон, сессии агентов, файлы (ADR-006)"
+description = "AgentVerse OS: the adapter in a workspace — terminals, chats of the agents, files"
 license = "MIT"
 
 [[bin]]
@@ -25,6 +25,22 @@ portable-pty = "0.9"
 tokio-tungstenite = "0.29"   # CDP client to the workspace's headless Chromium (browser.rs); same version as in the core
 futures-util = "0.3"
 libc = "0.2"
+# logic shared with the services and the app: the masks for secrets a bot's memory and diary are closed with
+cloudos-shared = { path = "../shared", features = ["i18n"] }
+# `t!`, `said!`, `text!`: a text in the language of whoever reads it (shared/src/i18n.rs)
+cloudos-i18n-macros = { path = "../shared/macros" }
+
+# The way out of an engine's process during a conversation by voice (quietproxy.rs): a proxy on the loopback that reads the
+# addresses of the engine's requests and throws its usage metrics away. Not in the static build for an owner's servers: no
+# subscription is placed there, and a call needs one.
+[target.'cfg(not(target_env = "musl"))'.dependencies]
+hyper = { version = "1", features = ["http1", "client", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1"
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
 
 [profile.release]
 strip = true
@@ -32,3 +48,6 @@ lto = "thin"
 
 [dev-dependencies]
 serde_urlencoded = "0.7"
+# the routes of a bot's memory are called in the tests without a socket
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

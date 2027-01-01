@@ -50,25 +50,25 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: limesurvey-db'
+  hint: 'default: limesurvey-db'
   label: mysql database
   options: null
   required: false
   type: text
 - env: LIMESURVEY_ADMIN_USER
-  hint: 'по умолчанию: admin'
+  hint: 'default: admin'
   label: limesurvey admin user
   options: null
   required: false
   type: text
 - env: LIMESURVEY_ADMIN_NAME
-  hint: 'по умолчанию: Admin'
+  hint: 'default: Admin'
   label: limesurvey admin name
   options: null
   required: false
   type: text
 - env: LIMESURVEY_ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: limesurvey admin email
   options: null
   required: false

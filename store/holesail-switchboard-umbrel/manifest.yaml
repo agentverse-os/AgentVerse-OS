@@ -27,16 +27,16 @@ login:
   user: null
 name: holesail-switchboard-umbrel
 notes:
-- 'порт 3161:3161 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3162:3162 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3163:3163 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3164:3164 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3165:3165 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3166:3166 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3167:3167 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3168:3168 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3169:3169 (web) не публикуется: доступ только через edge/gate'
-- 'порт 3170:3170 (web) не публикуется: доступ только через edge/gate'
+- 'port 3161:3161 (web) is not published: access only through edge/gate'
+- 'port 3162:3162 (web) is not published: access only through edge/gate'
+- 'port 3163:3163 (web) is not published: access only through edge/gate'
+- 'port 3164:3164 (web) is not published: access only through edge/gate'
+- 'port 3165:3165 (web) is not published: access only through edge/gate'
+- 'port 3166:3166 (web) is not published: access only through edge/gate'
+- 'port 3167:3167 (web) is not published: access only through edge/gate'
+- 'port 3168:3168 (web) is not published: access only through edge/gate'
+- 'port 3169:3169 (web) is not published: access only through edge/gate'
+- 'port 3170:3170 (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

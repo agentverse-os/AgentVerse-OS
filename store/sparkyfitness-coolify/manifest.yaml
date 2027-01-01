@@ -61,37 +61,37 @@ route:
 schema: 1
 settings:
 - env: SPARKY_FITNESS_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: sparky fitness log level
   options: null
   required: false
   type: text
 - env: NODE_ENV
-  hint: 'по умолчанию: production'
+  hint: 'default: production'
   label: node env
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_DB_NAME
-  hint: 'по умолчанию: sparkyfitness'
+  hint: 'default: sparkyfitness'
   label: sparky fitness db name
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_DB_PORT
-  hint: 'по умолчанию: 5432'
+  hint: 'default: 5432'
   label: sparky fitness db port
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_APP_DB_USER
-  hint: 'по умолчанию: sparkyapp'
+  hint: 'default: sparkyapp'
   label: sparky fitness app db user
   options: null
   required: false
   type: text
 - env: ALLOW_PRIVATE_NETWORK_CORS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: allow private network cors
   options: null
   required: false
@@ -103,37 +103,37 @@ settings:
   required: false
   type: text
 - env: SPARKY_FITNESS_DISABLE_SIGNUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: sparky fitness disable signup
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_FORCE_EMAIL_LOGIN
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: sparky fitness force email login
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: sparky fitness admin email
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_EMAIL_HOST
-  hint: 'по умолчанию: smtp.gmail.com'
+  hint: 'default: smtp.gmail.com'
   label: sparky fitness email host
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_EMAIL_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: sparky fitness email port
   options: null
   required: false
   type: text
 - env: SPARKY_FITNESS_EMAIL_SECURE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: sparky fitness email secure
   options: null
   required: false
@@ -151,7 +151,7 @@ settings:
   required: false
   type: text
 - env: SPARKY_FITNESS_EMAIL_FROM
-  hint: 'по умолчанию: "Sparky Fitness <noreply@sparkyfitness.com>"'
+  hint: 'default: "Sparky Fitness <noreply@sparkyfitness.com>"'
   label: sparky fitness email from
   options: null
   required: false

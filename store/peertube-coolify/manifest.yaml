@@ -44,19 +44,19 @@ route:
 schema: 1
 settings:
 - env: PEERTUBE_WEBSERVER_PORT
-  hint: 'по умолчанию: 443'
+  hint: 'default: 443'
   label: peertube webserver port
   options: null
   required: false
   type: text
 - env: PEERTUBE_WEBSERVER_HTTPS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: peertube webserver https
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: peertube'
+  hint: 'default: peertube'
   label: postgres db
   options: null
   required: false

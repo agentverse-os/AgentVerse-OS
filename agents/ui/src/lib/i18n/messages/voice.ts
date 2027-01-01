@@ -1,7 +1,6 @@
 import { defineMessages } from '../define';
 
 // Voice: the dictation button (Mic.svelte) and the "Voice" tab in the settings
-// (docs/agents-ux.md §4.7)
 export default defineMessages({
   en: {
     'voice.noMicBlocked': 'The microphone is blocked for this site: click the icon to the left of the address → Microphone → Allow, then try again', 'voice.noMicSystem': 'The operating system does not let the browser use the microphone: allow it in the privacy settings', 'voice.noMicDevice': 'No microphone found', 'voice.micBusy': 'The microphone is busy in another app',

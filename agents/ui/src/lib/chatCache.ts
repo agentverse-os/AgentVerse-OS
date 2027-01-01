@@ -1,9 +1,10 @@
-// Conversation feed cache on the device (docs/agents-ux.md §4.3.16): IndexedDB "agents-chat", one record per session —
-// the last EVENTS events in lightweight form, the first and last numbers, the journal import_v and the schema version.
-// The truth is the journal on the server: on open the feed is drawn from the cache, and the socket with
-// `since=last_seq` sends the tail; an import_v mismatch or a last_seq smaller than the cache — the record is dropped.
-// Writes are delayed, not per event; a ceiling on the number of conversations (LRU).
+// Conversation feed cache on the device: IndexedDB "agents-chat", one record per session — the last EVENTS events in
+// lightweight form, the first and last numbers, the journal import_v and the schema version. The truth is the journal
+// on the server: on open the feed is drawn from the cache, and the socket with `since=last_seq` sends the tail; an
+// import_v mismatch or a last_seq smaller than the cache — the record is dropped. Writes are delayed, not per event; a
+// ceiling on the number of conversations (LRU).
 import type { SessionEvent } from './api';
+import { forgetting } from './ownerData';
 
 export const SCHEMA = 1;
 /** Cache window and page: 300 events ≈ 8–9 turns; no more than ~1 MB per session, no more than 40
@@ -63,7 +64,7 @@ export function tail(events: SessionEvent[]): SessionEvent[] {
 }
 
 export async function putChat(project: string, id: string, importV: number | string | null, events: SessionEvent[]): Promise<void> {
-  if (!events.length) return;
+  if (!events.length || forgetting()) return;   // (the session ended: nothing is put back, ownerData.ts)
   const ev = tail(events);
   const rec: CachedChat = { key: cacheKey(project, id), project, id, schema: SCHEMA, import_v: importV ?? null, first_seq: ev[0].seq, last_seq: ev[ev.length - 1].seq, events: ev, saved_at: Date.now() };
   await tx('readwrite', (st) => st.put(rec));
@@ -89,5 +90,5 @@ async function evict(): Promise<void> {
 export async function clearChatCache(): Promise<void> { await tx('readwrite', (st) => st.clear()); }
 
 /** How many conversations are in the cache (for
- *  "About" and e2e) */
+ *  "About") */
 export async function cacheCount(): Promise<number> { return (await tx<number>('readonly', (st) => st.count())) ?? 0; }

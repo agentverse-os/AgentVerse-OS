@@ -50,37 +50,37 @@ route:
 schema: 1
 settings:
 - env: WWW_USER_ID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: www user id
   options: null
   required: false
   type: text
 - env: WWW_GROUP_ID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: www group id
   options: null
   required: false
   type: text
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: dolibarr-db'
+  hint: 'default: dolibarr-db'
   label: mysql database
   options: null
   required: false
   type: text
 - env: DOLI_CRON
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: doli cron
   options: null
   required: false
   type: text
 - env: DOLI_INIT_DEMO
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: doli init demo
   options: null
   required: false
   type: text
 - env: DOLI_COMPANY_NAME
-  hint: 'по умолчанию: MyBigCompany'
+  hint: 'default: MyBigCompany'
   label: doli company name
   options: null
   required: false

@@ -37,13 +37,13 @@ route:
 schema: 1
 settings:
 - env: MEILI_NO_ANALYTICS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: meili no analytics
   options: null
   required: false
   type: text
 - env: MEILI_ENV
-  hint: 'по умолчанию: production'
+  hint: 'default: production'
   label: meili env
   options: null
   required: false

@@ -46,25 +46,25 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: sequin-db'
+  hint: 'default: sequin-db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: FEATURE_ACCOUNT_SELF_SIGNUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: feature account self signup
   options: null
   required: false
   type: text
 - env: SEQUIN_TELEMETRY_DISABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: sequin telemetry disabled
   options: null
   required: false
   type: text
 - env: CRASH_REPORTING_DISABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: crash reporting disabled
   options: null
   required: false

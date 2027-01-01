@@ -1,5 +1,5 @@
 [Unit]
-Description=AgentVerse OS: сервис «Агенты» (cloudos-agents)
+Description=AgentVerse OS: the Agents service (cloudos-agents)
 After=network-online.target cloudd.service
 Wants=network-online.target
 
@@ -13,6 +13,8 @@ Environment=AGENTS_LISTEN=127.0.0.1:7300
 Environment=AGENTS_SOCKET=/run/cloudos-edge/agents.sock
 Environment=CLOUDD_URL=http://127.0.0.1:7100
 Environment=AGENTS_DATA=/var/lib/cloudos/agents
+# the service peaks near 155 MB; the ceiling keeps what a workspace sends it from taking the host's memory
+MemoryMax=1G
 
 [Install]
 WantedBy=multi-user.target

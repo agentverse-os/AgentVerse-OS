@@ -1,9 +1,11 @@
-<!-- "Report to a channel" (docs/agents-ux.md §9.12.2): what a conversation, a workspace or a routine tells which channel.
-     One dialog for the whole app, above everything; every change is saved at once — there is nothing to confirm. -->
+<!-- "Report to a channel": what a conversation, a workspace or a routine tells which channel. One dialog for the whole
+     app, above everything; every change is saved at once — there is nothing to confirm. -->
 <script lang="ts">
   import { notify, kindName, kindIcon, type BindTarget } from '../notify.svelte';
   import type { NotifyBinding, NotifyChannel } from '../api';
-  import { ui } from '../state.svelte';
+  import { ui, data } from '../state.svelte';
+  import { threadsOf } from '../botThreads';
+  import { levelOf } from '../botJobsLite';
   import { t } from '../i18n';
   import { dialog } from './dialog';
   import Icon from '../Icon.svelte';
@@ -29,6 +31,13 @@
     const b = of(c); if (!b) return;
     void run(c, () => notify.bind({ ...base(c), when: b.when, content: b.content, reports: b.reports, away_only: b.away_only, ...p }));
   }
+  // a conversation of a bot with no project directory — its working directory is the whole home of the workspace, so a report it sends with its tool
+  // may carry any file there that is not hidden; said at the tick "reports" (an agent that knows the tool: `bot_reports` of the workspace's adapter)
+  const homeBot = $derived.by(() => {
+    const s = target.scope === 'session' ? target.session : null; if (!s) return false;
+    const b = data.bots.find(x => x.workspace === target.project && (x.chat_session === s || threadsOf(x).some(th => th.session === s)));
+    return !!b && !b.place.trim() && (levelOf(data.project(b.workspace), 'bot_reports') ?? 0) >= 1;
+  });
   const whenOf = (b?: NotifyBinding) => (!b ? 'off' : target.scope === 'session' ? b.when : 'on');
   function toSettings() { onclose(); ui.settingsTab = 'notify'; ui.section = 'settings'; }
 </script>
@@ -64,6 +73,7 @@
                 <label class="ntf-opt-check"><input type="checkbox" class="ntf-away" checked={b.away_only} onchange={(e) => patch(c, { away_only: e.currentTarget.checked })} /> {t('ntf.awayOnly')}</label>
               {:else}
                 <label class="ntf-opt-check"><input type="checkbox" class="ntf-reports" checked={b.reports} onchange={(e) => patch(c, { reports: e.currentTarget.checked })} /> {t('ntf.allowReports')}</label>
+                {#if homeBot}<p class="muted xs ntf-home" data-reports-home>{t('bj.rep.home')}</p>{/if}
                 {#if b.reports && !c.files}<p class="muted xs">{t('ntf.reportsNoFiles')}</p>{/if}
               {/if}
             {/if}
@@ -78,8 +88,8 @@
 </div>
 
 <style>
-  .ntf-scrim { position: fixed; inset: 0; z-index: 110; background: rgb(0 0 0 / .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 16px; }
-  .ntf-dlg { width: min(540px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 16px; border-radius: var(--r-3, 14px); background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: 0 18px 50px rgb(0 0 0 / .4); animation: pop var(--dur) ease-out; display: grid; gap: 10px; }
+  .ntf-scrim { position: fixed; inset: 0; z-index: 110; background: rgb(0 0 0 / .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: max(16px, var(--sat)) max(16px, var(--sar)) max(16px, var(--sab)) max(16px, var(--sal)); }
+  .ntf-dlg { width: min(540px, 100%); max-height: calc(100dvh - max(16px, var(--sat)) - max(16px, var(--sab))); overflow: auto; padding: 16px; border-radius: var(--r-3, 14px); background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: 0 18px 50px rgb(0 0 0 / .4); animation: pop var(--dur) ease-out; display: grid; gap: 10px; }
   .ntf-dlg h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
   .ntf-dlg p { margin: 0; }
   /* titles of conversations and names of channels are the owner's own words of any length */

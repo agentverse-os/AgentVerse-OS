@@ -25,7 +25,7 @@ login:
   user: umbrel
 name: wireguard-umbrel
 notes:
-- 'порт 51820:51820/udp (app) не публикуется: доступ только через edge/gate'
+- 'port 51820:51820/udp (app) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

@@ -50,22 +50,22 @@ fn is_public(ip: IpAddr) -> bool {
 
 /// URL check: http(s) only, the host resolves to public addresses.
 pub async fn check_url(url: &str) -> Result<reqwest::Url> {
-    let u = reqwest::Url::parse(url).map_err(|e| anyhow!("имя URL: {e}"))?;
+    let u = reqwest::Url::parse(url).map_err(|e| anyhow!(said!("the name in the URL: {e}")))?;
     if !matches!(u.scheme(), "http" | "https") {
-        bail!("имя URL: только http(s)");
+        bail!(said!("the name in the URL: http(s) only"));
     }
-    let host = u.host_str().ok_or_else(|| anyhow!("имя URL: нет хоста"))?.to_string();
+    let host = u.host_str().ok_or_else(|| anyhow!(said!("the name in the URL: no host")))?.to_string();
     let port = u.port_or_known_default().unwrap_or(443);
-    let addrs = tokio::net::lookup_host((host.as_str(), port)).await.map_err(|e| anyhow!("имя URL: {host}: {e}"))?;
+    let addrs = tokio::net::lookup_host((host.as_str(), port)).await.map_err(|e| anyhow!(said!("the name in the URL: {host}: {e}")))?;
     let mut any = false;
     for a in addrs {
         any = true;
         if !is_public(a.ip()) {
-            bail!("имя URL: {host} указывает во внутреннюю сеть");
+            bail!(said!("the name in the URL: {host} points into the internal network"));
         }
     }
     if !any {
-        bail!("имя URL: {host} не резолвится");
+        bail!(said!("the name in the URL: {host} does not resolve"));
     }
     Ok(u)
 }
@@ -82,8 +82,8 @@ impl Feeds {
         let feed = match client.get(u).send().await.and_then(|r| r.error_for_status()) {
             Ok(r) => {
                 let bytes = r.bytes().await?;
-                if bytes.len() > 4 * 1024 * 1024 { bail!("лента больше 4 MB"); }
-                let parsed = feed_rs::parser::parse(&bytes[..]).map_err(|e| anyhow!("разбор ленты: {e}"))?;
+                if bytes.len() > 4 * 1024 * 1024 { bail!(said!("the feed is larger than 4 MB")); }
+                let parsed = feed_rs::parser::parse(&bytes[..]).map_err(|e| anyhow!(said!("reading the feed: {e}")))?;
                 let title = parsed.title.map(|t| t.content).unwrap_or_else(|| url.to_string());
                 let items = parsed.entries.into_iter().take(50).map(|e| {
                     let summary_html = e.summary.as_ref().map(|s| s.content.clone());
@@ -135,7 +135,7 @@ impl Feeds {
 
     /// City geocoding (Open-Meteo).
     pub async fn geocode(&self, q: &str) -> Result<serde_json::Value> {
-        let url = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=5&language=ru&format=json", urlencoding::encode(q));
+        let url = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=5&language={}&format=json", urlencoding::encode(q), crate::i18n::lang().code());
         Ok(reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).build()?.get(&url).send().await?.error_for_status()?.json().await?)
     }
 }

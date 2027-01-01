@@ -24,7 +24,7 @@ login:
   user: null
 name: forgejo
 notes:
-- 'порт 222→22 (forgejo) не публикуется: доступ только через edge/gate'
+- 'port 222→22 (forgejo) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

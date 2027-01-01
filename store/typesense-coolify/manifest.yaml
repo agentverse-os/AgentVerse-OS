@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: TYPESENSE_ENABLE_CORS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: typesense enable cors
   options: null
   required: false

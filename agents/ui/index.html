@@ -1,15 +1,25 @@
 <!doctype html>
-<html lang="ru" data-theme="dark" data-scheme="classic" data-density="normal" data-accent="scheme" data-ui-font="inter" data-code-font="jetbrains">
+<html lang="en" data-theme="dark" data-scheme="classic" data-density="normal" data-accent="scheme" data-ui-font="inter" data-code-font="jetbrains">
 <head>
   <meta charset="utf-8">
+  <script>
+    // One installed app, two modes: it starts here, in "Agents" — the start_url of the manifest
+    // carries src=pwa. When the Desktop mode was chosen on this device, hand over to "/" before anything is drawn. Only
+    // the start of the installed app looks at the choice: a link, a shortcut, a notification open what they name.
+    try { if (new URLSearchParams(location.search).get('src') === 'pwa' && localStorage.getItem('cloudos.app.mode') === 'desktop') location.replace('/'); } catch (e) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0a0c10">
-  <title>Агенты · AgentVerse OS</title>
+  <title>AgentVerse OS · Agents</title>
   <link rel="icon" href="/agents/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/agents/apple-touch-icon.png">
-  <!-- PWA: its own manifest with scope /agents/ — Chrome offers "Install app" separately from Desktop (scope /) -->
-  <link rel="manifest" href="/agents/manifest.webmanifest">
+  <!-- PWA: one manifest for the whole app, the root one. On the main address it is the manifest the
+       Desktop build makes (scope "/", both modes). On the separate address of "Agents" there is no Desktop: the
+       service answers the same path with the manifest of "Agents" alone (public/manifest.webmanifest), so an app
+       installed from there stays what it was. `vite-ignore`: without it the build prefixes the address with the base of this
+       app (/agents/) — a file of that name lies in public/ — and the page links its own manifest again. -->
+  <link rel="manifest" href="/manifest.webmanifest" vite-ignore>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Agents">
@@ -19,16 +29,35 @@
   <script>
     // the theme before the first frame: so the page does not flash light/dark
     try {
-      var choices = { theme: ['dark', 'light', 'system'], scheme: ['classic', 'graphite', 'nord', 'dracula', 'monokai', 'solarized', 'contrast', 'matrix', 'cyber'], accent: ['scheme', 'blue', 'violet', 'green', 'orange'], density: ['normal', 'compact'], uiFont: ['inter', 'system', 'humanist', 'mono'], codeFont: ['jetbrains', 'system', 'consolas'], textTone: ['soft', 'warm', 'cool', 'scheme', 'custom'], textWeight: ['normal', 'medium'] };
+      var choices = { theme: ['dark', 'light', 'system'], scheme: ['classic', 'graphite', 'nord', 'dracula', 'monokai', 'solarized', 'contrast', 'matrix', 'cyber', 'retro', 'crt'], accent: ['scheme', 'blue', 'violet', 'green', 'orange'], density: ['normal', 'compact'], uiFont: ['inter', 'system', 'humanist', 'mono'], codeFont: ['jetbrains', 'system', 'consolas'], textTone: ['soft', 'warm', 'cool', 'scheme', 'custom'], textWeight: ['normal', 'medium'] };
       var root = document.documentElement;
       Object.keys(choices).forEach(function (key) {
         var stored = localStorage.getItem('agents.' + key);
         root.dataset[key] = choices[key].indexOf(stored) >= 0 ? stored : choices[key][0];
       });
+      // the scheme and the mode shared with the Desktop of the same address (prefs.svelte.ts, LINK_KEY) win over the own keys
+      try {
+        var link = JSON.parse(localStorage.getItem('cloudos.scheme.v1') || 'null') || {};
+        if (choices.scheme.indexOf(link.scheme) >= 0 && link.schemeAt > 0) root.dataset.scheme = link.scheme;
+        if (choices.theme.indexOf(link.mode) >= 0 && link.modeAt > 0) root.dataset.theme = link.mode;
+      } catch (e) {}
       if (root.dataset.theme === 'system') root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       root.style.colorScheme = root.dataset.theme;
       root.style.setProperty('--text-weight', root.dataset.textWeight === 'medium' ? '500' : '400');
       root.style.setProperty('--strong-weight', root.dataset.textWeight === 'medium' ? '700' : '600');
+    } catch (e) {}
+    // a fold before the first frame too (part v3-4): two pages side by side — "book", one half above the other — "tabletop"; a page
+    // narrower than 300 px, a half lower than 240 px above the fold or 200 px under it is no page. src/lib/fold.svelte.ts reads it the
+    // same way and follows it while the app runs: keep the two in step.
+    try {
+      var froot = document.documentElement, mm = function (q) { try { return matchMedia(q).matches; } catch (e) { return false; } };
+      var ruler = function (expr) { var d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;height:0;width:' + expr; froot.appendChild(d); var w = d.getBoundingClientRect().width; d.remove(); return w; };
+      var W = froot.clientWidth || innerWidth, H = innerHeight, span = null, at = 0, size = 0;
+      if (mm('(horizontal-viewport-segments: 2)')) { var fx = ruler('env(viewport-segment-right 0 0, 0px)'), fl = ruler('env(viewport-segment-left 1 0, 0px)'); if (fx > 0 && fl >= fx) { span = 'book'; at = fx; size = fl - fx; } }
+      else if (mm('(vertical-viewport-segments: 2)')) { var fy = ruler('env(viewport-segment-bottom 0 0, 0px)'), ft = ruler('env(viewport-segment-top 0 1, 0px)'); if (fy > 0 && ft >= fy) { span = 'tabletop'; at = fy; size = ft - fy; } }
+      if (span === 'book' && (at < 300 || W - at - size < 300)) span = null;
+      if (span === 'tabletop' && (at < 240 || H - at - size < 200)) span = null;
+      if (span) { froot.dataset.span = span; froot.style.setProperty(span === 'book' ? '--fold-x' : '--fold-y', Math.round(at) + 'px'); froot.style.setProperty(span === 'book' ? '--fold-w' : '--fold-h', Math.round(size) + 'px'); }
     } catch (e) {}
   </script>
 </head>

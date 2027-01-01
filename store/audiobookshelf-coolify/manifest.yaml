@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: TIMEZONE
-  hint: 'по умолчанию: America/Toronto'
+  hint: 'default: America/Toronto'
   label: timezone
   options: null
   required: false

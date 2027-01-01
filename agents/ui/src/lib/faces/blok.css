@@ -1,0 +1,156 @@
+/* "Blocks" (faces/blok.ts): the moves of the set. A creature moves as a sprite does — by whole cells (4 units of the 40
+   × 40 box) and in steps (`steps(1, end)`: each key frame holds until the next), its parts shown or hidden as frames.
+   How high the whole avatar hops is a share of it times `--tamp`; only transform and opacity change, and every move ends
+   where it began. Global CSS imported once by BotAvatar.svelte; `data-anim` is put on the avatar for one run of a move
+   (avatarLife.ts). */
+
+/* what shows only in a move: a frame of a trick, the lids */
+.bot-ava[data-set='blok'] :is(.b-alt, .b-lid) { opacity: 0; }
+/* the hat turns over about its middle, which is a corner of the grid, so that a quarter turn lands its cells on cells */
+.bot-ava[data-set='blok'] .b-hat { transform-box: view-box; transform-origin: 20px 8px; }
+/* The strips under the meetings of parts that a trick moves apart or hides (`b-joint`, blok.ts) are taken away for as
+   long as the parts are not in their places: else a strip would show where a part has gone. Each one's window, below. */
+.bot-ava[data-anim='own'][data-look='bkbunny'] .b-joint { animation: blok-joint-8-92 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkfrog'] .b-joint { animation: blok-joint-10-84 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkchick'] .b-joint { animation: blok-joint-8-86 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkdino'] .b-joint { animation: blok-joint-8-70 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkmush'] .b-joint { animation: blok-joint-8-76 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkcactus'] .b-joint { animation: blok-joint-10-82 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkgnome'] .b-joint { animation: blok-joint-8-74 1.6s steps(1, end); }
+@keyframes blok-joint-8-92 { 0% { opacity: 1; } 8% { opacity: 0; } 92% { opacity: 1; } }
+@keyframes blok-joint-10-84 { 0% { opacity: 1; } 10% { opacity: 0; } 84% { opacity: 1; } }
+@keyframes blok-joint-8-86 { 0% { opacity: 1; } 8% { opacity: 0; } 86% { opacity: 1; } }
+@keyframes blok-joint-8-70 { 0% { opacity: 1; } 8% { opacity: 0; } 70% { opacity: 1; } }
+@keyframes blok-joint-8-76 { 0% { opacity: 1; } 8% { opacity: 0; } 76% { opacity: 1; } }
+@keyframes blok-joint-10-82 { 0% { opacity: 1; } 10% { opacity: 0; } 82% { opacity: 1; } }
+@keyframes blok-joint-8-74 { 0% { opacity: 1; } 8% { opacity: 0; } 74% { opacity: 1; } }
+
+/* the small move: a lid of the body's tone closes each eye for a moment (once, or twice); a screen's lit eyes go out */
+.bot-ava[data-set='blok'][data-anim='blink'] .b-lid { animation: blok-shut .24s steps(1, end); }
+.bot-ava[data-set='blok'][data-anim='blink2'] .b-lid { animation: blok-shut2 .58s steps(1, end); }
+.bot-ava[data-set='blok'][data-anim='blink'] .b-lit { animation: blok-out .24s steps(1, end); }
+.bot-ava[data-set='blok'][data-anim='blink2'] .b-lit { animation: blok-out2 .58s steps(1, end); }
+@keyframes blok-shut { 0% { opacity: 0; } 16% { opacity: 1; } 84% { opacity: 0; } }
+@keyframes blok-shut2 { 0% { opacity: 0; } 8% { opacity: 1; } 34% { opacity: 0; } 62% { opacity: 1; } 88% { opacity: 0; } }
+@keyframes blok-out { 0% { opacity: 1; } 16% { opacity: 0; } 84% { opacity: 1; } }
+@keyframes blok-out2 { 0% { opacity: 1; } 8% { opacity: 0; } 34% { opacity: 1; } 62% { opacity: 0; } 88% { opacity: 1; } }
+
+/* the general tricks: the box jumps, squashes and sways as every avatar's does, but a block fellow turns by quarter
+   turns, as a sprite turns — a cell stays a cell, and a creature that fills its box to the corners swings none of them
+   past the room above or beside it; a dance sways without a tilt */
+.bot-ava[data-set='blok'][data-anim='flip'] .k-root { animation: blok-turn 1.3s steps(1, end); }
+.bot-ava[data-set='blok'][data-anim='roll'] .k-root { animation: blok-roll 1.6s steps(1, end); }
+.bot-ava[data-set='blok'][data-anim='dance'] .k-root { animation: none; }
+@keyframes blok-turn { 0% { transform: none; } 22% { transform: rotate(calc(var(--fa-side, 1) * 90deg)); } 34% { transform: rotate(calc(var(--fa-side, 1) * 180deg)); } 46% { transform: rotate(calc(var(--fa-side, 1) * 270deg)); } 58% { transform: none; } }
+@keyframes blok-roll { 0% { transform: none; } 16% { transform: rotate(-90deg); } 26% { transform: rotate(-180deg); } 36% { transform: rotate(-270deg); } 46% { transform: none; } 62% { transform: rotate(90deg); } 70% { transform: rotate(180deg); } 79% { transform: rotate(270deg); } 88% { transform: none; } }
+
+/* each one's own trick */
+/* the bunny dips and drops its left ear, then its right one, and hops with both ears up tall */
+.bot-ava[data-anim='own'][data-look='bkbunny'] > svg { animation: blok-bunny-hop 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkbunny'] .b-main { animation: blok-bunny-dip 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkbunny'] .b-ears { animation: blok-bunny-dip 1.5s steps(1, end), blok-bunny-ears 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkbunny'] .b-flopl { animation: blok-bunny-dip 1.5s steps(1, end), blok-bunny-flopl 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkbunny'] .b-flopr { animation: blok-bunny-dip 1.5s steps(1, end), blok-bunny-flopr 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkbunny'] .b-tall { animation: blok-bunny-tall 1.5s steps(1, end); }
+@keyframes blok-bunny-dip { 0% { transform: none; } 8% { transform: translateY(4px); } 24% { transform: none; } 36% { transform: translateY(4px); } 52% { transform: none; } 84% { transform: translateY(4px); } 92% { transform: none; } }
+@keyframes blok-bunny-ears { 0% { opacity: 1; } 8% { opacity: 0; } 24% { opacity: 1; } 36% { opacity: 0; } 52% { opacity: 1; } 62% { opacity: 0; } 84% { opacity: 1; } }
+@keyframes blok-bunny-flopl { 0% { opacity: 0; } 8% { opacity: 1; } 24% { opacity: 0; } }
+@keyframes blok-bunny-flopr { 0% { opacity: 0; } 36% { opacity: 1; } 52% { opacity: 0; } }
+@keyframes blok-bunny-tall { 0% { opacity: 0; } 62% { opacity: 1; } 84% { opacity: 0; } }
+@keyframes blok-bunny-hop { 0% { transform: none; } 62% { transform: translateY(calc(var(--tamp, 1) * -10%)); } 68% { transform: translateY(calc(var(--tamp, 1) * -20%)); } 78% { transform: translateY(calc(var(--tamp, 1) * -10%)); } 84% { transform: none; } }
+
+/* the frog crouches, leaps high with its legs stretched and its eyes shut, and lands in a crouch */
+.bot-ava[data-anim='own'][data-look='bkfrog'] > svg { animation: blok-frog-leap 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkfrog'] .b-main { animation: blok-frog-crouch 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkfrog'] .b-legs { animation: blok-frog-legs 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkfrog'] .b-leap { animation: blok-frog-air 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkfrog'] .b-lid { animation: blok-frog-air 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkfrog'] .b-knee { animation: blok-frog-knee 1.4s steps(1, end); }
+@keyframes blok-frog-leap { 0% { transform: none; } 22% { transform: translateY(calc(var(--tamp, 1) * -10%)); } 28% { transform: translateY(calc(var(--tamp, 1) * -20%)); } 34% { transform: translateY(calc(var(--tamp, 1) * -30%)); } 40% { transform: translateY(calc(var(--tamp, 1) * -40%)); } 54% { transform: translateY(calc(var(--tamp, 1) * -30%)); } 60% { transform: translateY(calc(var(--tamp, 1) * -20%)); } 66% { transform: translateY(calc(var(--tamp, 1) * -10%)); } 72% { transform: none; } }
+@keyframes blok-frog-crouch { 0% { transform: none; } 10% { transform: translateY(4px); } 22% { transform: none; } 72% { transform: translateY(4px); } 84% { transform: none; } }
+@keyframes blok-frog-legs { 0% { opacity: 1; } 22% { opacity: 0; } 72% { opacity: 1; } }
+@keyframes blok-frog-air { 0% { opacity: 0; } 22% { opacity: 1; } 72% { opacity: 0; } }
+@keyframes blok-frog-knee { 0% { opacity: 0; } 10% { opacity: 1; } 22% { opacity: 0; } 72% { opacity: 1; } 84% { opacity: 0; } }
+
+/* the chick pecks the ground three times, its eyes shut, the last time deepest; its legs stay where they stand */
+.bot-ava[data-anim='own'][data-look='bkchick'] .b-main { animation: blok-chick-peck 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkchick'] .b-lid { animation: blok-chick-shut 1.4s steps(1, end); }
+@keyframes blok-chick-shut { 0% { opacity: 0; } 8% { opacity: 1; } 20% { opacity: 0; } 32% { opacity: 1; } 44% { opacity: 0; } 58% { opacity: 1; } 78% { opacity: 0; } }
+@keyframes blok-chick-peck { 0% { transform: none; } 8% { transform: translate(4px, 4px); } 20% { transform: none; } 32% { transform: translate(4px, 4px); } 44% { transform: none; } 58% { transform: translate(4px, 4px); } 64% { transform: translate(4px, 8px); } 78% { transform: translate(4px, 4px); } 86% { transform: none; } }
+
+/* the bear raises a paw and waves three times, rocking from foot to foot */
+.bot-ava[data-anim='own'][data-look='bkbear'] .k-body { animation: blok-bear-rock 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkbear'] .b-up1 { animation: blok-bear-up1 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkbear'] .b-up2 { animation: blok-bear-up2 1.5s steps(1, end); }
+@keyframes blok-bear-rock { 0% { transform: none; } 22% { transform: translateX(-4px); } 34% { transform: none; } 46% { transform: translateX(-4px); } 58% { transform: none; } 70% { transform: translateX(-4px); } 82% { transform: none; } }
+@keyframes blok-bear-up1 { 0% { opacity: 0; } 10% { opacity: 1; } 22% { opacity: 0; } 34% { opacity: 1; } 46% { opacity: 0; } 58% { opacity: 1; } 70% { opacity: 0; } 82% { opacity: 1; } 90% { opacity: 0; } }
+@keyframes blok-bear-up2 { 0% { opacity: 0; } 22% { opacity: 1; } 34% { opacity: 0; } 46% { opacity: 1; } 58% { opacity: 0; } 70% { opacity: 1; } 82% { opacity: 0; } }
+
+/* the dino walks a step on, nods its long neck twice, and walks back */
+.bot-ava[data-anim='own'][data-look='bkdino'] .k-body { animation: blok-dino-walk 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkdino'] .b-neck { animation: blok-dino-nod 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkdino'] .b-legs { animation: blok-dino-legs 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkdino'] .b-strida { animation: blok-dino-strida 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkdino'] .b-stridb { animation: blok-dino-stridb 1.6s steps(1, end); }
+@keyframes blok-dino-walk { 0% { transform: none; } 18% { transform: translateX(4px); } 70% { transform: none; } }
+@keyframes blok-dino-nod { 0% { transform: none; } 30% { transform: translateY(4px); } 40% { transform: none; } 48% { transform: translateY(4px); } 58% { transform: none; } }
+@keyframes blok-dino-legs { 0% { opacity: 1; } 8% { opacity: 0; } 18% { opacity: 1; } 60% { opacity: 0; } 70% { opacity: 1; } }
+@keyframes blok-dino-strida { 0% { opacity: 0; } 8% { opacity: 1; } 18% { opacity: 0; } }
+@keyframes blok-dino-stridb { 0% { opacity: 0; } 60% { opacity: 1; } 70% { opacity: 0; } }
+
+/* the mushroom's cap bounces on its stem: squashes down with its eyes shut, springs up two cells as the stem stretches,
+   again */
+.bot-ava[data-anim='own'][data-look='bkmush'] .b-cap { animation: blok-mush-cap 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkmush'] .b-lid { animation: blok-mush-shut 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkmush'] .b-neck1 { animation: blok-mush-neck1 1.4s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkmush'] .b-neck2 { animation: blok-mush-neck2 1.4s steps(1, end); }
+@keyframes blok-mush-cap { 0% { transform: none; } 8% { transform: translateY(4px); } 18% { transform: translateY(-4px); } 26% { transform: translateY(-8px); } 40% { transform: translateY(-4px); } 48% { transform: none; } 56% { transform: translateY(4px); } 66% { transform: translateY(-4px); } 76% { transform: none; } }
+@keyframes blok-mush-shut { 0% { opacity: 0; } 8% { opacity: 1; } 18% { opacity: 0; } 56% { opacity: 1; } 66% { opacity: 0; } }
+@keyframes blok-mush-neck1 { 0% { opacity: 0; } 18% { opacity: 1; } 26% { opacity: 0; } 40% { opacity: 1; } 48% { opacity: 0; } 66% { opacity: 1; } 76% { opacity: 0; } }
+@keyframes blok-mush-neck2 { 0% { opacity: 0; } 26% { opacity: 1; } 40% { opacity: 0; } }
+
+/* the screen: its face goes off, a cursor blinks, a line is typed, the screen flashes and the fellow hops, the face is back */
+.bot-ava[data-anim='own'][data-look='bkscreen'] > svg { animation: blok-screen-hop 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkscreen'] :is(.b-lit, .b-mouth) { animation: blok-screen-face 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkscreen'] .b-cur { animation: blok-screen-cur 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkscreen'] .b-typed1 { animation: blok-screen-typed1 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkscreen'] .b-typed2 { animation: blok-screen-typed2 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkscreen'] .b-flash { animation: blok-screen-flash 1.6s steps(1, end); }
+@keyframes blok-screen-face { 0% { opacity: 1; } 8% { opacity: 0; } 76% { opacity: 1; } }
+@keyframes blok-screen-cur { 0% { opacity: 0; } 8% { opacity: 1; } 16% { opacity: 0; } 24% { opacity: 1; } 32% { opacity: 0; } }
+@keyframes blok-screen-typed1 { 0% { opacity: 0; } 32% { opacity: 1; } 42% { opacity: 0; } }
+@keyframes blok-screen-typed2 { 0% { opacity: 0; } 42% { opacity: 1; } 56% { opacity: 0; } }
+@keyframes blok-screen-flash { 0% { opacity: 0; } 56% { opacity: 1; } 64% { opacity: 0; } 68% { opacity: 1; } 76% { opacity: 0; } }
+@keyframes blok-screen-hop { 0% { transform: none; } 56% { transform: translateY(calc(var(--tamp, 1) * -10%)); } 64% { transform: translateY(calc(var(--tamp, 1) * -20%)); } 70% { transform: translateY(calc(var(--tamp, 1) * -10%)); } 76% { transform: none; } }
+
+/* the cactus lifts its arms, a bud comes out on its top and opens into a flower, which closes again */
+.bot-ava[data-anim='own'][data-look='bkcactus'] > svg { animation: blok-cactus-hop 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkcactus'] .b-arms { animation: blok-cactus-arms 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkcactus'] .b-bud { animation: blok-cactus-bud 1.5s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkcactus'] .b-flower { animation: blok-cactus-flower 1.5s steps(1, end); }
+@keyframes blok-cactus-arms { 0% { transform: none; } 10% { transform: translateY(-4px); } 82% { transform: none; } }
+@keyframes blok-cactus-bud { 0% { opacity: 0; } 20% { opacity: 1; } 32% { opacity: 0; } 70% { opacity: 1; } 82% { opacity: 0; } }
+@keyframes blok-cactus-flower { 0% { opacity: 0; } 32% { opacity: 1; } 70% { opacity: 0; } }
+@keyframes blok-cactus-hop { 0% { transform: none; } 32% { transform: translateY(calc(var(--tamp, 1) * -10%)); } 42% { transform: none; } }
+
+/* the gnome throws its hat up, the hat turns over in the air — whole cells up, quarter turns, at both heights of a trick
+   (--tamp 1 and .5) — and the gnome catches it with both hands; its bare pate shows while the hat is up */
+.bot-ava[data-anim='own'][data-look='bkgnome'] .b-hat { animation: blok-gnome-hat 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkgnome'] .b-catch { animation: blok-gnome-hands 1.6s steps(1, end), blok-gnome-squat 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkgnome'] .b-main { animation: blok-gnome-squat 1.6s steps(1, end); }
+.bot-ava[data-anim='own'][data-look='bkgnome'] .b-pate { animation: blok-gnome-pate 1.6s steps(1, end), blok-gnome-squat 1.6s steps(1, end); }
+@keyframes blok-gnome-hat {
+  0% { transform: none; }
+  8% { transform: translateY(4px); }
+  16% { transform: translateY(calc(var(--tamp, 1) * -8px)); }
+  24% { transform: translateY(calc(var(--tamp, 1) * -16px)) rotate(90deg); }
+  34% { transform: translateY(calc(var(--tamp, 1) * -24px)) rotate(180deg); }
+  46% { transform: translateY(calc(var(--tamp, 1) * -16px)) rotate(270deg); }
+  56% { transform: translateY(calc(var(--tamp, 1) * -8px)) rotate(360deg); }
+  64% { transform: translateY(4px); }
+  74% { transform: none; }
+}
+
+@keyframes blok-gnome-squat { 0% { transform: none; } 8% { transform: translateY(4px); } 16% { transform: none; } 64% { transform: translateY(4px); } 74% { transform: none; } }
+@keyframes blok-gnome-pate { 0% { opacity: 0; } 16% { opacity: 1; } 64% { opacity: 0; } }
+@keyframes blok-gnome-hands { 0% { opacity: 0; } 8% { opacity: 1; } 24% { opacity: 0; } 46% { opacity: 1; } 74% { opacity: 0; } }

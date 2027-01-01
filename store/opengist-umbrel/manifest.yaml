@@ -27,7 +27,7 @@ login:
   user: null
 name: opengist-umbrel
 notes:
-- 'порт 2224:2224 (server) не публикуется: доступ только через edge/gate'
+- 'port 2224:2224 (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

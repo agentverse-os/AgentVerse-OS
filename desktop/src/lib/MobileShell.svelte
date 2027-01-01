@@ -10,7 +10,8 @@
   import StartMenu from './StartMenu.svelte';
   import AppIcon, { refOf, winIcon } from './AppIcon.svelte';
   import Glyph from './Glyph.svelte';
-  import type { Appearance } from './theme';
+  import { pickMode, type Appearance } from './theme';
+  import { toAgentsMode } from './mode';
   let { appearance = $bindable(), status }: { appearance: Appearance; status: SystemStatus | null } = $props();
   let apps = $state<AppView[]>([]);
   let projects = $state<ProjectView[]>([]);
@@ -32,7 +33,9 @@
     <span class="clock">{time}</span>
     <span class="muted date">{now.toLocaleDateString(i18n.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
     <span class="spacer"></span>
-    <button class="ico plain" title={t('shell.theme')} aria-label={t('shell.theme')} onclick={() => appearance = { ...appearance, mode: appearance.mode === 'light' ? 'dark' : 'light' }}><Glyph name={appearance.mode === 'light' ? 'sun' : 'moon'} size={19} /></button>
+    <!-- the other mode of the app: on a phone this is the way back to "Agents" -->
+    <button class="ico plain mode" title={t('shell.modeAgentsHint')} aria-label={t('shell.modeAgentsHint')} onclick={toAgentsMode}><Glyph name="swap" size={18} /><span class="ml">{t('shell.modeAgents')}</span></button>
+    <button class="ico plain" title={t('shell.theme')} aria-label={t('shell.theme')} onclick={() => appearance = pickMode(appearance, appearance.mode === 'light' ? 'dark' : 'light')}><Glyph name={appearance.mode === 'light' ? 'sun' : 'moon'} size={19} /></button>
     <button class="ico plain" title={t('shell.healthLow')} aria-label={t('shell.healthLow')} onclick={() => wm.openSys('system')}><span class="dot" class:ok={bad === 0} class:bad={bad > 0}></span></button>
   </header>
 
@@ -75,6 +78,8 @@
     <button class="nb" onclick={home} title={t('shell.navHome')} aria-label={t('shell.navHome')}><Glyph name="home" size={23} /></button>
     <button class="nb" onclick={() => { recents = !recents; wm.startOpen = false; }} title={t('shell.recents')} aria-label={t('shell.recents')} class:active={recents}><Glyph name="recents" size={22} />{#if wm.wins.length}<span class="cnt">{wm.wins.length}</span>{/if}</button>
     <span class="railclock">{time}</span>
+    <!-- a phone on its side has no status bar: the way to the other mode of the app stands at the foot of the rail -->
+    <button class="nb railmode" onclick={toAgentsMode} title={t('shell.modeAgentsHint')} aria-label={t('shell.modeAgentsHint')}><Glyph name="swap" size={20} /></button>
   </nav>
 </div>
 
@@ -91,6 +96,9 @@
   .spacer { flex: 1; }
   .ico { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: transparent; border-color: transparent; color: var(--ink); flex: none; }
   .ico:hover { background: var(--fill); border-color: transparent; }
+  /* the mode button says where it leads; on the narrowest screens the word gives way to the date */
+  .ico.mode { display: flex; align-items: center; gap: 6px; width: auto; min-width: 40px; padding: 0 12px; border-radius: 999px; background: var(--fill); font-size: .86rem; font-weight: 600; }
+  @media (max-width: 379px) { .ico.mode { padding: 0; justify-content: center; background: transparent; } .ico.mode .ml { display: none; } }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); } .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 22%, transparent); } .dot.bad { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in oklab, var(--bad) 22%, transparent); }
 
   .home { --tsz: clamp(52px, 14.5vw, 64px); flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 10px calc(14px + var(--nr)) calc(var(--nb) + 14px) calc(14px + var(--sl)); display: flex; flex-direction: column; gap: 14px; }
@@ -125,13 +133,14 @@
   .nb:active { background: var(--fill); transform: none; }
   .nb.active { color: var(--accent-ink); }
   .cnt { position: absolute; top: calc(50% - 20px); left: calc(50% + 8px); min-width: 17px; height: 17px; display: grid; place-items: center; font-size: .66rem; font-weight: 700; background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 0 4px; }
-  .railclock { display: none; }
+  .railclock, .railmode { display: none; }
 
   /* a phone on its side: no status bar, the navigation is a rail on the right with the clock on top */
   @media (orientation: landscape) and (max-height: 520px) {
     .status { display: none; }
     .home { padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-    .navbar { left: auto; top: 0; width: var(--nr); height: auto; grid-template-columns: none; grid-template-rows: auto 1fr 1fr 1fr; padding: calc(8px + env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0; border-top: 0; border-left: 1px solid var(--line); }
+    .navbar { left: auto; top: 0; width: var(--nr); height: auto; grid-template-columns: none; grid-template-rows: auto 1fr 1fr 1fr auto; padding: calc(8px + env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0; border-top: 0; border-left: 1px solid var(--line); }
+    .railmode { display: grid; border-top: 1px solid var(--line); }
     .railclock { display: block; order: -1; text-align: center; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; padding-bottom: 4px; }
     .cnt { top: calc(50% - 20px); }
   }

@@ -46,25 +46,25 @@ route:
 schema: 1
 settings:
 - env: PORT
-  hint: 'по умолчанию: 8080'
+  hint: 'default: 8080'
   label: port
   options: null
   required: false
   type: text
 - env: RUN_MIGRATIONS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: run migrations
   options: null
   required: false
   type: text
 - env: CREATE_ADMIN
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: create admin
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: miniflux-db'
+  hint: 'default: miniflux-db'
   label: postgres db
   options: null
   required: false

@@ -24,8 +24,8 @@ login:
   user: null
 name: bitmagnet
 notes:
-- 'порт 3334:3334/tcp (bitmagnet) не публикуется: доступ только через edge/gate'
-- 'порт 3334:3334/udp (bitmagnet) не публикуется: доступ только через edge/gate'
+- 'port 3334:3334/tcp (bitmagnet) is not published: access only through edge/gate'
+- 'port 3334:3334/udp (bitmagnet) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

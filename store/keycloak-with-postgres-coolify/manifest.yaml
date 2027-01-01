@@ -49,31 +49,31 @@ route:
 schema: 1
 settings:
 - env: TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: timezone
   options: null
   required: false
   type: text
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: keycloak'
+  hint: 'default: keycloak'
   label: postgresql database
   options: null
   required: false
   type: text
 - env: KC_HTTP_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: kc http enabled
   options: null
   required: false
   type: text
 - env: KC_HEALTH_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: kc health enabled
   options: null
   required: false
   type: text
 - env: KC_PROXY_HEADERS
-  hint: 'по умолчанию: xforwarded'
+  hint: 'default: xforwarded'
   label: kc proxy headers
   options: null
   required: false

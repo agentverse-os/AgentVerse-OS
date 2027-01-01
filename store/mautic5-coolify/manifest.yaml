@@ -47,49 +47,49 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: mautic'
+  hint: 'default: mautic'
   label: mysql database
   options: null
   required: false
   type: text
 - env: RABBITMQ_DEFAULT_VHOST
-  hint: 'по умолчанию: mautic'
+  hint: 'default: mautic'
   label: rabbitmq default vhost
   options: null
   required: false
   type: text
 - env: MAUTIC_LOAD_TEST_DATA
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: mautic load test data
   options: null
   required: false
   type: text
 - env: MAUTIC_RUN_MIGRATIONS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: mautic run migrations
   options: null
   required: false
   type: text
 - env: MYSQL_HOST
-  hint: 'по умолчанию: mysql'
+  hint: 'default: mysql'
   label: mysql host
   options: null
   required: false
   type: text
 - env: MYSQL_PORT
-  hint: 'по умолчанию: 3306'
+  hint: 'default: 3306'
   label: mysql port
   options: null
   required: false
   type: text
 - env: MAUTIC_MESSENGER_DSN_EMAIL
-  hint: 'по умолчанию: amqp://guest:guest@rabbitmq:5672/mautic/messages'
+  hint: 'default: amqp://guest:guest@rabbitmq:5672/mautic/messages'
   label: mautic messenger dsn email
   options: null
   required: false
   type: text
 - env: MAUTIC_MESSENGER_DSN_HIT
-  hint: 'по умолчанию: amqp://guest:guest@rabbitmq:5672/mautic/messages'
+  hint: 'default: amqp://guest:guest@rabbitmq:5672/mautic/messages'
   label: mautic messenger dsn hit
   options: null
   required: false

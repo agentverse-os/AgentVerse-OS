@@ -1,0 +1,17 @@
+[package]
+name = "cloudos-shared"
+version = "0.1.0"
+edition = "2021"
+description = "AgentVerse OS: logic shared by the services and the browser — pure functions, no I/O, no clock, no dependencies"
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+# the schemes of the workflows, for the service alone: the adapter is laid anew in every running workspace, and every turn there cut, when a byte of it changes (cloudd agentd.rs `deploy`)
+flow = []
+# the texts of a service in the language of whoever reads them (src/i18n.rs); the browser has dictionaries of its own
+i18n = ["dep:cloudos-i18n-macros"]
+
+[dependencies]
+cloudos-i18n-macros = { path = "macros", optional = true }

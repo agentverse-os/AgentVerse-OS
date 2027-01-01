@@ -21,13 +21,13 @@ host_docker_socket: false
 icon: https://getumbrel.github.io/umbrel-apps-gallery/umami/icon.svg
 login:
   mode: default
-  note: пароль по умолчанию из образа приложения — смените после первого входа
+  note: the default password of the app image — change it after the first sign-in
   password: umami
   path: null
   user: admin
 name: umami-umbrel
 notes:
-- 'порт 25727:3000 (app) не публикуется: доступ только через edge/gate'
+- 'port 25727:3000 (app) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

@@ -1,6 +1,6 @@
 <script lang="ts">
   // "Reader": an RSS article inside Desktop — title, source, time, image, cleaned HTML or the teaser, a link to the original.
-  import DOMPurify from 'dompurify';
+  import { foreignHtml } from './foreign-html';
   import { newsCache, decode, shortSource, cleanSummary, type NewsItem } from './widgets/news-util';
   import { t, fmt } from './i18n.svelte';
   let { link, feed }: { link: string; feed?: string } = $props();
@@ -15,8 +15,7 @@
   });
   const html = $derived.by(() => {
     if (!item?.content) return '';
-    const clean = DOMPurify.sanitize(item.content, { FORBID_TAGS: ['script', 'style', 'iframe', 'form', 'input', 'object', 'embed'], ADD_ATTR: ['target', 'rel'] });
-    return clean.replace(/<a\s/gi, '<a target="_blank" rel="noopener" ');
+    return foreignHtml(item.content);
   });
   let copied = $state(false);
   // "5 min ago", but "just now" — without "ago"
@@ -55,7 +54,9 @@
   .hero { max-width: 100%; max-height: 360px; object-fit: cover; border-radius: var(--r-sm); }
   .lead { font-size: 1.05rem; line-height: 1.5; margin: 0; }
   .small { font-size: .8rem; }
-  .body { line-height: 1.6; font-size: 1rem; overflow-wrap: anywhere; }
+  /* the article is foreign HTML (foreign-html.ts): what is wider than the box (a table, a long line) scrolls inside it, the
+     window never scrolls sideways */
+  .body { line-height: 1.6; font-size: 1rem; overflow-wrap: anywhere; min-width: 0; overflow-x: auto; }
   .body :global(img) { max-width: 100%; height: auto; border-radius: var(--r-sm); }
   .body :global(pre) { overflow: auto; background: var(--panel-2); padding: 8px; border-radius: var(--r-sm); font-size: .85rem; }
   .body :global(a) { color: var(--accent); }

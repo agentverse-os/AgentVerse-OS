@@ -22,9 +22,9 @@ login:
   user: null
 name: crafty
 notes:
-- 'порт 8123→8123 (crafty) не публикуется: доступ только через edge/gate'
-- 'порт 19132→19132 (crafty) не публикуется: доступ только через edge/gate'
-- 'порт 0→0 (crafty) не публикуется: доступ только через edge/gate'
+- 'port 8123→8123 (crafty) is not published: access only through edge/gate'
+- 'port 19132→19132 (crafty) is not published: access only through edge/gate'
+- 'port 0→0 (crafty) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

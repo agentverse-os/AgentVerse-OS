@@ -15,8 +15,10 @@
   import MobileShell from './lib/MobileShell.svelte';
   import { device } from './lib/device.svelte';
   import { wm, type SysApp } from './lib/windows.svelte';
+  import { watchLaunches } from './lib/mode';
   import { api, type SystemStatus } from './lib/api';
-  import { apply, load, loadRemote, watchSystem, saveLocal, saveRemote, type Appearance } from './lib/theme';
+  import { apply, load, loadRemote, watchSystem, saveLocal, saveRemote, syncLink, type Appearance } from './lib/theme';
+  import { LINK_KEY } from './lib/schemes';
   import { t, tn } from './lib/i18n.svelte';
 
   let status = $state<SystemStatus | null>(null);
@@ -66,6 +68,10 @@
   let lastLook = '';
   $effect(() => {
     const a = $state.snapshot(appearance);
+    // the scheme and the mode shared with "Agents": a later choice in the record is taken, a later one of ours is
+    // written there; the effect runs again with what was taken
+    const linked = syncLink(a);
+    if (linked) { appearance = linked; return; }
     const look = [a.mode, a.look, a.surface, a.background, a.contrast].join('|');
     const fade = !!lastLook && look !== lastLook && !a.reduceMotion && typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     lastLook = look;
@@ -73,6 +79,11 @@
     saveLocal(a); if (remoteLoaded) saveRemote(a);
   });
   $effect(() => watchSystem(() => appearance));
+  // a choice made in "Agents" or in another tab while this one is open
+  $effect(() => {
+    const on = (e: StorageEvent) => { if (e.key !== LINK_KEY && e.key !== null) return; const s = syncLink($state.snapshot(appearance)); if (s) appearance = s; };
+    addEventListener('storage', on); return () => removeEventListener('storage', on);
+  });
 
   // deep links: /#projects, /#store, /#system, /#settings, /#app=<name> open a window
   const sysApps: SysApp[] = ['projects', 'agents', 'store', 'system', 'settings', 'files', 'vault', 'setup', 'updates'];
@@ -89,6 +100,10 @@
     history.replaceState(null, '', location.pathname);
   }
   $effect(() => { openFromHash(); window.addEventListener('hashchange', openFromHash); return () => window.removeEventListener('hashchange', openFromHash); });
+  // One app, two modes: a shortcut into "Agents" (a new conversation, the inbox, the chat) used while the Desktop is shown
+  // opens that place; the plain start of the app (only the launch mark in the address) leaves the Desktop as it is. The
+  // remembered mode is not touched either way.
+  watchLaunches((u) => { if (u.pathname.startsWith('/agents/') && [...u.searchParams.keys()].some(k => k !== 'src')) location.assign(u.href); });
   // the first visit from this browser: while the first-run wizard is not done (the core, kv setup.done) — open it on any device;
   // otherwise on desktop — Projects (the phone starts from the home screen). The decision is made on the core's first answer.
   const firstVisit = !location.hash && !localStorage.getItem('cloudos.firstrun');

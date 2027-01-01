@@ -38,7 +38,7 @@ route:
 schema: 1
 settings:
 - env: CELLD_VERSION
-  hint: 'по умолчанию: v0.6.3'
+  hint: 'default: v0.6.3'
   label: celld version
   options: null
   required: false
@@ -50,7 +50,7 @@ settings:
   required: false
   type: text
 - env: AWS_REGION
-  hint: 'по умолчанию: us-east-1'
+  hint: 'default: us-east-1'
   label: aws region
   options: null
   required: false
@@ -62,7 +62,7 @@ settings:
   required: false
   type: password
 - env: RUST_LOG
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: rust log
   options: null
   required: false

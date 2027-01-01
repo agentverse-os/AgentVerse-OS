@@ -68,55 +68,55 @@ route:
 schema: 1
 settings:
 - env: ENTE_HTTP_USE_TLS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: ente http use tls
   options: null
   required: false
   type: text
 - env: ENTE_DB_HOST
-  hint: 'по умолчанию: postgres'
+  hint: 'default: postgres'
   label: ente db host
   options: null
   required: false
   type: text
 - env: ENTE_DB_PORT
-  hint: 'по умолчанию: 5432'
+  hint: 'default: 5432'
   label: ente db port
   options: null
   required: false
   type: text
 - env: ENTE_DB_NAME
-  hint: 'по умолчанию: ente_db'
+  hint: 'default: ente_db'
   label: ente db name
   options: null
   required: false
   type: text
 - env: ENTE_INTERNAL_ADMIN
-  hint: 'по умолчанию: 1580559962386438'
+  hint: 'default: 1580559962386438'
   label: ente internal admin
   options: null
   required: false
   type: text
 - env: ENTE_INTERNAL_DISABLE_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: ente internal disable registration
   options: null
   required: false
   type: text
 - env: PRIMARY_STORAGE_ARE_LOCAL_BUCKETS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: primary storage are local buckets
   options: null
   required: false
   type: text
 - env: PRIMARY_STORAGE_USE_PATH_STYLE_URLS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: primary storage use path style urls
   options: null
   required: false
   type: text
 - env: S3_STORAGE_REGION
-  hint: 'по умолчанию: us-east-1'
+  hint: 'default: us-east-1'
   label: s3 storage region
   options: null
   required: false

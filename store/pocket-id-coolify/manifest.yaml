@@ -50,7 +50,7 @@ route:
 schema: 1
 settings:
 - env: TRUST_PROXY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: trust proxy
   options: null
   required: false
@@ -68,7 +68,7 @@ settings:
   required: false
   type: text
 - env: SMTP_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: smtp port
   options: null
   required: false
@@ -92,43 +92,43 @@ settings:
   required: false
   type: password
 - env: SMTP_TLS
-  hint: 'по умолчанию: starttls'
+  hint: 'default: starttls'
   label: smtp tls
   options: null
   required: false
   type: text
 - env: SMTP_SKIP_CERT_VERIFY
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: smtp skip cert verify
   options: null
   required: false
   type: text
 - env: EMAIL_LOGIN_NOTIFICATION_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: email login notification enabled
   options: null
   required: false
   type: text
 - env: EMAIL_ONE_TIME_ACCESS_AS_ADMIN_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: email one time access as admin enabled
   options: null
   required: false
   type: text
 - env: EMAIL_API_KEY_EXPIRATION_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: email api key expiration enabled
   options: null
   required: false
   type: password
 - env: PUID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: puid
   options: null
   required: false
   type: text
 - env: PGID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: pgid
   options: null
   required: false

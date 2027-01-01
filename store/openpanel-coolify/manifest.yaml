@@ -52,19 +52,19 @@ route:
 schema: 1
 settings:
 - env: OPENPANEL_POSTGRES_DB
-  hint: 'по умолчанию: openpanel-db'
+  hint: 'default: openpanel-db'
   label: openpanel postgres db
   options: null
   required: false
   type: text
 - env: OPENPANEL_ALLOW_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: openpanel allow registration
   options: null
   required: false
   type: text
 - env: OPENPANEL_ALLOW_INVITATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: openpanel allow invitation
   options: null
   required: false
@@ -82,7 +82,7 @@ settings:
   required: false
   type: password
 - env: DISABLE_BULLBOARD
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: disable bullboard
   options: null
   required: false

@@ -42,25 +42,25 @@ route:
 schema: 1
 settings:
 - env: HBOX_OPTIONS_ALLOW_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: hbox options allow registration
   options: null
   required: false
   type: text
 - env: HBOX_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: hbox log level
   options: null
   required: false
   type: text
 - env: HBOX_LOG_FORMAT
-  hint: 'по умолчанию: text'
+  hint: 'default: text'
   label: hbox log format
   options: null
   required: false
   type: text
 - env: HBOX_WEB_MAX_UPLOAD_SIZE
-  hint: 'по умолчанию: 10'
+  hint: 'default: 10'
   label: hbox web max upload size
   options: null
   required: false
@@ -72,7 +72,7 @@ settings:
   required: false
   type: text
 - env: HBOX_MAILER_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: hbox mailer port
   options: null
   required: false

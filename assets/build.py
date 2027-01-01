@@ -380,11 +380,11 @@ def write_svgs(out: Path):
     for name, svg in files.items(): (out / name).write_text(svg)
     import json
     (out / "render-manifest.json").write_text(json.dumps(ICON_PNGS, ensure_ascii=False, indent=1))
-    print("svg:", len(files), "файлов + render-manifest.json")
+    print("svg:", len(files), "files + render-manifest.json")
 
 def assemble(out: Path, install: bool):
     missing = [png for _, png, _, _ in ICON_PNGS if not (out / png).exists()]
-    if missing: print("нет PNG (сначала assets/render.py):", ", ".join(missing)); sys.exit(1)
+    if missing: print("no PNG (run assets/render.py first):", ", ".join(missing)); sys.exit(1)
     # Pillow drops sizes larger than the base frame — 48 px goes as the base, smaller frames are added as is
     ims = [Image.open(out / f"favicon-{s}.png").convert("RGBA") for s in (48, 32, 16)]
     ims[0].save(out / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)], append_images=ims[1:])
@@ -404,7 +404,7 @@ def assemble(out: Path, install: bool):
             put(src, dst)
         write_mark_svelte(ROOT / "desktop" / "src" / "lib" / "Mark.svelte")
         patch_boot_svg(ROOT / "desktop" / "index.html")
-        print("установлено в desktop/public, Mark.svelte и index.html обновлены")
+        print("installed into desktop/public, Mark.svelte and index.html are updated")
     print("ok:", ", ".join(sorted(p.name for p in out.iterdir() if p.suffix in (".svg", ".png", ".ico"))))
 
 def write_mark_svelte(path: Path):
@@ -438,7 +438,7 @@ def patch_boot_svg(path: Path):
     """The loading screen in index.html: the SVG between the <!-- mark --> and <!-- /mark --> markers."""
     html = path.read_text()
     a, b = html.find("<!-- mark -->"), html.find("<!-- /mark -->")
-    if a < 0 or b < 0: print("index.html: маркеры знака не найдены, пропускаю"); return
+    if a < 0 or b < 0: print("index.html: the markers of the sign were not found, skipped"); return
     defs, body = mark_parts(uid="b")
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="112" height="112" role="img" aria-label="AgentVerse OS"><defs>{defs}</defs>{body}</svg>'
     path.write_text(html[:a] + "<!-- mark -->" + svg + html[b:])
@@ -447,4 +447,4 @@ if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "svg"
     if mode == "svg": write_svgs(HERE)
     elif mode == "assemble": assemble(HERE, "--install" in sys.argv)
-    else: print("режимы: svg | assemble [--install]"); sys.exit(2)
+    else: print("modes: svg | assemble [--install]"); sys.exit(2)

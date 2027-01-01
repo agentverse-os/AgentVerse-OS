@@ -28,8 +28,8 @@ login:
   user: ONEDEV_EMAIL
 name: onedev
 notes:
-- 'порт 6611→6611 (onedev) не публикуется: доступ только через edge/gate'
-- 'onedev: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'port 6611→6611 (onedev) is not published: access only through edge/gate'
+- 'onedev: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: runtipi
 provides: []
 readme: ./description.md

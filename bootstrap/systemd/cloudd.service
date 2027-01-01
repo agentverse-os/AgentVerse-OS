@@ -9,8 +9,11 @@ Type=simple
 ExecStart=/usr/local/bin/cloudd serve --reconcile
 Restart=always
 RestartSec=3
+LimitNOFILE=65536
 EnvironmentFile=/etc/cloudos/cloudd.env
 Environment=RUST_LOG=cloudd=info,tower_http=warn
+# no MemoryMax on purpose: restic and docker compose run as children of the core, in its cgroup, and a ceiling would kill
+# a large backup; what a workspace sends the core is bounded in the code instead
 
 [Install]
 WantedBy=multi-user.target

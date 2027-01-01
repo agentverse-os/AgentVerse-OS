@@ -1,0 +1,46 @@
+/* The part "Schedule" of the rooms (jobs.svelte.ts): what the clock has sent in the feed, the row of the panel, the list and the form. Behind room.css, tokens of
+   the app alone; every class here is new. A rule another part needs as well stands in its file the same. */
+/* ---------- the feed */
+.rl-me.job { background: var(--bg-2); border-color: var(--line-2); } .rl-me small > svg { width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px; }
+/* (what is pressed in the feed is a word of its line: the finger has 44 px of it, over the gaps of the lines) */
+button.rl-mark.ghost { position: relative; display: inline; width: auto; height: auto; min-width: 0 !important; min-height: 0 !important; padding: 0; border: 0; background: transparent; box-shadow: none; font: inherit; color: inherit; text-align: right; white-space: normal; overflow-wrap: anywhere; } .rl-mark::after { content: ''; position: absolute; inset: -15px 0 -14px -8px; } .rl-mark > svg { width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px; }
+.rl-note.run { position: relative; } .rl-run { cursor: pointer; -webkit-tap-highlight-color: transparent; } .rl-run::after { content: ''; position: absolute; inset: -15px 0; } .rl-note.run .link::after { right: 0; } @media (hover: hover) { :is(.rl-run, button.rl-mark.ghost):hover { background: transparent; color: var(--fg-1); } }
+.rl-note.run { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 0 10px; padding-left: 14px; } .rl-note.run > svg { margin-top: 2px; }
+/* ---------- the row of the panel */
+.rs-row:has(> b.go) { column-gap: 6px; } .rs-row > b.go { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; text-align: right; overflow-wrap: anywhere; text-decoration: none !important; } .rs-row > b.go > svg { flex: none; color: var(--fg-3); }
+.rs-hint { margin: 0; padding: 4px 8px 8px; font-size: 12px; line-height: 1.45; color: var(--fg-3); } :is(.rs-limit, .rf-in, .rf-f, .rj-says, .rj-wake) > .rs-hint { padding: 0; } .rs-hint.warn { color: var(--warn-text); }
+/* ---------- the schedule */
+.rj-list { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 84px; }
+/* (the last card, and the one he comes back to, stand over what pops up at the bottom) */
+.rj-t { scroll-margin: 20px 0 84px; }
+.rj { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-1); border-radius: var(--r-3); background: var(--bg-2); }
+button.rj-t.ghost { display: grid; gap: 2px; justify-items: start; justify-content: stretch; width: 100%; height: auto; min-height: 44px; padding: 0; border: 0; background: transparent; text-align: left; white-space: normal; color: var(--fg-1); }
+.rj-t > b { font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .rj-t > span { font-size: 12.5px; line-height: 1.4; color: var(--fg-2); font-weight: 400; } .rj-t > small { font-size: 12px; line-height: 1.4; color: var(--fg-3); font-weight: 400; } .rj-t > small.warn, .rj-runs .warn { color: var(--warn-text); }
+.rj.off .rj-t > :not(.warn) { color: var(--fg-3); }
+.rf-two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; }
+.rf-h { font-size: 12.5px; font-weight: 600; color: var(--fg-2); } .rf-f > textarea { width: 100%; } .rf-f > textarea[data-job-text] { min-height: 64px; resize: none; overflow: hidden; field-sizing: content; }
+.rj-list > .rs-row.ghost { min-height: 44px; margin-top: -8px; }
+.rf-next { margin: -14px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--fg-2); }
+/* (the picker of the app in this form, `cls="rf-when" row="rf-f"`: two fields stand side by side, the first of three over them, a schedule of one's own takes the width) */
+.rf-in .fl-wh.rf-when { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px 10px; } .rf-when > .rf-f:first-child:has(+ .rf-f + .rf-f), .rf-when:has([data-when="own"]) > .rf-f, .rf-when > .hint { grid-column: 1 / -1; } .rf-in .rf-when > .hint { margin-top: -8px; font-size: 12.5px; line-height: 1.4; } .rf-in .rf-when > .hint:not(.bad, .warn) { color: var(--fg-2); }
+.rj-runs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(104px, auto) minmax(0, 1fr) auto; gap: 5px 8px; font-size: 12.5px; line-height: 1.4; color: var(--fg-2); } .rj-runs time { color: var(--fg-3); white-space: nowrap; }
+:is(.rj-runs > li, .rj-run, button.rj-run.ghost) { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 8px; min-width: 0; } .rj-run > * { min-width: 0; overflow-wrap: anywhere; } .rj-run > span:last-child { grid-column: 2 / -1; } .rj-run > svg { color: var(--fg-3); }
+button.rj-run.ghost { width: 100%; height: auto; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; font: inherit; font-weight: 400; color: inherit; text-align: left; white-space: normal; justify-content: stretch; align-items: center; } @media (hover: hover) { button.rj-run.ghost:hover { background: transparent; color: var(--fg-1); } }
+@media (pointer: coarse) { .rj-runs { row-gap: 0; } .rj-run { min-height: 44px; align-items: center; } }
+.rj-first { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-2); } .rj-held { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--warn-text); } .rf-next.no { color: var(--bad-text); }
+.rj-list > .rj-limit.rs-limit { padding: 6px 8px; scroll-margin: 8px; } .rj-says { display: grid; gap: 8px; min-width: 0; }
+.rj-past { margin: 12px 2px 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--fg-2); }
+/* (a message he has begun and not saved: a dot on "+") */
+.rt-head > button[data-job-new] { position: relative; } .rj-dot { position: absolute; top: 18%; right: 18%; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+/* (what is pressed by mistake costs the history: a row of its own, under a line) */
+.rj-drop { padding-top: 12px; border-top: 1px solid var(--line-1); }
+.rj-wake { display: grid; justify-items: start; gap: 9px; margin-top: -6px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-2); font-size: 12.5px; line-height: 1.45; color: var(--fg-2); } .rj-wake > p { margin: 0; } .rj-wake b { font-weight: 600; color: var(--fg-1); }
+.rt-head > button:last-child:not(:first-child) { flex: none; }
+@media (max-width: 359px) { .rf-in .fl-wh.rf-when { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+/* What pops up stands over the field of the room (app.css), which lies under these pages: here it stands at the bottom of the list, in a form over its two buttons */
+.room-trace[data-room-jobs] .rf-foot { anchor-name: --field; }
+@media (max-width: 859.9px) { .app:has(.room-trace[data-room-jobs]) ~ .toasts { bottom: calc(env(safe-area-inset-bottom) + 12px); } } @media (max-width: 599px) { html:not(.kbd) .app:has(.room-trace[data-room-jobs]) ~ .toasts { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); } }
+@supports (bottom: anchor(top)) { html .app:has(.room-trace[data-room-jobs] .rf-foot) ~ .toasts { bottom: min(calc(anchor(--field top, 0px) + 8px), calc(100dvh - 150px)); } }
+/* ---------- the two schemes that draw their own frames, as room.css has them */
+:root[data-scheme="retro"] { .rl-me.job { background: var(--rt-face); border-color: var(--rt-shadow); } :is(.rj, .rj-wake) { border: 0; background: var(--rt-face); box-shadow: var(--rt-out-1); } }
+:root[data-scheme="crt"] { .rl-me.job { background: transparent; } :is(.rj, .rj-wake) { background: transparent; border: 1px solid var(--line-3); } }

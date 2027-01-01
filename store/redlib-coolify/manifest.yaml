@@ -54,127 +54,127 @@ route:
 schema: 1
 settings:
 - env: REDLIB_SFW_ONLY
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib sfw only
   options: null
   required: false
   type: text
 - env: REDLIB_BANNER
-  hint: 'по умолчанию: ""'
+  hint: 'default: ""'
   label: redlib banner
   options: null
   required: false
   type: text
 - env: REDLIB_ROBOTS_DISABLE_INDEXING
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib robots disable indexing
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_FRONT_PAGE
-  hint: 'по умолчанию: worldnews'
+  hint: 'default: worldnews'
   label: redlib default front page
   options: null
   required: false
   type: text
 - env: REDLIB_PUSHSHIFT_FRONTEND
-  hint: 'по умолчанию: undelete.pullpush.io'
+  hint: 'default: undelete.pullpush.io'
   label: redlib pushshift frontend
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_LAYOUT
-  hint: 'по умолчанию: card'
+  hint: 'default: card'
   label: redlib default layout
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_WIDE
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default wide
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_POST_SORT
-  hint: 'по умолчанию: hot'
+  hint: 'default: hot'
   label: redlib default post sort
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_COMMENT_SORT
-  hint: 'по умолчанию: confidence'
+  hint: 'default: confidence'
   label: redlib default comment sort
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_BLUR_SPOILER
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default blur spoiler
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_SHOW_NSFW
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default show nsfw
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_BLUR_NSFW
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default blur nsfw
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_USE_HLS
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default use hls
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_HIDE_HLS_NOTIFICATION
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default hide hls notification
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_AUTOPLAY_VIDEOS
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default autoplay videos
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_SUBSCRIPTIONS
-  hint: 'по умолчанию: ""'
+  hint: 'default: ""'
   label: redlib default subscriptions
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_HIDE_AWARDS
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default hide awards
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_HIDE_SIDEBAR_AND_SUMMARY
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default hide sidebar and summary
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_DISABLE_VISIT_REDDIT_CONFIRMATION
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default disable visit reddit confirmation
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_HIDE_SCORE
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: redlib default hide score
   options: null
   required: false
   type: text
 - env: REDLIB_DEFAULT_FIXED_NAVBAR
-  hint: 'по умолчанию: on'
+  hint: 'default: on'
   label: redlib default fixed navbar
   options: null
   required: false

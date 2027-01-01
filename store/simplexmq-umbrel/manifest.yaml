@@ -30,8 +30,8 @@ login:
   user: null
 name: simplexmq-umbrel
 notes:
-- 'порт 5223:5223 (smp-server) не публикуется: доступ только через edge/gate'
-- 'порт 5443:5443 (xftp-server) не публикуется: доступ только через edge/gate'
+- 'port 5223:5223 (smp-server) is not published: access only through edge/gate'
+- 'port 5443:5443 (xftp-server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

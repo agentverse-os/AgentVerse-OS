@@ -1,5 +1,5 @@
-//! App Runtime v1 — Komodo via the API (ADR-005, decision 2). Contract: install / upgrade / uninstall / status / logs.
-//! Types verified on the stand (Komodo 2.x): CreateStack{name,config{server_id,project_name,file_contents,environment}},
+//! App Runtime v1 — Komodo via the API. Contract: install / upgrade / uninstall / status / logs. Types verified on the
+//! stand (Komodo 2.x): CreateStack{name,config{server_id,project_name,file_contents,environment}},
 //! DeployStack/DestroyStack{stack}, UpdateStack{id,config}, DeleteStack{id}, ListStacks, ListStackServices, GetStackLog.
 
 use anyhow::{anyhow, Context, Result};
@@ -47,7 +47,7 @@ impl Komodo {
         if !status.is_success() {
             return Err(anyhow!("komodo {ty}: HTTP {status}: {}", text.chars().take(400).collect::<String>()));
         }
-        serde_json::from_str(&text).with_context(|| format!("komodo {ty}: не JSON: {}", text.chars().take(200).collect::<String>()))
+        serde_json::from_str(&text).with_context(|| said!("komodo {ty}: not JSON: {}", text.chars().take(200).collect::<String>()))
     }
 
     pub async fn ping(&self) -> Result<String> {
@@ -77,13 +77,13 @@ impl Komodo {
                 // stacks with `build:` (the image is built in place, like pipecat-voice): run_build — otherwise Komodo does not build;
                 // auto_pull=false — otherwise `compose pull` tries to download the local image from the registry and fails the deploy.
                 // Other stacks keep pull.
-                json!({ "name": name, "config": { "server_id": self.server, "project_name": name, "file_contents": compose, "environment": env, "run_build": has_build(compose), "auto_pull": !has_build(compose) } }),
+                json!({ "name": name, "config": { "server_id": self.server, "project_name": name, "file_contents": compose, "environment": stack_env(env), "run_build": has_build(compose), "auto_pull": !has_build(compose) } }),
             )
             .await?;
-        Self::oid(&v).ok_or_else(|| anyhow!("CreateStack: нет _id в ответе"))
+        Self::oid(&v).ok_or_else(|| anyhow!(said!("CreateStack: no _id in the answer")))
     }
     pub async fn update_stack(&self, id: &str, compose: &str, env: &str) -> Result<()> {
-        self.call("write", "UpdateStack", json!({ "id": id, "config": { "file_contents": compose, "environment": env, "run_build": has_build(compose), "auto_pull": !has_build(compose) } })).await?;
+        self.call("write", "UpdateStack", json!({ "id": id, "config": { "file_contents": compose, "environment": stack_env(env), "run_build": has_build(compose), "auto_pull": !has_build(compose) } })).await?;
         Ok(())
     }
     pub async fn deploy(&self, name: &str) -> Result<()> {
@@ -108,7 +108,7 @@ impl Komodo {
                 Err(e) => return Err(e),
             }
         }
-        Err(last.unwrap_or_else(|| anyhow!("DeleteStack: стек занят")))
+        Err(last.unwrap_or_else(|| anyhow!(said!("DeleteStack: the stack is busy"))))
     }
 
     /// States of all stacks with one ListStacks: for the app list (otherwise a request per installed app).
@@ -157,19 +157,54 @@ impl Komodo {
                     return Ok(s);
                 }
                 if s.state == "unhealthy" || s.state == "down" && start.elapsed().as_secs() > 20 {
-                    return Err(anyhow!("стек {name}: состояние {}", s.state));
+                    return Err(anyhow!(said!("stack {name}: state {}", s.state)));
                 }
             }
             if start.elapsed().as_secs() > timeout_s {
-                return Err(anyhow!("стек {name}: не стал running за {timeout_s} с"));
+                return Err(anyhow!(said!("stack {name}: did not become running in {timeout_s} s")));
             }
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         }
     }
 }
 
-/// Are there services with `build:` in compose (the image is built
-/// on the host).
+/// The stack env when the core has nothing to put there (the compose is handed over fully resolved, nothing is left to
+/// interpolate). Not empty on purpose: with an empty environment the installer leaves an `.env` that already lies in the
+/// stack directory where it is, and Compose reads it — `COMPOSE_*` options included. One inert variable makes the installer
+/// write that file itself on every deploy.
+pub const INERT_ENV: &str = "CLOUDOS_STACK=1";
+fn stack_env(env: &str) -> &str { if env.trim().is_empty() { INERT_ENV } else { env } }
+
+/// Are there services with `build:` in compose (the image is built on the host): a service's own `build` key, read from the
+/// text — the core's hand-over (JSON) or a stack written before (YAML) — not any line that says `build:` (a label key
+/// `build` switched pulling off). A text the core cannot read is looked at line by line, as before.
 fn has_build(compose: &str) -> bool {
-    compose.lines().any(|l| l.trim_start().starts_with("build:"))
+    match crate::hostaccess::read_compose(compose) {
+        Ok(v) => v.get("services").and_then(|s| s.as_object()).is_some_and(|s| s.values().any(|svc| svc.get("build").is_some_and(|b| !b.is_null()))),
+        Err(_) => compose.lines().map(str::trim_start).any(|l| l.starts_with("build:") || l.starts_with("\"build\":")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_empty_stack_env_is_never_sent_empty() {
+        assert_eq!(super::stack_env(""), super::INERT_ENV);
+        assert_eq!(super::stack_env(" \n"), super::INERT_ENV);
+        assert_eq!(super::stack_env("A=1"), "A=1");
+        assert!(!super::INERT_ENV.contains('$') && !super::INERT_ENV.contains('\'') && !super::INERT_ENV.starts_with("COMPOSE_"));
+    }
+
+    use super::*;
+
+    /// The core's hand-over text (JSON) and a text written before (YAML) both tell a stack that builds in place: otherwise
+    /// the installer would pull an image that exists only once it is built.
+    #[test]
+    fn a_build_is_seen_in_the_hand_over_text_and_in_yaml() {
+        let built = serde_json::json!({ "services": { "app": { "build": { "context": "." }, "image": "x" } } });
+        let pulled = serde_json::json!({ "services": { "app": { "image": "x", "labels": { "note": "build: no", "build": "a label, not a build" } } }, "x-build": { "build": "." } });
+        assert!(has_build(&crate::hostaccess::handover_text(&built)));
+        assert!(!has_build(&crate::hostaccess::handover_text(&pulled)), "a key `build` that is not a service's (review R3, N5)");
+        assert!(has_build("services:\n  app:\n    build: .\n") && !has_build("services:\n  app:\n    image: x\n"));
+    }
 }

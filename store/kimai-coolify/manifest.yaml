@@ -48,25 +48,25 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: kimai'
+  hint: 'default: kimai'
   label: mysql database
   options: null
   required: false
   type: text
 - env: MAILER_FROM
-  hint: 'по умолчанию: kimai@example.com'
+  hint: 'default: kimai@example.com'
   label: mailer from
   options: null
   required: false
   type: text
 - env: MAILER_URL
-  hint: 'по умолчанию: null://null'
+  hint: 'default: null://null'
   label: mailer url
   options: null
   required: false
   type: text
 - env: ADMINMAIL
-  hint: 'по умолчанию: admin@kimai.local'
+  hint: 'default: admin@kimai.local'
   label: adminmail
   options: null
   required: false

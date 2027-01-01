@@ -27,18 +27,18 @@ login:
   user: null
 name: plane-umbrel
 notes:
-- 'admin: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'api: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'beat-worker: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'db: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'live: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'migrator: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'порт 8763:8763 (minio) не публикуется: доступ только через edge/gate'
-- 'minio: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'rabbitmq: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'space: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'web: env_file из каталога проигнорирован (значения — через настройки приложения)'
-- 'worker: env_file из каталога проигнорирован (значения — через настройки приложения)'
+- 'admin: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'api: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'beat-worker: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'db: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'live: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'migrator: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'port 8763:8763 (minio) is not published: access only through edge/gate'
+- 'minio: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'rabbitmq: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'space: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'web: env_file of the catalog is ignored (the values come from the settings of the app)'
+- 'worker: env_file of the catalog is ignored (the values come from the settings of the app)'
 origin: umbrel
 provides: []
 readme: ./description.md

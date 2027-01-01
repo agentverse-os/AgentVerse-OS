@@ -41,13 +41,13 @@ route:
 schema: 1
 settings:
 - env: MAX_DOCUMENT_SIZE
-  hint: 'по умолчанию: 52428800'
+  hint: 'default: 52428800'
   label: max document size
   options: null
   required: false
   type: text
 - env: MAX_HTTP_REQUEST_SIZE
-  hint: 'по умолчанию: 67108864'
+  hint: 'default: 67108864'
   label: max http request size
   options: null
   required: false

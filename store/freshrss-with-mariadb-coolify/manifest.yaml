@@ -41,13 +41,13 @@ route:
 schema: 1
 settings:
 - env: CRON_MIN
-  hint: 'по умолчанию: 1,31'
+  hint: 'default: 1,31'
   label: cron min
   options: null
   required: false
   type: text
 - env: MARIADB_DATABASE
-  hint: 'по умолчанию: freshrss'
+  hint: 'default: freshrss'
   label: mariadb database
   options: null
   required: false

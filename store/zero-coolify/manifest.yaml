@@ -55,37 +55,37 @@ settings:
   required: false
   type: text
 - env: ZERO_ENABLE_CRUD_MUTATIONS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: zero enable crud mutations
   options: null
   required: false
   type: text
 - env: ZERO_NUM_SYNC_WORKERS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: zero num sync workers
   options: null
   required: false
   type: text
 - env: ZERO_APP_ID
-  hint: 'по умолчанию: zero'
+  hint: 'default: zero'
   label: zero app id
   options: null
   required: false
   type: text
 - env: ZERO_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: zero log level
   options: null
   required: false
   type: text
 - env: ZERO_ENABLE_TELEMETRY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: zero enable telemetry
   options: null
   required: false
   type: text
 - env: ZERO_LAZY_STARTUP
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: zero lazy startup
   options: null
   required: false

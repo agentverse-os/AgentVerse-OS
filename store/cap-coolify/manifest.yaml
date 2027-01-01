@@ -47,19 +47,19 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: planetscale'
+  hint: 'default: planetscale'
   label: mysql database
   options: null
   required: false
   type: text
 - env: S3_PATH_STYLE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: s3 path style
   options: null
   required: false
   type: text
 - env: MYSQL_ALLOW_EMPTY_PASSWORD
-  hint: 'по умолчанию: yes'
+  hint: 'default: yes'
   label: mysql allow empty password
   options: null
   required: false

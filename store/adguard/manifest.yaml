@@ -23,10 +23,10 @@ login:
   user: null
 name: adguard
 notes:
-- 'порт ${NETWORK_INTERFACE:-0.0.0.0}:53:53/tcp (adguard) не публикуется: доступ только через edge/gate'
-- 'порт ${NETWORK_INTERFACE:-0.0.0.0}:53:53/udp (adguard) не публикуется: доступ только через edge/gate'
-- 'порт ${NETWORK_INTERFACE:-0.0.0.0}:853:853/tcp (adguard) не публикуется: доступ только через edge/gate'
-- 'порт ${NETWORK_INTERFACE:-0.0.0.0}:853:853/udp (adguard) не публикуется: доступ только через edge/gate'
+- 'port ${NETWORK_INTERFACE:-0.0.0.0}:53:53/tcp (adguard) is not published: access only through edge/gate'
+- 'port ${NETWORK_INTERFACE:-0.0.0.0}:53:53/udp (adguard) is not published: access only through edge/gate'
+- 'port ${NETWORK_INTERFACE:-0.0.0.0}:853:853/tcp (adguard) is not published: access only through edge/gate'
+- 'port ${NETWORK_INTERFACE:-0.0.0.0}:853:853/udp (adguard) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

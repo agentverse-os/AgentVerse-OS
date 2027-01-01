@@ -23,12 +23,12 @@ login:
   user: null
 name: stalwart-mail
 notes:
-- 'порт 25→25 (stalwart-mail) не публикуется: доступ только через edge/gate'
-- 'порт 143→143 (stalwart-mail) не публикуется: доступ только через edge/gate'
-- 'порт 465→465 (stalwart-mail) не публикуется: доступ только через edge/gate'
-- 'порт 587→587 (stalwart-mail) не публикуется: доступ только через edge/gate'
-- 'порт 993→993 (stalwart-mail) не публикуется: доступ только через edge/gate'
-- 'порт 4190→4190 (stalwart-mail) не публикуется: доступ только через edge/gate'
+- 'port 25→25 (stalwart-mail) is not published: access only through edge/gate'
+- 'port 143→143 (stalwart-mail) is not published: access only through edge/gate'
+- 'port 465→465 (stalwart-mail) is not published: access only through edge/gate'
+- 'port 587→587 (stalwart-mail) is not published: access only through edge/gate'
+- 'port 993→993 (stalwart-mail) is not published: access only through edge/gate'
+- 'port 4190→4190 (stalwart-mail) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

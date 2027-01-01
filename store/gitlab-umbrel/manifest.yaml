@@ -28,7 +28,7 @@ login:
   user: root
 name: gitlab-umbrel
 notes:
-- 'порт 2424:22 (gitlab) не публикуется: доступ только через edge/gate'
+- 'port 2424:22 (gitlab) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

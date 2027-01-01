@@ -1,4 +1,4 @@
-# Live container logs (3.10). Docker — through the read-only proxy cloudos-docker-ro (DOCKER_HOST), the host socket is not
+# Live container logs (3.10). Docker — through the app's own read-only view served by the core, the host socket is not
 # mounted.
 schema: 1
 origin: manual

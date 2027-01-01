@@ -25,7 +25,7 @@ login:
   user: null
 name: mosquitto-umbrel
 notes:
-- 'порт 1883:1883 (broker) не публикуется: доступ только через edge/gate'
+- 'port 1883:1883 (broker) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

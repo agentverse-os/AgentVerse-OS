@@ -47,31 +47,31 @@ route:
 schema: 1
 settings:
 - env: DB_NAME
-  hint: 'по умолчанию: leantime-db'
+  hint: 'default: leantime-db'
   label: db name
   options: null
   required: false
   type: text
 - env: SESSION_EXPIRATION
-  hint: 'по умолчанию: 28800'
+  hint: 'default: 28800'
   label: session expiration
   options: null
   required: false
   type: text
 - env: USE_REDIS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: use redis
   options: null
   required: false
   type: text
 - env: REDIS_PORT
-  hint: 'по умолчанию: 6379'
+  hint: 'default: 6379'
   label: redis port
   options: null
   required: false
   type: text
 - env: REDIS_SCHEME
-  hint: 'по умолчанию: tcp'
+  hint: 'default: tcp'
   label: redis scheme
   options: null
   required: false

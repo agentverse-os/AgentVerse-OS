@@ -51,31 +51,31 @@ route:
 schema: 1
 settings:
 - env: CRON_INTERVAL
-  hint: 'по умолчанию: 10'
+  hint: 'default: 10'
   label: cron interval
   options: null
   required: false
   type: text
 - env: OSTICKET_DATABASE
-  hint: 'по умолчанию: osticket-db'
+  hint: 'default: osticket-db'
   label: osticket database
   options: null
   required: false
   type: text
 - env: OSTICKET_FIRSTNAME
-  hint: 'по умолчанию: Admin'
+  hint: 'default: Admin'
   label: osticket firstname
   options: null
   required: false
   type: text
 - env: OSTICKET_LASTNAME
-  hint: 'по умолчанию: istrator'
+  hint: 'default: istrator'
   label: osticket lastname
   options: null
   required: false
   type: text
 - env: OSTICKET_ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: osticket admin email
   options: null
   required: false

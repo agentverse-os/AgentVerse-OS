@@ -1,0 +1,174 @@
+/* Work beside the conversation: the group of subagents in the feed, a subagent's own feed, a command left in the background, the
+   shelf over the composer, the queue's own line, a subagent's row of the tree. One file, global: the same rows stand in the feed, in
+   a subagent's feed and on the shelf. Every rule is under one of these blocks' own classes — nothing here touches the rest of the
+   app. Nothing opens by hovering: every control is pressed. */
+
+/* ---------- what the blocks share ---------- */
+:is(.spawn, .bgl, .bgdock, .agent-pane) .st { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3); display: inline-block; }
+:is(.spawn, .bgl, .bgdock, .agent-pane) .st.working { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+:is(.spawn, .bgl, .bgdock, .agent-pane) .st.done { background: var(--ok); }
+:is(.spawn, .bgl, .bgdock, .agent-pane) .st.failed { background: var(--bad); }
+:is(.spawn, .bgl, .bgdock, .agent-pane) .st.stopped { border-radius: 2px; }
+/* a state that is not known: a dashed ring — it neither works nor is over */
+:is(.spawn, .bgl, .bgdock, .agent-pane) .st.lost { width: 11px; height: 11px; box-sizing: border-box; background: transparent; border: 2px dashed var(--warn); }
+/* (a row is as wide as the feed: under a finger the browser's own flash of the whole row is taken off — the row opens at once) */
+:is(.spawn, .sa, .bgl, .bgdock, .arun, .acall) > summary { list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:is(.spawn, .sa, .bgl, .bgdock, .arun, .acall) > summary::-webkit-details-marker { display: none; }
+:is(.spawn, .sa, .bgl, .bgdock, .arun) > summary > .chev { flex: none; display: inline-grid; color: var(--fg-3); transform: rotate(-90deg); transition: transform var(--dur); }
+:is(.spawn, .sa, .bgl, .bgdock, .arun)[open] > summary > .chev { transform: none; }
+:is(.spawn, .bgl, .bgdock, .agent-pane) .bad { color: var(--bad-text); }
+:is(.spawn, .bgl, .bgdock, .agent-pane) .wait { color: var(--warn-text); }
+:is(.spawn, .bgl, .bgdock, .agent-pane) .stat { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--fg-3); font-size: 11.5px; }
+@media (prefers-reduced-motion: reduce) { :is(.spawn, .bgl, .bgdock, .agent-pane) .st.working { animation: none; } }
+.flash138 { animation: flash138 1.5s ease-out; border-radius: var(--r-1); }
+@keyframes flash138 { 0% { background: var(--accent-soft); } 100% { background: transparent; } }
+
+/* ---------- the group of a turn ---------- */
+.spawn { align-self: stretch; flex: none; min-width: 0; font-size: 12.5px; color: var(--fg-2); container: work / inline-size; }
+.spawn > summary, .sa > summary { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; border-radius: var(--r-1); }
+.spawn > summary > svg { flex: none; color: var(--fg-3); }
+.spawn > summary > .verb { flex: none; color: var(--fg-1); font-weight: 550; }
+.spawn > summary > .sum { flex: 1 1 auto; min-width: 0; }
+.spawn-body { display: grid; margin: 2px 0 4px 7px; padding-left: 14px; border-left: 1px solid var(--line-2); min-width: 0; }
+.spawn.solo { display: grid; }
+.sa { min-width: 0; }
+.sa > summary > .nm { flex: 0 1 auto; min-width: 0; max-width: 46%; color: var(--fg-1); font-weight: 550; }
+.sa > summary > .now { flex: 1 1 0; min-width: 0; color: var(--fg-3); }
+.sa > summary > .kid-open { flex: none; color: var(--fg-3); }
+.sa[open] > summary > .now { visibility: hidden; }   /* opened, the row says it below in full */
+.sa-body { display: grid; gap: 8px; margin: 2px 0 10px 46px; min-width: 0; }
+.sa-body > * { min-width: 0; margin: 0; }
+.sa-body .task { color: var(--fg-2); line-height: 1.5; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sa-body .res { padding-left: 10px; border-left: 2px solid var(--line-3); color: var(--fg-1); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 220px; overflow: hidden auto; }
+.sa-body .res.bad { border-left-color: var(--bad); color: var(--fg-1); }
+.sa-body .res.warn { border-left-color: var(--warn); color: var(--fg-2); }
+.sa-body .facts { font-size: 11.5px; color: var(--fg-3); overflow-wrap: anywhere; }
+.sa-body .acts { flex-wrap: wrap; }
+/* a narrow column: the name keeps the first line, what the subagent is at goes under it */
+@container work (max-width: 520px) {
+  .sa > summary { flex-wrap: wrap; row-gap: 0; padding: 4px 0; }
+  .sa > summary > .nm { flex: 1 1 0; max-width: none; }
+  .sa > summary > .now { order: 9; flex: 1 1 100%; padding-left: 46px; margin-top: -2px; padding-bottom: 4px; }
+  .sa[open] > summary > .now { display: none; }
+  .sa-body { margin-left: 22px; }
+  .spawn > summary { flex-wrap: wrap; row-gap: 0; padding: 4px 0; }
+  .spawn > summary > .sum { order: 9; flex: 1 1 100%; padding-left: 46px; margin-top: -2px; padding-bottom: 4px; white-space: normal; }
+}
+@container work (max-width: 380px) { .sa > summary .tk { display: none; } }
+/* a card of the canvas: the dot stood alone on a line between the two of words, for one pixel they lacked */
+@container work (max-width: 300px) { .spawn > summary > .st { order: 8; margin-left: 44px; } .spawn > summary > .sum { flex: 1 1 0; padding-left: 0; } }
+
+/* ---------- a command left running: a line of its own in the feed ---------- */
+.bgl { align-self: stretch; flex: none; min-width: 0; font-size: 12.5px; color: var(--fg-2); }
+.bgl > summary { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; border-radius: var(--r-1); }
+.bgl > summary > svg { flex: none; color: var(--fg-3); }
+.bgl > summary > .verb { flex: none; color: var(--fg-1); font-weight: 550; }
+.bgl > summary > .what { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: 12px; color: var(--fg-2); }
+.bgl-body { display: grid; gap: 6px; margin: 2px 0 8px 22px; min-width: 0; }
+.bgl-body > .out { margin: 0; max-height: 260px; overflow: auto; overscroll-behavior: contain; padding: 8px 10px; background: var(--bg-4); border: 1px solid var(--line-1); border-radius: var(--r-1); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.45; color: var(--fg-2); }
+.bgl-body > .note { font-size: 11.5px; overflow-wrap: anywhere; }
+.bgl-body > .bg-foot { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; font-size: 11.5px; }
+.bgl-body > .bg-foot > .where { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.bgl-body > .bg-foot .mono { font-size: 11.5px; }
+
+/* ---------- the shelf of what works beside the conversation: one line over the queue, opened — a row a thing ---------- */
+.bgdock { flex: none; min-width: 0; border: 1px solid var(--line-1); border-radius: var(--r-2); background: var(--bg-2); font-size: 12.5px; container: work / inline-size; }
+.bgdock > summary { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 30px; padding: 0 10px 0 8px; color: var(--fg-2); font-size: 12px; border-radius: var(--r-2); }
+.bgdock > summary b { color: var(--fg-1); font-weight: 600; }
+.bgdock .bl { display: grid; max-height: 204px; overflow: hidden auto; overscroll-behavior: contain; border-top: 1px solid var(--line-1); padding: 2px 4px 4px 8px; }
+.bgdock .bi { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; }
+/* (a block, not the button's own flex box: the name starts at the left and is cut with an ellipsis at the right) */
+.bgdock .bi > .nm { display: block; flex: 0 1 auto; min-width: 0; max-width: 46%; height: auto; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; color: var(--fg-1); cursor: pointer; text-align: left; }
+.bgdock .bi > .nm:hover:not(:disabled) { text-decoration: underline; }
+.bgdock .bi > .nm:disabled { opacity: 1; cursor: default; }
+.bgdock .bi > .nm code { font-family: var(--mono); font-size: 12px; }
+.bgdock .bi > .now { flex: 1 1 0; min-width: 0; color: var(--fg-3); font-size: 11.5px; }
+.bgdock .bi > .nob { flex: none; width: 24px; }
+.bgdock .bf { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 30px; margin-top: 2px; border-top: 1px solid var(--line-1); font-size: 11.5px; }
+@container work (max-width: 520px) { .bgdock .bi > .now { display: none; } .bgdock .bi > .nm { max-width: none; flex: 1 1 0; } .bgdock .bf > .muted { display: none; } }
+
+/* ---------- the queue's own line, "Now", and the mark of a message handed into the running turn ---------- */
+.qhead { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 26px; color: var(--fg-3); font-size: 11.5px; }
+.qhead > svg { flex: none; }
+.qhead > .acts { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.qhead > .acts > button.go { color: var(--accent); font-weight: 600; }
+/* (three presses and a time: in a narrow chat the presses stand under the words) */
+.qhead.limit { flex-wrap: wrap; row-gap: 0; }
+.qhead.limit > .ell { flex: 1 1 19em; }
+.qhead.limit > .acts { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 0 2px; margin-right: -6px; }
+.qhead.limit > .sp { display: none; }
+.qcard > .q-now { flex: none; color: var(--accent); font-weight: 600; }
+.msg-mark { align-self: flex-end; flex: none; margin-top: -6px; font-size: 11px; color: var(--fg-3); display: inline-flex; align-items: center; gap: 5px; max-width: 76%; overflow-wrap: anywhere; }
+.msg-mark::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+
+/* ---------- a subagent's own feed: beside the conversation, or over it ---------- */
+.chat.has-agent { position: relative; }
+.chat.agent-docked { padding-right: calc(clamp(380px, 46%, 560px) + 10px); }
+.agent-pane { position: absolute; top: 0; right: 0; bottom: 0; width: clamp(380px, 46%, 560px); z-index: 4; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-3); overflow: hidden; font-size: 13px; container: work / inline-size; }
+.agent-pane.covers { left: 0; width: auto; border-radius: var(--r-2); }
+.agent-head { flex: none; display: grid; gap: 2px; padding: 6px 6px 6px 10px; border-bottom: 1px solid var(--line-1); min-width: 0; }
+.agent-head .l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.agent-head .who { flex: 0 1 auto; min-width: 0; height: 28px; padding: 0 6px; gap: 4px; color: var(--fg-1); font-size: 13.5px; justify-content: flex-start; }
+.agent-head .who b { font-weight: 650; }
+.agent-head .who svg { color: var(--fg-3); flex: none; }
+.agent-head .pos { flex: none; font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.agent-head .l2 { padding-left: 16px; font-size: 11.5px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.agent-pane.covers .agent-head .l2 { padding-left: 44px; }
+.agent-log { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+.agent-log > * { flex: none; min-width: 0; }
+.agent-log > .empty { font-size: 12.5px; }
+.agent-log .prompt { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line-1); border-radius: var(--r-2); background: var(--bg-3); line-height: 1.55; overflow-wrap: anywhere; }
+.agent-log .prompt .h-sec, .agent-log .ending .h-sec { margin: 0; }
+.agent-log .prompt .txt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: hidden auto; }
+.agent-log .say { line-height: 1.55; overflow-wrap: anywhere; min-width: 0; }
+.agent-log .ending { display: grid; gap: 4px; padding: 2px 0 2px 12px; border-left: 2px solid var(--line-3); min-width: 0; }
+.agent-log .ending.bad { border-left-color: var(--bad); } .agent-log .ending.bad .h-sec { color: var(--bad); }
+.agent-log .ending.warn { border-left-color: var(--warn); } .agent-log .ending.warn .h-sec { color: var(--warn); }
+.agent-log .ending .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* a run of calls, said in words; opened — a line a call, and a line opens what was asked and what came back */
+.arun { min-width: 0; font-size: 12.5px; color: var(--fg-2); }
+.arun > summary { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
+.arun > summary > .sent { flex: 0 1 auto; min-width: 0; color: var(--fg-1); font-weight: 550; }
+.arun > summary > .errs { flex: none; font-size: 11.5px; }
+.arun-body { display: grid; gap: 4px; margin: 2px 0 4px 7px; padding-left: 14px; border-left: 1px solid var(--line-2); min-width: 0; }
+.acall { min-width: 0; border: 1px solid var(--line-1); border-radius: var(--r-1); background: var(--bg-4); }
+.acall.err { border-color: rgb(242 109 109 / .4); }
+.acall > summary { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; padding: 2px 8px; }
+.acall > summary b { flex: none; color: var(--fg-1); font-weight: 500; }
+.acall > summary .mono { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+.acall > summary .badge { flex: none; margin-left: auto; }
+.acall > summary .badge.ok { background: var(--ok-soft); color: var(--ok-text); border-color: transparent; }
+.acall > summary .badge.bad { background: var(--bad-soft); color: var(--bad-text); border-color: transparent; }
+.acall > summary .badge.going { gap: 5px; }
+.acall > summary .badge.going .spin { width: 9px; height: 9px; border: 2px solid var(--line-3); border-top-color: var(--accent); border-radius: 50%; animation: spin138 .9s linear infinite; }
+@keyframes spin138 { to { transform: rotate(360deg); } }
+.acall > pre.mono { margin: 0; padding: 8px 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-top: 1px solid var(--line-1); font-family: var(--mono); font-size: 12px; }
+.acall > pre.res { color: var(--fg-2); }
+.agent-foot { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; padding: 6px 10px; border-top: 1px solid var(--line-1); font-size: 11.5px; }
+.agent-foot > .note { flex: 1 1 180px; min-width: 0; }
+
+/* ---------- in the tree: a subagent that works, under its conversation ---------- */
+.sess.kid { padding-top: 3px; padding-bottom: 3px; margin-left: 24px; width: calc(100% - 24px); }
+.sess.kid .av { background: transparent; }
+.sess.kid .t { font-weight: 450; font-size: 12.5px; }
+.sess.kid .tm { font-size: 11.5px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+
+/* ---------- under a finger every control is 44 px ---------- A line of the feed — "In background", "Started 2 subagent" — and the head of the shelf
+   are 30 px high to the eye and 44 px to the finger (they stood 44 px high for words of 16, three of them in a feed of 95): the hit area reaches into
+   the gap of the feed, not over the rows of what is opened under it. The rows of an opened group stand one under another with no gap and are 40 px
+   high themselves. */
+@media (pointer: coarse) {
+  .bgdock .bi, .arun > summary, .acall > summary, .qhead { min-height: 44px; }
+  .sa > summary { min-height: 40px; }
+  :is(.spawn, .bgl, .bgdock) > summary { position: relative; min-height: 30px; }
+  :is(.spawn, .bgl, .bgdock) > summary::after { content: ''; position: absolute; inset: -7px 0; }
+  :is(.spawn, .bgl, .bgdock)[open] > summary::after { inset: -7px 0 0; }
+  .sa > summary > .kid-open, .bgdock .bi > button.icon, .agent-head .l1 > button.icon { width: 44px; height: 44px; }
+  .bgdock .bi > .nob { width: 44px; }
+  .bgdock .bi > .nm { min-height: 44px; line-height: 44px; }
+  .sa-body .acts button, .bgl-body .bg-foot button, .bgdock .bf button, .agent-foot button, .qhead > .acts > button, .qcard > .q-now { height: 44px; }
+  .agent-head .who { height: 44px; }
+  .bgdock .bl { max-height: min(280px, 42vh); }
+}
+/* a low screen (a phone on its side): the feed keeps its height — the shelf is a line, what is on it is a press away */
+@media (max-height: 500px) { .bgdock > summary, .qhead { min-height: 30px; } .bgdock .bl { max-height: 132px; } }

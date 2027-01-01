@@ -57,67 +57,67 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: portabase'
+  hint: 'default: portabase'
   label: postgres db
   options: null
   required: false
   type: text
 - env: PROJECT_NAME
-  hint: 'по умолчанию: Portabase'
+  hint: 'default: Portabase'
   label: project name
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false
   type: text
 - env: RETENTION_CRON
-  hint: 'по умолчанию: 0 7 * * *'
+  hint: 'default: 0 7 * * *'
   label: retention cron
   options: null
   required: false
   type: text
 - env: STALE_BACKUP_THRESHOLD_HOURS
-  hint: 'по умолчанию: 6'
+  hint: 'default: 6'
   label: stale backup threshold hours
   options: null
   required: false
   type: text
 - env: BACKUP_FOLDER_NAME
-  hint: 'по умолчанию: backups'
+  hint: 'default: backups'
   label: backup folder name
   options: null
   required: false
   type: text
 - env: TELEMETRY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: telemetry
   options: null
   required: false
   type: text
 - env: SKIP_ONBOARDING
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: skip onboarding
   options: null
   required: false
   type: text
 - env: API_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: api enabled
   options: null
   required: false
   type: text
 - env: OPENAPI_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: openapi enabled
   options: null
   required: false
   type: text
 - env: MCP_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: mcp enabled
   options: null
   required: false
@@ -153,7 +153,7 @@ settings:
   required: false
   type: text
 - env: SMTP_SECURE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: smtp secure
   options: null
   required: false

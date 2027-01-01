@@ -22,10 +22,10 @@ login:
   user: null
 name: emqx
 notes:
-- 'порт 1883→1883 (emqx) не публикуется: доступ только через edge/gate'
-- 'порт 8083→8083 (emqx) не публикуется: доступ только через edge/gate'
-- 'порт 8084→8084 (emqx) не публикуется: доступ только через edge/gate'
-- 'порт 8883→8883 (emqx) не публикуется: доступ только через edge/gate'
+- 'port 1883→1883 (emqx) is not published: access only through edge/gate'
+- 'port 8083→8083 (emqx) is not published: access only through edge/gate'
+- 'port 8084→8084 (emqx) is not published: access only through edge/gate'
+- 'port 8883→8883 (emqx) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

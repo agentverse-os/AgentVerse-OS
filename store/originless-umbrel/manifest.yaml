@@ -25,8 +25,8 @@ login:
   user: null
 name: originless-umbrel
 notes:
-- 'порт 4003:4001/tcp (app) не публикуется: доступ только через edge/gate'
-- 'порт 4003:4001/udp (app) не публикуется: доступ только через edge/gate'
+- 'port 4003:4001/tcp (app) is not published: access only through edge/gate'
+- 'port 4003:4001/udp (app) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

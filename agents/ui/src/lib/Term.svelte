@@ -4,19 +4,21 @@
 </script>
 
 <script lang="ts">
-  // Session card terminal (ADR-006): xterm.js over a PTY that lives in cloudos-agentd inside the workspace.
-  // Protocol v1: binary frames are bytes, text frames are JSON (`hello`, `resize`, `ping`/`pong`, `exit`).
-  // Closing the window or tab does not touch the process: on the next connection agentd replays the output
-  // tail.
-  import { onMount } from 'svelte';
+  // Session card terminal: xterm.js over a PTY that lives in cloudos-agentd inside the workspace. Protocol
+  // v1: binary frames are bytes, text frames are JSON (`hello`, `resize`, `ping`/`pong`, `exit`). Closing
+  // the window or tab does not touch the process: on the next connection agentd replays the output tail.
+  import { getContext, onMount } from 'svelte';
   import { Terminal } from '@xterm/xterm';
   import { FitAddon } from '@xterm/addon-fit';
   import '@xterm/xterm/css/xterm.css';
   import { api } from './api';
+  import { BY_SCROLL } from './nearCards';
   import { t } from './i18n';
   import { toast } from './toast.svelte';
   type Connection = 'connecting' | 'live' | 'exited' | 'lost';
   let { project, id, onexit, onconnection }: { project: string; id: string; onexit?: (code: number) => void; onconnection?: (state: Connection) => void } = $props();
+  /** in a card of the canvas the scroll has brought: the owner is typing elsewhere, or scrolls by the keys — the focus is not taken from there */
+  const byScroll = getContext<(() => boolean) | undefined>(BY_SCROLL);
   let host: HTMLDivElement;
   let conn = $state<Connection>('connecting');
   let exitCode = $state<number | null>(null);
@@ -130,8 +132,10 @@
     function connect() {
       if (closed) return;
       setConnection('connecting');
-      const next = new WebSocket(api.ptyWsUrl(owner, terminalId)); ws = next; socket = next; next.binaryType = 'arraybuffer';
-      next.onopen = () => { if (closed || ws !== next) return; retry = 0; setConnection('live'); fa.fit(); send(JSON.stringify({ t: 'resize', cols: tm.cols, rows: tm.rows })); if (!phone) tm.focus(); };
+      // a refused address (api.guardUrl) is not retried: the id will not change
+      let next: WebSocket; try { next = new WebSocket(api.ptyWsUrl(owner, terminalId)); } catch { setConnection('lost'); return; }
+      ws = next; socket = next; next.binaryType = 'arraybuffer';
+      next.onopen = () => { if (closed || ws !== next) return; retry = 0; setConnection('live'); fa.fit(); send(JSON.stringify({ t: 'resize', cols: tm.cols, rows: tm.rows })); if (!phone && !byScroll?.()) tm.focus(); };
       next.onmessage = (ev) => {
         if (closed || ws !== next) return;
         if (typeof ev.data === 'string') {

@@ -50,8 +50,8 @@ login:
   user: null
 name: bitcoin-knots-umbrel
 notes:
-- 'порт ${APP_BITCOIN_KNOTS_P2P_PORT}:${APP_BITCOIN_KNOTS_P2P_PORT} (app) не публикуется: доступ только через edge/gate'
-- 'порт ${APP_BITCOIN_KNOTS_RPC_PORT}:${APP_BITCOIN_KNOTS_RPC_PORT} (app) не публикуется: доступ только через edge/gate'
+- 'port ${APP_BITCOIN_KNOTS_P2P_PORT}:${APP_BITCOIN_KNOTS_P2P_PORT} (app) is not published: access only through edge/gate'
+- 'port ${APP_BITCOIN_KNOTS_RPC_PORT}:${APP_BITCOIN_KNOTS_RPC_PORT} (app) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
@@ -62,31 +62,31 @@ route:
 schema: 1
 settings:
 - env: APP_BITCOIN_KNOTS_P2P_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bitcoin knots p2p hidden service
   options: null
   required: false
   type: text
 - env: APP_BITCOIN_KNOTS_RPC_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bitcoin knots rpc hidden service
   options: null
   required: false
   type: text
 - env: APP_BITCOIN_KNOTS_RPC_PASS
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bitcoin knots rpc pass
   options: null
   required: false
   type: text
 - env: APP_BITCOIN_KNOTS_RPC_USER
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bitcoin knots rpc user
   options: null
   required: false
   type: text
 - env: TOR_DATA_DIR
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: tor data dir
   options: null
   required: false

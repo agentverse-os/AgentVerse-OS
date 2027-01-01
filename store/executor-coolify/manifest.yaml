@@ -40,43 +40,43 @@ route:
 schema: 1
 settings:
 - env: EXECUTOR_VERSION
-  hint: 'по умолчанию: 1.6.10'
+  hint: 'default: 1.6.10'
   label: executor version
   options: null
   required: false
   type: text
 - env: EXECUTOR_HOST
-  hint: 'по умолчанию: 0.0.0.0'
+  hint: 'default: 0.0.0.0'
   label: executor host
   options: null
   required: false
   type: text
 - env: PORT
-  hint: 'по умолчанию: 4788'
+  hint: 'default: 4788'
   label: port
   options: null
   required: false
   type: text
 - env: EXECUTOR_DB_PATH
-  hint: 'по умолчанию: /data/data.db'
+  hint: 'default: /data/data.db'
   label: executor db path
   options: null
   required: false
   type: text
 - env: EXECUTOR_ORG_NAME
-  hint: 'по умолчанию: Default'
+  hint: 'default: Default'
   label: executor org name
   options: null
   required: false
   type: text
 - env: EXECUTOR_ORG_SLUG
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: executor org slug
   options: null
   required: false
   type: text
 - env: EXECUTOR_ALLOW_LOCAL_NETWORK
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: executor allow local network
   options: null
   required: false

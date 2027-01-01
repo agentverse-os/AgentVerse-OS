@@ -22,7 +22,7 @@ pub async fn import(store_dir: &Path, only: &[String]) -> Result<ImportReport> {
             Ok(Outcome::Done) => report.imported.push(id),
             Ok(Outcome::Manual) => report.skipped_manual.push(id),
             Ok(Outcome::Skip(reason)) => report.skipped.push((id, reason)),
-            Err(e) => report.skipped.push((id, format!("ошибка: {e:#}"))),
+            Err(e) => report.skipped.push((id, format!("error: {e:#}"))),
         }
     }
     let _ = std::fs::remove_dir_all(&tmp);
@@ -37,17 +37,17 @@ enum Outcome {
 
 fn import_one(src: &Path, store_dir: &Path) -> Result<Outcome> {
     let cfg: Value = serde_json::from_str(&std::fs::read_to_string(src.join("config.json")).context("config.json")?)?;
-    let id = cfg.get("id").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("нет id"))?.to_string();
+    let id = cfg.get("id").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("no id"))?.to_string();
     crate::service::validate_name(&id).map_err(|e| anyhow!("{e}"))?;
     if matches!(existing_origin(store_dir, &id), Some(o) if o != "runtipi") {
         return Ok(Outcome::Manual);
     }
     if cfg.get("available").and_then(|v| v.as_bool()) == Some(false) || cfg.get("deprecated").and_then(|v| v.as_bool()) == Some(true) {
-        return Ok(Outcome::Skip("недоступно/deprecated в каталоге".into()));
+        return Ok(Outcome::Skip("unavailable/deprecated in the catalog".into()));
     }
     if let Some(arch) = cfg.get("supported_architectures").and_then(|v| v.as_array()) {
         if !arch.iter().any(|a| a.as_str() == Some("amd64")) {
-            return Ok(Outcome::Skip("нет сборки amd64".into()));
+            return Ok(Outcome::Skip("no amd64 build".into()));
         }
     }
     let dc_path = src.join("docker-compose.json");
@@ -58,7 +58,7 @@ fn import_one(src: &Path, store_dir: &Path) -> Result<Outcome> {
         let yml: Value = serde_yaml_ng::from_str(&std::fs::read_to_string(src.join("docker-compose.yml")).context("docker-compose.yml")?)?;
         translate_static(&yml, &cfg)?
     } else {
-        return Ok(Outcome::Skip("нет compose".into()));
+        return Ok(Outcome::Skip("no compose".into()));
     };
     // env from form_fields
     let mut env = Map::new();
@@ -104,7 +104,7 @@ type Translated = (Value, String, u16, Vec<String>, bool, bool);
 /// Static Runtipi v2 compose: regular compose + `x-runtipi: {is_main, internal_port}` on services.
 fn translate_static(yml: &Value, cfg: &Value) -> Result<Translated> {
     let app_id = cfg.get("id").and_then(|v| v.as_str()).unwrap_or("");
-    let services = yml.get("services").and_then(|v| v.as_object()).ok_or_else(|| anyhow!("services не объект"))?;
+    let services = yml.get("services").and_then(|v| v.as_object()).ok_or_else(|| anyhow!("services is not an object"))?;
     let mut out = Map::new();
     let mut notes = Vec::new();
     let mut host_docker = false;
@@ -121,7 +121,7 @@ fn translate_static(yml: &Value, cfg: &Value) -> Result<Translated> {
         normalize_service(app_id, name, &mut m, &mut notes, &mut host_docker, &mut uses_docker_ro);
         out.insert(name.clone(), Value::Object(m));
     }
-    let (main_name, main_port) = main.ok_or_else(|| anyhow!("нет сервисов"))?;
+    let (main_name, main_port) = main.ok_or_else(|| anyhow!("no services"))?;
     let mut compose = Map::new();
     compose.insert("services".into(), Value::Object(out));
     if let Some(v) = yml.get("volumes") { compose.insert("volumes".into(), v.clone()); }
@@ -133,9 +133,9 @@ fn translate_static(yml: &Value, cfg: &Value) -> Result<Translated> {
 /// Dynamic Runtipi compose (docker-compose.json, schemaVersion 2).
 fn translate_dynamic(dc: &Value, cfg: &Value) -> Result<Translated> {
     let app_id = cfg.get("id").and_then(|v| v.as_str()).unwrap_or("");
-    let services = dc.get("services").and_then(|v| v.as_array()).ok_or_else(|| anyhow!("services не массив"))?;
-    let main = services.iter().find(|s| s.get("isMain").and_then(|v| v.as_bool()) == Some(true)).or_else(|| services.first()).ok_or_else(|| anyhow!("нет сервисов"))?;
-    let main_name = main.get("name").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("у main нет name"))?.to_string();
+    let services = dc.get("services").and_then(|v| v.as_array()).ok_or_else(|| anyhow!("services is not an array"))?;
+    let main = services.iter().find(|s| s.get("isMain").and_then(|v| v.as_bool()) == Some(true)).or_else(|| services.first()).ok_or_else(|| anyhow!("no services"))?;
+    let main_name = main.get("name").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("main has no name"))?.to_string();
     let main_port = main.get("internalPort").and_then(|v| v.as_u64()).or_else(|| cfg.get("port").and_then(|v| v.as_u64())).unwrap_or(80) as u16;
 
     // ---- compose ----
@@ -144,7 +144,7 @@ fn translate_dynamic(dc: &Value, cfg: &Value) -> Result<Translated> {
     let mut host_docker = false;
     let mut uses_docker_ro = false;
     for s in services {
-        let name = s.get("name").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("сервис без name"))?;
+        let name = s.get("name").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("a service without a name"))?;
         let mut svc = Map::new();
         let mut docker_ro = false;
         svc.insert("image".into(), s.get("image").cloned().unwrap_or(Value::Null));
@@ -207,13 +207,13 @@ fn translate_dynamic(dc: &Value, cfg: &Value) -> Result<Translated> {
         }
         if let Some(ports) = s.get("addPorts").and_then(|v| v.as_array()) {
             for p in ports {
-                notes.push(format!("порт {}→{} ({}) не публикуется: доступ только через edge/gate", p.get("hostPort").and_then(|v| v.as_u64()).unwrap_or(0), p.get("containerPort").and_then(|v| v.as_u64()).unwrap_or(0), name));
+                notes.push(format!("port {}→{} ({}) is not published: access only through edge/gate", p.get("hostPort").and_then(|v| v.as_u64()).unwrap_or(0), p.get("containerPort").and_then(|v| v.as_u64()).unwrap_or(0), name));
             }
         }
         match s.get("networkMode").and_then(|v| v.as_str()) {
             Some(nm) => {
                 svc.insert("network_mode".into(), json!(nm));
-                notes.push(format!("{name}: network_mode={nm} из каталога"));
+                notes.push(format!("{name}: network_mode={nm} of the catalog"));
             }
             None => {
                 let mut nets = json!({ "appnet": { "aliases": [format!("{app_id}_{name}_1")] } });
@@ -227,7 +227,7 @@ fn translate_dynamic(dc: &Value, cfg: &Value) -> Result<Translated> {
                 m.insert("DOCKER_HOST".into(), json!(DOCKER_RO_HOST));
             }
             uses_docker_ro = true;
-            notes.push(format!("{name}: docker.sock заменён на read-only прокси (DOCKER_HOST={DOCKER_RO_HOST})"));
+            notes.push(format!("{name}: docker.sock is replaced with a read-only proxy (DOCKER_HOST={DOCKER_RO_HOST})"));
         }
         out_services.insert(name.into(), Value::Object(svc));
     }

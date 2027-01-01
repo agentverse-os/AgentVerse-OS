@@ -22,9 +22,11 @@ export const ICONS: Record<string, string> = {
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
   play: '<path d="m6 3 14 9-14 9z"/>',
+  // (the owner's pause of a bot)
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
   check: '<path d="M20 6 9 17l-5-5"/>', checkc: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-  chevD: '<path d="m6 9 6 6 6-6"/>', chevR: '<path d="m9 18 6-6-6-6"/>',
+  chevD: '<path d="m6 9 6 6 6-6"/>', chevU: '<path d="m6 15 6-6 6 6"/>', chevR: '<path d="m9 18 6-6-6-6"/>',
   more: '<circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="12" r="1.2"/>',
   cols: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>',
   thread: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
@@ -41,6 +43,10 @@ export const ICONS: Record<string, string> = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/>',
+  micoff: '<path d="M9 5a3 3 0 0 1 6 0v6"/><path d="M9 9v2a3 3 0 0 0 4.6 2.5"/><path d="M5 10a7 7 0 0 0 11.2 5.6"/><path d="M19 10a7 7 0 0 1-.6 2.8"/><path d="M12 19v3"/><path d="m3 3 18 18"/>',
+  // a conversation by voice: five bars of a sound — not a handset, not a microphone (that one is dictation)
+  talk: '<path d="M4 10v4"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/><path d="M20 10v4"/>',
+  phoneoff: '<path d="M3.2 14.6c-.9-.9-.9-2.3 0-3.2C5.700 9.100 8.700 8 12 8s6.300 1.100 8.800 3.400c.9.9.9 2.300 0 3.200l-1.300 1.300a1 1 0 0 1-1.300.1l-2.300-1.600a1 1 0 0 1-.4-.8v-1.900a12 12 0 0 0-7 0v1.900a1 1 0 0 1-.4.8L5.800 16a1 1 0 0 1-1.300-.1z"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65"/><path d="m18 6 3 3"/><path d="m15 9 3 3"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
@@ -64,14 +70,47 @@ export const ICONS: Record<string, string> = {
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
   arrowUR: '<path d="M7 17 17 7"/><path d="M7 7h10v10"/>',
   grip: '<path d="m15 21 6-6"/><path d="m19 21 2-2"/>',
+  // "Mark as unread"
+  unread: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>',
   sortAsc: '<path d="m7 15 5-5 5 5"/>', sortDesc: '<path d="m7 9 5 5 5-5"/>',
   eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>',
   gemini: '<path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"/>',
   antigravity: '<path d="M12 20V8"/><path d="m7 13 5-5 5 5"/><circle cx="12" cy="4" r="1.6"/><path d="M5 21h14"/>',
   omp: '<path d="M4 9h16"/><path d="M8 9v11"/><path d="M16 9v8a3 3 0 0 0 3 3"/><circle cx="12" cy="4.5" r="1.5"/>',
+  dsh: '<path d="M6 4h5a8 8 0 0 1 0 16H6z"/><path d="M10 9.5c2.4-1 4.2.3 4.2 2.5s-1.8 3.5-4.2 2.5"/>',
   pi: '<path d="M4 7h16"/><path d="M8 7v13"/><path d="M16 7v10a3 3 0 0 0 3 3"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
   sparkles: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4"/><path d="M17 19h4"/><path d="M5 3v3"/><path d="M3.5 4.5h3"/>',
   wallet: '<path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 3H6a2 2 0 0 0-2 2v2"/><circle cx="16" cy="14" r="1.5"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  // workspace bots: the section, the bot's common chat
+  bot: '<path d="M12 3v3"/><rect x="4.5" y="6" width="15" height="13" rx="4"/><path d="M9.5 11.5v2M14.5 11.5v2M2 11v3.5M22 11v3.5"/>',
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  // a room of the bots: two heads and a speech mark
+  room: '<circle cx="7" cy="13" r="2.6"/><path d="M2 21c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5"/><circle cx="17" cy="13" r="2.6"/><path d="M15 16.9c.6-.3 1.3-.4 2-.4 2.8 0 5 1.7 5 4.5"/><path d="M8 2h8a1.5 1.5 0 0 1 1.5 1.5V6A1.5 1.5 0 0 1 16 7.5h-2.5l-1.5 1.8-1.5-1.8H8A1.5 1.5 0 0 1 6.5 6V3.5A1.5 1.5 0 0 1 8 2z"/>',
+  // a bot's task: a box with a tick; a file a task names
+  task: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12.5 3 3 5-6"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  // ("Files" and "Git": they had colour emoji where the rest of the app has this set)
+  fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+  filePlus: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6"/><path d="M9 15h6"/>',
+  folderPlus: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><path d="M12 10.5v6"/><path d="M9 13.5h6"/>',
+  archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  cornerUp: '<path d="m14 9-5-5-5 5"/><path d="M20 20h-7a4 4 0 0 1-4-4V4"/>',
+  // workflows: how one begins, a fork, "Ask me", the bars of the canvas
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  fork: '<path d="M3 12h5"/><path d="M8 12c4 0 4-6 8-6h4"/><path d="M8 12c4 0 4 6 8 6h4"/><path d="m17 3 3 3-3 3"/><path d="m17 15 3 3-3 3"/>',
+  hand: '<circle cx="10" cy="7" r="3.5"/><path d="M3 20c0-4 3-6.5 7-6.5 1.3 0 2.5.3 3.5.8"/><path d="m15 18.5 2.2 2.2L21.5 16"/>',
+  minus: '<path d="M5 12h14"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  tidy: '<rect x="3" y="9" width="5" height="6" rx="1"/><rect x="16" y="3" width="5" height="6" rx="1"/><rect x="16" y="15" width="5" height="6" rx="1"/><path d="M8 12h4M12 6v12M12 6h4M12 18h4"/>',
+  // the phone's keyboard for the agent's browser
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>',
+  // a start by a web address
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  // the two looks of the strip: the steps as a list, as cards side by side
+  rows: '<rect x="3" y="4.5" width="5" height="5" rx="1.2"/><path d="M12 7h9"/><rect x="3" y="14.5" width="5" height="5" rx="1.2"/><path d="M12 17h9"/>',
+  strip: '<rect x="2.5" y="7.5" width="7" height="9" rx="1.6"/><path d="M9.5 12h5"/><rect x="14.5" y="7.5" width="7" height="9" rx="1.6"/>',
 };
 export const agentIcon = (a: string) => (a === 'claude' ? 'claude' : a === 'codex' ? 'codex' : 'terminal');

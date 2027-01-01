@@ -25,7 +25,7 @@ login:
   user: null
 name: your-spotify
 notes:
-- 'порт 32500→8080 (your-spotify-server) не публикуется: доступ только через edge/gate'
+- 'port 32500→8080 (your-spotify-server) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

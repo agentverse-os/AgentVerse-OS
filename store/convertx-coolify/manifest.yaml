@@ -39,25 +39,25 @@ route:
 schema: 1
 settings:
 - env: ACCOUNT_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: account registration
   options: null
   required: false
   type: text
 - env: HTTP_ALLOWED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: http allowed
   options: null
   required: false
   type: text
 - env: ALLOW_UNAUTHENTICATED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: allow unauthenticated
   options: null
   required: false
   type: text
 - env: AUTO_DELETE_EVERY_N_HOURS
-  hint: 'по умолчанию: 24'
+  hint: 'default: 24'
   label: auto delete every n hours
   options: null
   required: false

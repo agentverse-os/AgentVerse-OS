@@ -1,9 +1,8 @@
-//! Spending limits in action (docs/agents-ux.md §8.3, slice 67): daily limits per workspace and a total — the owner sets
-//! the numbers in "Models" (the service mirrors `settings.limits` here, kv `agents.budgets`), and the core applies them
-//! as the single entry point of turns: before `prompt`/`queue` the usage of the last 24 hours per the ledger is checked
-//! against the limits. "Stop" — a 402 refusal with a clear text; "warn" — the turn goes through, a feed event and a
-//! notification once on crossing (repeated at most once per 6 h). Routines ask for the state in advance and mark the run
-//! `skipped`.
+//! Spending limits in action: daily limits per workspace and a total — the owner sets the numbers in "Models" (the
+//! service mirrors `settings.limits` here, kv `agents.budgets`), and the core applies them as the single entry point of
+//! turns: before `prompt`/`queue` the usage of the last 24 hours per the ledger is checked against the limits. "Stop" —
+//! a 402 refusal with a clear text; "warn" — the turn goes through, a feed event and a notification once on crossing
+//! (repeated at most once per 6 h). Routines ask for the state in advance and mark the run `skipped`.
 use crate::service::Service;
 use anyhow::{bail, Result};
 use serde::{Deserialize, Serialize};
@@ -66,7 +65,7 @@ impl Service {
         Ok(self.store.get_kv(KEY)?.and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default())
     }
     pub fn put_budgets(&self, list: &[Budget]) -> Result<()> {
-        for b in list { if b.scope.trim().is_empty() { bail!("лимит требует scope (total или workspace)"); } if b.action != "warn" && b.action != "stop" { bail!("действие лимита: warn или stop"); } if !b.per_day.is_finite() || b.per_day < 0.0 { bail!("лимит требует неотрицательную сумму"); } }
+        for b in list { if b.scope.trim().is_empty() { bail!(said!("a limit requires scope (total or workspace)")); } if b.action != "warn" && b.action != "stop" { bail!(said!("the action of a limit: warn or stop")); } if !b.per_day.is_finite() || b.per_day < 0.0 { bail!(said!("a limit requires an amount that is not negative")); } }
         // a changed or new limit — its warning must come anew rather than wait 6 h from the previous one
         let old = self.budgets().unwrap_or_default();
         let changed: Vec<String> = list.iter().filter(|b| !old.iter().any(|o| o.scope == b.scope && o.per_day == b.per_day && o.action == b.action)).map(|b| b.scope.clone()).collect();
@@ -79,7 +78,7 @@ impl Service {
 
     /// 24-hour usage per scope from the ledger: `total` and per
     /// project
-    fn spent_24h(&self) -> Result<HashMap<String, f64>> {
+    pub(crate) fn spent_24h(&self) -> Result<HashMap<String, f64>> {
         let since = crate::agents::now_ms().saturating_sub(WINDOW_MS);
         let s = self.store.usage_summary(since)?;
         let mut m: HashMap<String, f64> = s.by_project.into_iter().map(|b| (b.key, b.totals.cost_usd)).collect();
@@ -111,14 +110,14 @@ impl Service {
                 let snapshot = { let mut w = self.budgets_st.warned.lock().unwrap(); if w.remove(&b.scope).is_none() { continue } w.clone() };
                 crate::agents::save_map(&self.store, crate::agents::KV_BUDGET_WARNED, &snapshot); continue;
             }
-            let who = if b.scope == "total" { "всего".to_string() } else { format!("для {}", b.scope) };
+            let who = if b.scope == "total" { said!("in total") } else { said!("for {}", b.scope) };
             if b.action == "stop" {
-                bail!("дневной лимит {} {who} исчерпан ({} за 24 ч): новые ходы остановлены, пока расход не снизится; лимит — в «Моделях»", money(b.per_day), money(sp));
+                bail!(said!("the daily limit of {} {who} is used up ({} in 24 h): new turns are stopped until the spending drops; the limit is in “Models”", money(b.per_day), money(sp)));
             }
             let due = { let mut w = self.budgets_st.warned.lock().unwrap(); let last = w.get(&b.scope).copied().unwrap_or(0); if now.saturating_sub(last) >= REWARN_MS { w.insert(b.scope.clone(), now); Some(w.clone()) } else { None } };
             if let Some(snapshot) = due {
                 crate::agents::save_map(&self.store, crate::agents::KV_BUDGET_WARNED, &snapshot);
-                self.notify_agent(project, "дневной лимит превышен", &format!("{project} · лимит {} {who}: {} за 24 ч — ходы идут, действие «предупредить»", money(b.per_day), money(sp)), "warning").await;
+                self.notify_agent(project, t!("the daily limit is exceeded"), &t!("{project} · limit of {} {who}: {} in 24 h — turns go on, the action is “warn”", money(b.per_day), money(sp)), "warning").await;
             }
         }
         Ok(())
@@ -130,9 +129,9 @@ mod tests {
     use super::*;
     #[test]
     fn applicable_filters_scope_and_zero() {
-        let list = vec![Budget { scope: "total".into(), per_day: 20.0, action: "warn".into() }, Budget { scope: "gamma".into(), per_day: 5.0, action: "stop".into() }, Budget { scope: "alpha".into(), per_day: 0.0, action: "stop".into() }, Budget { scope: "beta".into(), per_day: 2.0, action: "stop".into() }];
-        let a: Vec<&str> = applicable(&list, "gamma").iter().map(|b| b.scope.as_str()).collect();
-        assert_eq!(a, vec!["total", "gamma"]);
+        let list = vec![Budget { scope: "total".into(), per_day: 20.0, action: "warn".into() }, Budget { scope: "northwind".into(), per_day: 5.0, action: "stop".into() }, Budget { scope: "alpha".into(), per_day: 0.0, action: "stop".into() }, Budget { scope: "beta".into(), per_day: 2.0, action: "stop".into() }];
+        let a: Vec<&str> = applicable(&list, "northwind").iter().map(|b| b.scope.as_str()).collect();
+        assert_eq!(a, vec!["total", "northwind"]);
         assert_eq!(applicable(&list, "alpha").len(), 1);
         assert_eq!(money(5.1), "$5.10");
     }

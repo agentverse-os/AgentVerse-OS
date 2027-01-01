@@ -52,31 +52,31 @@ route:
 schema: 1
 settings:
 - env: CR_DATABASE
-  hint: 'по умолчанию: huly'
+  hint: 'default: huly'
   label: cr database
   options: null
   required: false
   type: text
 - env: CR_USERNAME
-  hint: 'по умолчанию: huly'
+  hint: 'default: huly'
   label: cr username
   options: null
   required: false
   type: text
 - env: LAST_NAME_FIRST
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: last name first
   options: null
   required: false
   type: text
 - env: TITLE
-  hint: 'по умолчанию: Huly Self Hosted'
+  hint: 'default: Huly Self Hosted'
   label: title
   options: null
   required: false
   type: text
 - env: DEFAULT_LANGUAGE
-  hint: 'по умолчанию: en'
+  hint: 'default: en'
   label: default language
   options: null
   required: false

@@ -54,25 +54,25 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DB
-  hint: 'по умолчанию: plunk'
+  hint: 'default: plunk'
   label: postgres db
   options: null
   required: false
   type: text
 - env: SES_CONFIGURATION_SET
-  hint: 'по умолчанию: plunk-configuration-set'
+  hint: 'default: plunk-configuration-set'
   label: ses configuration set
   options: null
   required: false
   type: text
 - env: DISABLE_SIGNUPS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable signups
   options: null
   required: false
   type: text
 - env: AUTO_PROJECT_DISABLE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: auto project disable
   options: null
   required: false
@@ -96,7 +96,7 @@ settings:
   required: false
   type: password
 - env: S3_BUCKET
-  hint: 'по умолчанию: uploads'
+  hint: 'default: uploads'
   label: s3 bucket
   options: null
   required: false

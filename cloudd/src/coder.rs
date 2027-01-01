@@ -1,5 +1,5 @@
-//! Coder REST API client (v2): a workspace per `project.yaml` with explicit rich parameters
-//! (ADR-005), builds start/stop/delete, agent and app state (code-server).
+//! Coder REST API client (v2): a workspace per `project.yaml` with explicit rich parameters ,
+//! builds start/stop/delete, agent and app state (code-server).
 
 use anyhow::{anyhow, Context, Result};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -113,7 +113,7 @@ impl Coder {
         if text.is_empty() {
             return serde_json::from_str("null").map_err(Into::into);
         }
-        serde_json::from_str(&text).with_context(|| format!("coder {path}: разбор ответа: {}", text.chars().take(300).collect::<String>()))
+        serde_json::from_str(&text).with_context(|| said!("coder {path}: reading the answer: {}", text.chars().take(300).collect::<String>()))
     }
 
     pub async fn me(&self) -> Result<User> {
@@ -188,7 +188,7 @@ impl Coder {
                 _ => {}
             }
             if start.elapsed().as_secs() > timeout_s {
-                return Err(anyhow!("build {build_id}: таймаут (job {}, workspace {})", b.job.status, b.status));
+                return Err(anyhow!(said!("build {build_id}: timed out (job {}, workspace {})", b.job.status, b.status)));
             }
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         }

@@ -39,7 +39,7 @@ route:
 schema: 1
 settings:
 - env: APP_AP_ENCRYPTION_KEY
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app ap encryption key
   options: null
   required: false

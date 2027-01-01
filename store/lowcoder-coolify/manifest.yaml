@@ -38,7 +38,7 @@ route:
 schema: 1
 settings:
 - env: LOWCODER_EMAIL_SIGNUP_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: lowcoder email signup enabled
   options: null
   required: false

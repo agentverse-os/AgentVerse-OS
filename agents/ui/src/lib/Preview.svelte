@@ -1,5 +1,5 @@
-<!-- Dev server preview (docs/agents-ux.md §4.9, step 1): a port inside the workspace → an edge port route → an iframe with width
-     presets. Optional: the tab exists only for workspaces with the preview enabled (Settings → Browser or the "⋯" menu). -->
+<!-- Dev server preview: a port inside the workspace → an edge port route → an iframe with width presets. Optional: the tab
+     exists only for workspaces with the preview enabled (Settings → Browser or the "⋯" menu). -->
 <script lang="ts">
   import { api, type PreviewRoute } from './api';
   import { data, msg } from './state.svelte';

@@ -43,19 +43,19 @@ route:
 schema: 1
 settings:
 - env: CORE_RETURN_HTTPS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: core return https
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: zipline-db'
+  hint: 'default: zipline-db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: CORE_LOGGER
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: core logger
   options: null
   required: false

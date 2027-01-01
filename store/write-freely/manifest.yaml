@@ -22,7 +22,7 @@ login:
   user: null
 name: write-freely
 notes:
-- 'порт 70→70 (write-freely) не публикуется: доступ только через edge/gate'
+- 'port 70→70 (write-freely) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

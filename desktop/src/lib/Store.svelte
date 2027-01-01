@@ -8,6 +8,11 @@
   import { needsOf } from './access';
   import { toast } from './toast.svelte';
   import { t, tn } from './i18n.svelte';
+  import HostAccessDialog from './HostAccessDialog.svelte';
+  import { Consent } from './consent.svelte';
+  import { knowsPassport, badgeOf, blockingOf, consentItems } from './hostAccess';
+  // host access: asked before an install from the list or the picks
+  const consent = new Consent();
   let loaded = $state(false);
   let removing = $state<AppView | null>(null);
   let apps = $state<AppView[]>([]);
@@ -43,9 +48,12 @@
   const picks = $derived(apps.filter(a => a.manifest.recommended).sort((a, b) => (a.manifest.recommended?.rank ?? 999) - (b.manifest.recommended?.rank ?? 999)));
   const shelf = $derived(!s && !source && !category && !onlyInstalled && picks.length > 0);
   let installing = $state<AppView | null>(null);
-  function install(a: AppView) {
+  async function install(a: AppView) {
+    // what still needs the owner's consent — before anything else, the settings wizard too
+    const block = blockingOf(a);
+    if (block.length) { const v = await consent.ask(a, titleOf(a), consentItems(a, block), 'install'); if (!v) return; apps = apps.map(x => x.name === v.name ? v : x); a = v; }
     if (a.manifest.settings.some(s => s.required)) { installing = a; return; } // required settings — the wizard first
-    run(a.name, t('store.installing'), () => toast.track(t('store.installingTitle', { name: titleOf(a) }), progress => api.installWait(a.name, st => { busy[a.name] = st; progress(st); }), v => { wm.openSys('appready', { name: a.name }, t('store.readyTitle', { name: titleOf(v) })); return { text: t('store.installed'), action: { label: t('common.open'), run: () => open(v) } }; }));
+    run(a.name, t('store.installing'), () => consent.guard(a, titleOf(a), () => toast.track(t('store.installingTitle', { name: titleOf(a) }), progress => api.installWait(a.name, st => { busy[a.name] = st; progress(st); }), v => { wm.openSys('appready', { name: a.name }, t('store.readyTitle', { name: titleOf(v) })); return { text: t('store.installed'), action: { label: t('common.open'), run: () => open(v) } }; }), 'install'));
   }
   $effect(() => { s; category; source; onlyInstalled; page = 60; });
   function details(a: AppView) { wm.openSys('appdetail', { name: a.name }, titleOf(a)); }
@@ -77,7 +85,7 @@
           <button class="hit" onclick={() => details(a)} aria-label={t('store.detailsAbout', { name: titleOf(a) })}></button>
           <div class="ptop">
             {#if isImg(ic)}<img class="picon" src={ic} alt="" />{:else}<span class="picon emoji">{ic ?? '📦'}</span>{/if}
-            <div style="min-width: 0"><div class="ptit"><span class="t" title={titleOf(a)}>{titleOf(a)}</span><span class="badge src psrc" style="border-color:{psrc.color}; color:{psrc.color}">{psrc.label}</span></div><div class="muted preason">{reasonOf(a)}</div></div>
+            <div style="min-width: 0"><div class="ptit"><span class="t" title={titleOf(a)}>{titleOf(a)}</span><span class="badge src psrc" style="border-color:{psrc.color}; color:{psrc.color}">{psrc.label}</span></div><div class="muted preason">{reasonOf(a)}</div>{#if knowsPassport(a)}{@const hb = badgeOf(a)}{#if hb}<span class="badge {hb.cls} hacc-badge pacc" title={hb.title}>{hb.label}</span>{/if}{/if}</div>
           </div>
           <div class="actions">
             {#if a.installed}{#if a.url}<button class="primary" onclick={() => open(a)}>{t('common.open')}</button>{/if}<span class="badge st {stateClass(a.state)}">{stateLabel(a.state)}</span>
@@ -119,7 +127,9 @@
         {#if a.manifest.provides.length}<span class="badge ok">provides {a.manifest.provides.join(', ')}</span>{/if}
         {#if a.manifest.type === 'system'}<span class="badge">system</span>{/if}
         {#if a.manifest.type === 'external'}<span class="badge" title={t('app.externalHint')}>{t('app.external')}</span>{/if}
-        {#if a.manifest.host_docker_socket}<span class="badge warn" title={t('store.dockerSock')}>docker.sock</span>{/if}
+        {#if knowsPassport(a)}{@const hb = badgeOf(a)}{#if hb}<span class="badge {hb.cls} hacc-badge" title={hb.title}>{hb.label}</span>{/if}
+        {:else if a.manifest.host_docker_socket}<span class="badge warn" title={t('store.dockerSock')}>docker.sock</span>{/if}
+        {#if a.catalog_broken}<span class="badge warn" title={t('hostAccess.catalogBrokenHint')}>{t('hostAccess.catalogBroken')}</span>{/if}
         {#each (a.manifest.upstream?.categories ?? []).slice(0, 2) as c}<span class="badge">{c}</span>{/each}
         {#if a.manifest.gallery.length}<span class="badge" title={tn('store.screenshots', a.manifest.gallery.length)}>🖼 {a.manifest.gallery.length}</span>{/if}
         {#if a.port}<span class="badge">:{a.port}</span>{/if}
@@ -141,7 +151,8 @@
   {#if !shown.length}<div class="card muted">{t('store.nothingFound')}</div>{/if}
 </div>
 {#if removing}<RemoveDialog app={removing} onclose={() => removing = null} onstart={(a, label) => busy = { ...busy, [a.name]: label }} ondone={(a) => { removing = null; const { [a.name]: _, ...rest } = busy; busy = rest; load(); }} />{/if}
-{#if installing}<InstallDialog app={installing} onclose={() => installing = null} ondone={(v) => { installing = null; wm.openSys('appready', { name: v.name }, t('store.readyTitle', { name: titleOf(v) })); load(); }} />{/if}
+{#if installing}<InstallDialog app={installing} guard={(f) => consent.guard(installing!, titleOf(installing!), f, 'install')} onclose={() => installing = null} ondone={(v) => { installing = null; wm.openSys('appready', { name: v.name }, t('store.readyTitle', { name: titleOf(v) })); load(); }} />{/if}
+{#if consent.req}<HostAccessDialog req={consent.req} />{/if}
 {#if shown.length > visible.length}
   <div class="row" style="justify-content: center; margin: 14px 0;"><button onclick={() => page += 60}>{t('store.showMore', { n: shown.length - visible.length })}</button></div>
 {/if}
@@ -169,6 +180,7 @@
   .ptit .psrc { font-size: .7rem; padding: 0 6px; line-height: 1.4; flex: none; }
   .pick .actions { flex-wrap: nowrap; }
   .preason { font-size: .78rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pacc { margin-top: 4px; font-size: .7rem; line-height: 1.4; }
   .head { position: sticky; top: calc(var(--bpt, 16px) * -1); z-index: 2; background: var(--sticky-bg); backdrop-filter: var(--sticky-blur); -webkit-backdrop-filter: var(--sticky-blur); margin: calc(var(--bpt, 16px) * -1) calc(var(--bpx, 16px) * -1) 12px; padding: calc(12px * var(--sp)) var(--bpx, 16px); border-bottom: 1px solid var(--line); }
   .filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
   .filters .search { min-width: 0; }

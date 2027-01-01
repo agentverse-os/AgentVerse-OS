@@ -3,8 +3,7 @@
 (projects, installed apps, monitor, events, status, weather, news feed) with showcase data.
 Everything else — the Store catalog, icons, Desktop statics, settings — goes to the real core.
 Run: python3 demo_proxy.py <port> <cloudd address> [--tls cert.pem key.pem]   (e.g. 7300 http://127.0.0.1:7299)
---tls — serve HTTPS with the given (self-signed) certificate: that way the Desktop e2e tests (they go over https and ignore certificate
-errors) can be run locally on demo data, without the stand: EDGE_HOST=host.docker.internal:7443."""
+--tls — serve HTTPS with the given (self-signed) certificate, for a browser that has to see a secure page."""
 import json, ssl, sys, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -43,12 +42,12 @@ PROJECTS = [
 ]
 
 EVENTS_RU = [
-    ("update", "gitea", "обновлено: 1.27.2 → 1.27.3"), ("app", "nextcloud", "маршрут https://%s:8463" % HOST),
-    ("project", "alpha", "grant storage.s3 → garage: gate подключён к сети garage-net"), ("backup", "daily", "снимки tank/apps, tank/core, tank/postgres; restic 1.2 ГиБ"),
-    ("app", "immich", "health OK"), ("project", "research", "workspace research.main запущен, агент connected"),
-    ("app", "hermes-agent", "связь с litellm: OPENAI_BASE_URL=http://litellm:4000/v1"), ("update", "system", "обновление до 0.2.0 применено"),
-    ("app", "paperless-ngx", "каталог данных paperless-ngx/data → 1000:1000"), ("project", "beta", "workspace beta.main остановлен"),
-    ("setup", "wizard", "первый запуск завершён"), ("app", "vaultwarden", "стек running: 1 сервисов"),
+    ("update", "gitea", "updated: 1.27.2 → 1.27.3"), ("app", "nextcloud", "route https://%s:8463" % HOST),
+    ("project", "alpha", "grant storage.s3 → garage: the gate is connected to the network garage-net"), ("backup", "daily", "snapshots tank/apps, tank/core, tank/postgres; restic 1.2 GiB"),
+    ("app", "immich", "health OK"), ("project", "research", "workspace research.main is running, the agent is connected"),
+    ("app", "hermes-agent", "link with litellm: OPENAI_BASE_URL=http://litellm:4000/v1"), ("update", "system", "the update to 0.2.0 is applied"),
+    ("app", "paperless-ngx", "data directory paperless-ngx/data → 1000:1000"), ("project", "beta", "workspace beta.main is stopped"),
+    ("setup", "wizard", "the first run is finished"), ("app", "vaultwarden", "stack running: 1 service"),
 ]
 EVENTS_EN = [
     ("update", "gitea", "updated: 1.27.2 → 1.27.3"), ("app", "nextcloud", "route https://%s:8463" % HOST),
@@ -72,11 +71,11 @@ def monitor():
 STATUS_COMPONENTS = [{"name": n, "status": "ok", "detail": d} for n, d in [("docker", "28.3.2"), ("incus", "6.14"), ("coder", "ok"), ("komodo", "2.3.3"), ("caddy", "admin api")]]
 
 NEWS_RU = {"url": "demo", "title": "AI", "fetched_at": NOW, "error": None, "items": [
-    {"title": "Anthropic представила Claude Fable 5.1: рассуждение с инструментами в одном проходе", "link": "https://example.com/1", "published": "2026-09-11T08:10:00Z", "source": "TechCrunch", "summary": "Модель Mythos-класса стала доступна всем разработчикам через API и Claude Code.", "image": None, "content": None},
-    {"title": "Локальные агенты вместо облачных VM: почему закрылись Operator и Mariner", "link": "https://example.com/2", "published": "2026-09-11T07:30:00Z", "source": "The Verge", "summary": "Индустрия переходит к агентам в браузере пользователя и структурированным входам вроде MCP.", "image": None, "content": None},
-    {"title": "Voxtral Realtime: потоковое распознавание речи на 13 языках без GPU", "link": "https://example.com/3", "published": "2026-09-10T21:15:00Z", "source": "Хабр", "summary": "Mistral выложила открытую модель с задержкой ниже 200 мс, русский в списке.", "image": None, "content": None},
-    {"title": "WebMCP выходит в origin trial: сайты начинают публиковать инструменты для агентов", "link": "https://example.com/4", "published": "2026-09-10T16:40:00Z", "source": "Ars Technica", "summary": "Chrome 149 получил navigator.modelContext, Expedia и Shopify тестируют первые интеграции.", "image": None, "content": None},
-    {"title": "Home Assistant Assist: голосовое управление домом без облака стало нормой", "link": "https://example.com/5", "published": "2026-09-10T12:00:00Z", "source": "Хабр", "summary": "Whisper, Piper и локальная LLM в каждой десятой установке.", "image": None, "content": None},
+    {"title": "Anthropic introduces Claude Fable 5.1: reasoning with tools in one pass", "link": "https://example.com/1", "published": "2026-09-11T08:10:00Z", "source": "TechCrunch", "summary": "A Mythos-class model is open to every developer through the API and Claude Code.", "image": None, "content": None},
+    {"title": "Local agents instead of cloud VMs: why Operator and Mariner were closed", "link": "https://example.com/2", "published": "2026-09-11T07:30:00Z", "source": "The Verge", "summary": "The industry moves to agents in the user's own browser and to structured inputs such as MCP.", "image": None, "content": None},
+    {"title": "Voxtral Realtime: streaming speech recognition in 13 languages without a GPU", "link": "https://example.com/3", "published": "2026-09-10T21:15:00Z", "source": "Hacker News", "summary": "Mistral has published an open model with a latency under 200 ms.", "image": None, "content": None},
+    {"title": "WebMCP goes into an origin trial: sites begin to publish tools for agents", "link": "https://example.com/4", "published": "2026-09-10T16:40:00Z", "source": "Ars Technica", "summary": "Chrome 149 has got navigator.modelContext; Expedia and Shopify test the first integrations.", "image": None, "content": None},
+    {"title": "Home Assistant Assist: voice control of a home without a cloud has become the norm", "link": "https://example.com/5", "published": "2026-09-10T12:00:00Z", "source": "Hacker News", "summary": "Whisper, Piper and a local LLM in every tenth installation.", "image": None, "content": None},
 ]}
 NEWS_EN = {"url": "demo", "title": "AI", "fetched_at": NOW, "error": None, "items": [
     {"title": "Anthropic ships Claude Fable 5.1: tool-using reasoning in a single pass", "link": "https://example.com/1", "published": "2026-09-11T08:10:00Z", "source": "TechCrunch", "summary": "The Mythos-class model is now available to every developer through the API and Claude Code.", "image": None, "content": None},

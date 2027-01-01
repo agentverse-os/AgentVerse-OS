@@ -74,7 +74,7 @@ settings:
   required: false
   type: password
 - env: FOUNDRY_ADMIN
-  hint: 'по умолчанию: atropos'
+  hint: 'default: atropos'
   label: foundry admin
   options: null
   required: false
@@ -92,13 +92,13 @@ settings:
   required: false
   type: text
 - env: FOUNDRY_PROXY_PORT
-  hint: 'по умолчанию: 80'
+  hint: 'default: 80'
   label: foundry proxy port
   options: null
   required: false
   type: text
 - env: FOUNDRY_PROXY_SSL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: foundry proxy ssl
   options: null
   required: false
@@ -110,19 +110,19 @@ settings:
   required: false
   type: text
 - env: FOUNDRY_LANGUAGE
-  hint: 'по умолчанию: en.core'
+  hint: 'default: en.core'
   label: foundry language
   options: null
   required: false
   type: text
 - env: FOUNDRY_CSS_THEME
-  hint: 'по умолчанию: foundry'
+  hint: 'default: foundry'
   label: foundry css theme
   options: null
   required: false
   type: text
 - env: FOUNDRY_MINIFY_STATIC_FILES
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: foundry minify static files
   options: null
   required: false
@@ -134,19 +134,19 @@ settings:
   required: false
   type: text
 - env: FOUNDRY_TELEMETRY
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: foundry telemetry
   options: null
   required: false
   type: text
 - env: TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: timezone
   options: null
   required: false
   type: text
 - env: FOUNDRY_DATA
-  hint: 'по умолчанию: /data/foundryvtt'
+  hint: 'default: /data/foundryvtt'
   label: foundry data
   options: null
   required: false

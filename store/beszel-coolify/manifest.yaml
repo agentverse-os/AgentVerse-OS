@@ -32,7 +32,7 @@ login:
   user: null
 name: beszel-coolify
 notes:
-- 'beszel-agent: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'beszel-agent: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null
@@ -43,13 +43,13 @@ route:
 schema: 1
 settings:
 - env: CONTAINER_DETAILS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: container details
   options: null
   required: false
   type: text
 - env: SHARE_ALL_SYSTEMS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: share all systems
   options: null
   required: false
@@ -67,19 +67,19 @@ settings:
   required: false
   type: password
 - env: DISABLE_SSH
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable ssh
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: warn'
+  hint: 'default: warn'
   label: log level
   options: null
   required: false
   type: text
 - env: SKIP_GPU
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: skip gpu
   options: null
   required: false

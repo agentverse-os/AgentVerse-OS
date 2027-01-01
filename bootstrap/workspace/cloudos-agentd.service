@@ -1,9 +1,9 @@
-# The unit of the AgentVerse OS adapter inside a workspace (ADR-006). cloudd installs and enables it together with the binary and
-# the token — like /etc/cloudos/env.sh; the Coder template does not know about it. Runs as coder: terminals and agents have the
-# owner's rights. KillMode is the default (control-group): for now a restart of the unit kills its PTYs too — a separate scope for
-# them (the Orca lesson) will come together with agent sessions.
+# The unit of the AgentVerse OS adapter inside a workspace. cloudd installs and enables it together with the binary and the token
+# — like /etc/cloudos/env.sh; the Coder template does not know about it. Runs as coder: terminals and agents have the owner's
+# rights. KillMode is the default (control-group): for now a restart of the unit kills its PTYs too — a separate scope for them
+# will come together with agent sessions.
 [Unit]
-Description=AgentVerse OS workspace agent: PTY-демон, сессии агентов, файлы
+Description=AgentVerse OS workspace agent: the PTY daemon, the sessions of agents, files
 After=network-online.target
 Wants=network-online.target
 

@@ -47,19 +47,19 @@ route:
 schema: 1
 settings:
 - env: DB_NAME
-  hint: 'по умолчанию: owncloud'
+  hint: 'default: owncloud'
   label: db name
   options: null
   required: false
   type: text
 - env: MYSQL_UTF8MB4
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: mysql utf8mb4
   options: null
   required: false
   type: text
 - env: REDIS_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: redis enabled
   options: null
   required: false

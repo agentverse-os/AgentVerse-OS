@@ -66,7 +66,7 @@ pub fn safe_join(root: &Path, rel: &str) -> Result<PathBuf> {
         match c {
             Component::Normal(n) => out.push(n),
             Component::CurDir => {}
-            _ => bail!("недопустимый путь"),
+            _ => bail!(said!("path not allowed")),
         }
     }
     // protection against a symlink outwards: canonicalize the
@@ -80,7 +80,7 @@ pub fn safe_join(root: &Path, rel: &str) -> Result<PathBuf> {
     let canon_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let canon = probe.canonicalize().unwrap_or(probe);
     if !canon.starts_with(&canon_root) {
-        bail!("путь выходит за пределы корня");
+        bail!(said!("the path goes outside the root"));
     }
     Ok(out)
 }
@@ -96,8 +96,8 @@ impl Service {
     /// List of roots: apps, store, one per project with a running workspace.
     pub async fn file_roots(&self) -> Result<Vec<Root>> {
         let mut roots = vec![
-            Root { id: "apps".into(), title: "Данные приложений (tank/apps)".into(), kind: "host".into() },
-            Root { id: "store".into(), title: "Store: манифесты и overrides".into(), kind: "host".into() },
+            Root { id: "apps".into(), title: t!("App data (tank/apps)").into(), kind: "host".into() },
+            Root { id: "store".into(), title: t!("Store: manifests and overrides").into(), kind: "host".into() },
         ];
         for p in self.store.list_projects()? {
             roots.push(Root { id: format!("ws:{}", p.name), title: format!("Workspace {} · /home/coder", p.name), kind: "incus".into() });
@@ -111,15 +111,15 @@ impl Service {
             "store" => Ok(RootKind::Host(self.cfg.store_dir())),
             r if r.starts_with("ws:") => {
                 let name = &r[3..];
-                let st = self.store.get_project(name)?.ok_or_else(|| anyhow!("проект {name} не найден"))?;
+                let st = self.store.get_project(name)?.ok_or_else(|| anyhow!(said!("project {name} not found")))?;
                 let owner = self.coder.me().await.map(|u| u.username.to_lowercase()).unwrap_or_else(|_| "admin".into());
                 let inst = format!("ws-{owner}-{}", st.name);
                 if !self.incus.instance_running(&inst).await? {
-                    bail!("workspace {name} не запущен");
+                    bail!(said!("workspace {name} is not running"));
                 }
                 Ok(RootKind::Instance(inst, "/home/coder".into()))
             }
-            _ => bail!("корень {root} не найден"),
+            _ => bail!(said!("root {root} not found")),
         }
     }
 
@@ -130,7 +130,7 @@ impl Service {
             RootKind::Host(base) => {
                 let dir = safe_join(&base, &rel_norm)?;
                 if !dir.exists() {
-                    bail!("нет такого каталога");
+                    bail!(said!("no such directory"));
                 }
                 for e in std::fs::read_dir(&dir)? {
                     let e = e?;
@@ -172,20 +172,20 @@ impl Service {
                 let p = safe_join(&base, rel)?;
                 let md = std::fs::metadata(&p)?;
                 if md.is_dir() {
-                    bail!("это каталог");
+                    bail!(said!("this is a directory"));
                 }
                 Ok((std::fs::read(&p)?, name))
             }
             RootKind::Instance(inst, base) => {
                 let path = format!("{base}/{}", rel.trim_start_matches('/'));
-                Ok((self.incus.file_pull(&inst, &path).await?, name))
+                Ok((self.incus.file_pull_max(&inst, &path, crate::incus::PULL_FILES_MAX).await?, name))
             }
         }
     }
 
     pub async fn file_write(&self, root: &str, rel: &str, content: &[u8]) -> Result<()> {
         if content.len() > MAX_UPLOAD {
-            bail!("файл больше {} MB", MAX_UPLOAD / 1024 / 1024);
+            bail!(said!("the file is larger than {} MB", MAX_UPLOAD / 1024 / 1024));
         }
         match self.resolve_root(root).await? {
             RootKind::Host(base) => {
@@ -203,7 +203,7 @@ impl Service {
                 let _ = self.incus.exec(&inst, &["chown", "coder:coder", &path]).await;
             }
         }
-        self.store.event("files", root, &format!("записан {rel}"))?;
+        self.store.event("files", root, &t!("written: {rel}"))?;
         Ok(())
     }
 
@@ -220,7 +220,7 @@ impl Service {
 
     pub async fn file_delete(&self, root: &str, rel: &str) -> Result<()> {
         if rel.trim_matches('/').is_empty() {
-            bail!("корень удалять нельзя");
+            bail!(said!("the root cannot be deleted"));
         }
         match self.resolve_root(root).await? {
             RootKind::Host(base) => {
@@ -232,7 +232,7 @@ impl Service {
                 self.incus.exec(&inst, &["rm", "-rf", "--", &path]).await?;
             }
         }
-        self.store.event("files", root, &format!("удалён {rel}"))?;
+        self.store.event("files", root, &t!("deleted: {rel}"))?;
         Ok(())
     }
 

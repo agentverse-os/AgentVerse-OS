@@ -43,9 +43,9 @@ login:
   user: null
 name: monero-umbrel
 notes:
-- 'порт ${APP_MONERO_P2P_PORT}:${APP_MONERO_P2P_PORT} (monerod) не публикуется: доступ только через edge/gate'
-- 'порт ${APP_MONERO_RPC_PORT}:${APP_MONERO_RPC_PORT} (monerod) не публикуется: доступ только через edge/gate'
-- 'порт ${APP_MONERO_RESTRICTED_RPC_PORT}:${APP_MONERO_RESTRICTED_RPC_PORT} (monerod) не публикуется: доступ только через edge/gate'
+- 'port ${APP_MONERO_P2P_PORT}:${APP_MONERO_P2P_PORT} (monerod) is not published: access only through edge/gate'
+- 'port ${APP_MONERO_RPC_PORT}:${APP_MONERO_RPC_PORT} (monerod) is not published: access only through edge/gate'
+- 'port ${APP_MONERO_RESTRICTED_RPC_PORT}:${APP_MONERO_RESTRICTED_RPC_PORT} (monerod) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
@@ -56,37 +56,37 @@ route:
 schema: 1
 settings:
 - env: APP_MONERO_COMMAND
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app monero command
   options: null
   required: false
   type: text
 - env: APP_MONERO_P2P_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app monero p2p hidden service
   options: null
   required: false
   type: text
 - env: APP_MONERO_RPC_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app monero rpc hidden service
   options: null
   required: false
   type: text
 - env: APP_MONERO_RPC_PASS
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app monero rpc pass
   options: null
   required: false
   type: text
 - env: APP_MONERO_RPC_USER
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app monero rpc user
   options: null
   required: false
   type: text
 - env: TOR_DATA_DIR
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: tor data dir
   options: null
   required: false

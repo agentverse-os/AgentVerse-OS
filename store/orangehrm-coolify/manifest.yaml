@@ -40,7 +40,7 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DATABASE
-  hint: 'по умолчанию: orangehrm-db'
+  hint: 'default: orangehrm-db'
   label: mysql database
   options: null
   required: false

@@ -22,7 +22,7 @@ login:
   user: null
 name: emulatorjs
 notes:
-- 'порт 8165→3000 (emulatorjs) не публикуется: доступ только через edge/gate'
+- 'port 8165→3000 (emulatorjs) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

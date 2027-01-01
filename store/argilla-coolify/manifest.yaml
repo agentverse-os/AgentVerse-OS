@@ -64,43 +64,43 @@ settings:
   required: false
   type: text
 - env: ARGILLA_ENABLE_TELEMETRY
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: argilla enable telemetry
   options: null
   required: false
   type: text
 - env: HF_HUB_DISABLE_TELEMETRY
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: hf hub disable telemetry
   options: null
   required: false
   type: text
 - env: REINDEX_DATASETS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: reindex datasets
   options: null
   required: false
   type: text
 - env: DEFAULT_USER_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: default user enabled
   options: null
   required: false
   type: text
 - env: ARGILLA_USERNAME
-  hint: 'по умолчанию: argilla'
+  hint: 'default: argilla'
   label: argilla username
   options: null
   required: false
   type: text
 - env: WORKSPACE
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: workspace
   options: null
   required: false
   type: text
 - env: BACKGROUND_NUM_WORKERS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: background num workers
   options: null
   required: false
@@ -112,37 +112,37 @@ settings:
   required: false
   type: text
 - env: NODE_NAME
-  hint: 'по умолчанию: elasticsearch'
+  hint: 'default: elasticsearch'
   label: node name
   options: null
   required: false
   type: text
 - env: CLUSTER_NAME
-  hint: 'по умолчанию: es-argilla-local'
+  hint: 'default: es-argilla-local'
   label: cluster name
   options: null
   required: false
   type: text
 - env: DISCOVERY_TYPE
-  hint: 'по умолчанию: single-node'
+  hint: 'default: single-node'
   label: discovery type
   options: null
   required: false
   type: text
 - env: ES_JAVA_OPTS
-  hint: 'по умолчанию: \"-Xms512m -Xmx512m\"'
+  hint: 'default: \"-Xms512m -Xmx512m\"'
   label: es java opts
   options: null
   required: false
   type: text
 - env: CLUSTER_ROUTING_ALLOCATION_DISK_THRESHOLD_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: cluster routing allocation disk threshold enabled
   options: null
   required: false
   type: text
 - env: XPACK_SECURITY_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: xpack security enabled
   options: null
   required: false

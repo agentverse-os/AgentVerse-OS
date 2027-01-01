@@ -25,12 +25,12 @@ login:
   user: null
 name: rustdesk-server-umbrel
 notes:
-- 'порт 21117:21117 (hbbr) не публикуется: доступ только через edge/gate'
-- 'порт 21119:21119 (hbbr) не публикуется: доступ только через edge/gate'
-- 'порт 21115:21115 (hbbs) не публикуется: доступ только через edge/gate'
-- 'порт 21116:21116 (hbbs) не публикуется: доступ только через edge/gate'
-- 'порт 21116:21116/udp (hbbs) не публикуется: доступ только через edge/gate'
-- 'порт 21118:21118 (hbbs) не публикуется: доступ только через edge/gate'
+- 'port 21117:21117 (hbbr) is not published: access only through edge/gate'
+- 'port 21119:21119 (hbbr) is not published: access only through edge/gate'
+- 'port 21115:21115 (hbbs) is not published: access only through edge/gate'
+- 'port 21116:21116 (hbbs) is not published: access only through edge/gate'
+- 'port 21116:21116/udp (hbbs) is not published: access only through edge/gate'
+- 'port 21118:21118 (hbbs) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

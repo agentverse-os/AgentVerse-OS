@@ -23,7 +23,7 @@ login:
   user: null
 name: zerotier
 notes:
-- 'zerotier: network_mode=host из каталога'
+- 'zerotier: network_mode=host of the catalog'
 origin: runtipi
 provides: []
 readme: ./description.md

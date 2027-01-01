@@ -33,7 +33,7 @@ route:
 schema: 1
 settings:
 - env: PANGOLIN_ENDPOINT
-  hint: 'по умолчанию: https://pangolin.domain.tld'
+  hint: 'default: https://pangolin.domain.tld'
   label: pangolin endpoint
   options: null
   required: false

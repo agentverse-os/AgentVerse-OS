@@ -33,7 +33,7 @@ login:
   user: null
 name: bitcoin-cash-node-umbrel
 notes:
-- 'порт 8335:8335 (bitcoind) не публикуется: доступ только через edge/gate'
+- 'port 8335:8335 (bitcoind) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
@@ -44,7 +44,7 @@ route:
 schema: 1
 settings:
 - env: APP_BITCOIN_CASH_NODE_RPC_PASS
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app bitcoin cash node rpc pass
   options: null
   required: false

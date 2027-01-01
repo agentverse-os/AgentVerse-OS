@@ -34,9 +34,9 @@ login:
   user: null
 name: satisfactory-coolify
 notes:
-- 'порт ${SERVER_GAME_PORT}:7777/tcp (satisfactory-server) не публикуется: доступ только через edge/gate'
-- 'порт ${SERVER_GAME_PORT}:7777/udp (satisfactory-server) не публикуется: доступ только через edge/gate'
-- 'порт ${SERVER_MESSAGING_PORT}:8888/tcp (satisfactory-server) не публикуется: доступ только через edge/gate'
+- 'port ${SERVER_GAME_PORT}:7777/tcp (satisfactory-server) is not published: access only through edge/gate'
+- 'port ${SERVER_GAME_PORT}:7777/udp (satisfactory-server) is not published: access only through edge/gate'
+- 'port ${SERVER_MESSAGING_PORT}:8888/tcp (satisfactory-server) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -59,61 +59,61 @@ settings:
   required: false
   type: text
 - env: AUTOSAVE_NUM
-  hint: 'по умолчанию: 5'
+  hint: 'default: 5'
   label: autosave num
   options: null
   required: false
   type: text
 - env: DEBUG
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: debug
   options: null
   required: false
   type: text
 - env: DISABLE_SEASONAL_EVENTS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: disable seasonal events
   options: null
   required: false
   type: text
 - env: LOG
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: log
   options: null
   required: false
   type: text
 - env: MAX_TICK_RATE
-  hint: 'по умолчанию: 30'
+  hint: 'default: 30'
   label: max tick rate
   options: null
   required: false
   type: text
 - env: MULTI_HOME
-  hint: 'по умолчанию: ::'
+  hint: 'default: ::'
   label: multi home
   options: null
   required: false
   type: text
 - env: SERVER_STREAMING
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: server streaming
   options: null
   required: false
   type: text
 - env: SKIP_UPDATE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: skip update
   options: null
   required: false
   type: text
 - env: STEAM_BETA
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: steam beta
   options: null
   required: false
   type: text
 - env: TIMEOUT
-  hint: 'по умолчанию: 30'
+  hint: 'default: 30'
   label: timeout
   options: null
   required: false

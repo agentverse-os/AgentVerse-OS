@@ -4,6 +4,8 @@
   import { data, ui, actions, SECTIONS, agentOf, type Ref } from '../state.svelte';
   import { t } from '../i18n';
   import { dialog } from './dialog';
+  import { stepOfChat } from '../flowsLite';
+  import { roomOfChat } from '../roomsLite';
   import Icon from '../Icon.svelte';
   let { onclose }: { onclose: () => void } = $props();
   let q = $state('');
@@ -13,7 +15,8 @@
   type Item = { id: string; text: string; icon: string; kind: string; run: () => void };
   const items = $derived.by((): Item[] => {
     const list: Item[] = [
-      ...data.sessions().map(s => ({ id: `s:${s.ws}:${s.id}`, text: `${s.label || s.title} · ${s.ws}`, icon: agentOf({ project: s.ws, kind: 'session', id: s.id }) === 'shell' ? 'terminal' : s.agent, kind: t('pal.session'), run: () => ui.goto({ project: s.ws, kind: 'session', id: s.id }) })),
+      // (the chat of a step of a workflow is opened from its step; a bot's place in a room — from the room)
+      ...data.sessions().filter(s => !stepOfChat(s) && roomOfChat(s) === null).map(s => ({ id: `s:${s.ws}:${s.id}`, text: `${s.label || s.title} · ${s.ws}`, icon: agentOf({ project: s.ws, kind: 'session', id: s.id }) === 'shell' ? 'terminal' : s.agent, kind: t('pal.session'), run: () => ui.goto({ project: s.ws, kind: 'session', id: s.id }) })),
       ...data.running.flatMap(p => [
         { id: `new:${p.name}:claude`, text: `${t('menu.chatClaude')} · ${p.name}`, icon: 'plus', kind: t('pal.create'), run: () => actions.createSession(p.name, 'claude') },
         { id: `new:${p.name}:codex`, text: `${t('menu.chatCodex')} · ${p.name}`, icon: 'plus', kind: t('pal.create'), run: () => actions.createSession(p.name, 'codex') },

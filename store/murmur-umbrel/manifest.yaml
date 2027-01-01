@@ -42,13 +42,13 @@ route:
 schema: 1
 settings:
 - env: APP_MURMUR_HERMES_PASSWORD
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app murmur hermes password
   options: null
   required: false
   type: password
 - env: APP_MURMUR_HERMES_SECRET
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app murmur hermes secret
   options: null
   required: false

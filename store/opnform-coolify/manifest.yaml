@@ -75,19 +75,19 @@ route:
 schema: 1
 settings:
 - env: LOG_LEVEL
-  hint: 'по умолчанию: debug'
+  hint: 'default: debug'
   label: log level
   options: null
   required: false
   type: text
 - env: FILESYSTEM_DRIVER
-  hint: 'по умолчанию: local'
+  hint: 'default: local'
   label: filesystem driver
   options: null
   required: false
   type: text
 - env: MAIL_MAILER
-  hint: 'по умолчанию: log'
+  hint: 'default: log'
   label: mail mailer
   options: null
   required: false
@@ -105,7 +105,7 @@ settings:
   required: false
   type: text
 - env: MAIL_USERNAME
-  hint: 'по умолчанию: your@email.com'
+  hint: 'default: your@email.com'
   label: mail username
   options: null
   required: false
@@ -123,13 +123,13 @@ settings:
   required: false
   type: text
 - env: MAIL_FROM_ADDRESS
-  hint: 'по умолчанию: your@email.com'
+  hint: 'default: your@email.com'
   label: mail from address
   options: null
   required: false
   type: text
 - env: MAIL_FROM_NAME
-  hint: 'по умолчанию: OpnForm'
+  hint: 'default: OpnForm'
   label: mail from name
   options: null
   required: false
@@ -147,7 +147,7 @@ settings:
   required: false
   type: password
 - env: AWS_DEFAULT_REGION
-  hint: 'по умолчанию: us-east-1'
+  hint: 'default: us-east-1'
   label: aws default region
   options: null
   required: false
@@ -177,31 +177,31 @@ settings:
   required: false
   type: password
 - env: POSTGRESQL_DATABASE
-  hint: 'по умолчанию: opnform'
+  hint: 'default: opnform'
   label: postgresql database
   options: null
   required: false
   type: text
 - env: PUBLIC_UPLOADS_RATE_LIMIT_PER_MINUTE
-  hint: 'по умолчанию: 30'
+  hint: 'default: 30'
   label: public uploads rate limit per minute
   options: null
   required: false
   type: text
 - env: PUBLIC_UPLOADS_RATE_LIMIT_PER_HOUR
-  hint: 'по умолчанию: 300'
+  hint: 'default: 300'
   label: public uploads rate limit per hour
   options: null
   required: false
   type: text
 - env: JWT_TTL
-  hint: 'по умолчанию: 1440'
+  hint: 'default: 1440'
   label: jwt ttl
   options: null
   required: false
   type: text
 - env: JWT_SKIP_IP_UA_VALIDATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: jwt skip ip ua validation
   options: null
   required: false
@@ -231,13 +231,13 @@ settings:
   required: false
   type: password
 - env: SHOW_OFFICIAL_TEMPLATES
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: show official templates
   options: null
   required: false
   type: text
 - env: NUXT_PUBLIC_LICENSE_API_ENDPOINT
-  hint: 'по умолчанию: https://api.opnform.com'
+  hint: 'default: https://api.opnform.com'
   label: nuxt public license api endpoint
   options: null
   required: false

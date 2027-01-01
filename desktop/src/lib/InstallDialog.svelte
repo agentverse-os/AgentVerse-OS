@@ -1,13 +1,15 @@
 <script lang="ts">
-  // Install wizard (docs/userflow-apps.md, step 2.1): required settings before the first start, the rest optional; after
-  // the install the parent opens "Done, sign-in data".
+  // Install wizard: required settings before the first start, the rest optional; after the install the parent opens
+  // "Done, sign-in data".
   import { api, type AppView, type AppSetting } from './api';
-  import { titleOf } from './store-utils';
+  import { said, titleOf } from './store-utils';
   import Dropdown from './Dropdown.svelte';
   import { toast } from './toast.svelte';
   import { fade } from 'svelte/transition';
   import { t } from './i18n.svelte';
-  let { app, onclose, ondone }: { app: AppView; onclose: () => void; ondone: (v: AppView) => void } = $props();
+  // guard — the window's consent to host access (consent.svelte.ts): a refusal of the core is asked about and the install runs
+  // again; undefined — the owner cancelled, the wizard stays open
+  let { app, onclose, ondone, guard }: { app: AppView; onclose: () => void; ondone: (v: AppView) => void; guard?: (f: () => Promise<AppView>) => Promise<AppView | undefined> } = $props();
   const required = app.manifest.settings.filter(s => s.required);
   const optional = app.manifest.settings.filter(s => !s.required);
   const generated = Object.entries(app.manifest.env ?? {}).filter(([, v]) => typeof v === 'object').map(([k]) => k);
@@ -18,14 +20,17 @@
   function inputType(s: AppSetting) { return s.type === 'password' ? 'password' : s.type === 'number' ? 'number' : 'text'; }
   async function go() {
     const missing = required.filter(s => !(form[s.env] ?? '').trim());
-    if (missing.length) { err = t('store.fillIn', { fields: missing.map(s => s.label ?? s.env).join(', ') }); return; }
+    if (missing.length) { err = t('store.fillIn', { fields: missing.map(s => said(app, s.label) || s.env).join(', ') }); return; }
     busy = t('store.savingSettings'); err = '';
     try {
       const values: Record<string, string> = {};
       for (const s of [...required, ...optional]) if (form[s.env] !== undefined && form[s.env] !== '••••••') values[s.env] = form[s.env];
-      if (Object.keys(values).length) await api.settings(app.name, values);
-      const v = await toast.track(t('store.installingTitle', { name: titleOf(app) }), progress => api.installWait(app.name, st => { busy = st; progress(st); }), () => ({ text: t('store.installed') }));
-      ondone(v);
+      const step = async () => {
+        if (Object.keys(values).length) await api.settings(app.name, values);
+        return toast.track(t('store.installingTitle', { name: titleOf(app) }), progress => api.installWait(app.name, st => { busy = st; progress(st); }), () => ({ text: t('store.installed') }));
+      };
+      const v = guard ? await guard(step) : await step();
+      if (v) ondone(v);
     } catch (e) { err = e instanceof Error ? e.message : String(e); } finally { busy = ''; }
   }
 </script>
@@ -36,8 +41,8 @@
     {#if required.length}
       <p class="muted small">{t('store.requiredHint')}</p>
       {#each required as s}
-        <label class="fld"><span>{s.label ?? s.env}{#if s.hint}<span class="muted small"> · {s.hint}</span>{/if}</span>
-          {#if s.type === 'select' && s.options}<Dropdown bind:value={form[s.env]} ariaLabel={s.label ?? s.env} options={s.options} />
+        <label class="fld"><span>{said(app, s.label) || s.env}{#if s.hint}<span class="muted small"> · {said(app, s.hint)}</span>{/if}</span>
+          {#if s.type === 'select' && s.options}<Dropdown bind:value={form[s.env]} ariaLabel={said(app, s.label) || s.env} options={s.options} />
           {:else}<input type={inputType(s)} bind:value={form[s.env]} placeholder={s.type} />{/if}</label>
       {/each}
     {/if}
@@ -46,8 +51,8 @@
       <button onclick={() => showAll = !showAll}>{showAll ? t('store.hideOptional') : t('store.showOptional', { n: optional.length })}</button>
       {#if showAll}
         {#each optional as s}
-          <label class="fld"><span>{s.label ?? s.env}{#if s.hint}<span class="muted small"> · {s.hint}</span>{/if}</span>
-            {#if s.type === 'select' && s.options}<Dropdown bind:value={form[s.env]} ariaLabel={s.label ?? s.env} options={s.options} />
+          <label class="fld"><span>{said(app, s.label) || s.env}{#if s.hint}<span class="muted small"> · {said(app, s.hint)}</span>{/if}</span>
+            {#if s.type === 'select' && s.options}<Dropdown bind:value={form[s.env]} ariaLabel={said(app, s.label) || s.env} options={s.options} />
             {:else}<input type={inputType(s)} bind:value={form[s.env]} placeholder={s.type} />{/if}</label>
         {/each}
       {/if}

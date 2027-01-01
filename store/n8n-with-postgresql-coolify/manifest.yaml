@@ -55,85 +55,85 @@ route:
 schema: 1
 settings:
 - env: N8N_PROTOCOL
-  hint: 'по умолчанию: https'
+  hint: 'default: https'
   label: n8n protocol
   options: null
   required: false
   type: text
 - env: GENERIC_TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: generic timezone
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: n8n'
+  hint: 'default: n8n'
   label: postgres db
   options: null
   required: false
   type: text
 - env: N8N_RUNNERS_BROKER_LISTEN_ADDRESS
-  hint: 'по умолчанию: 0.0.0.0'
+  hint: 'default: 0.0.0.0'
   label: n8n runners broker listen address
   options: null
   required: false
   type: text
 - env: N8N_RUNNERS_BROKER_PORT
-  hint: 'по умолчанию: 5679'
+  hint: 'default: 5679'
   label: n8n runners broker port
   options: null
   required: false
   type: text
 - env: N8N_NATIVE_PYTHON_RUNNER
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: n8n native python runner
   options: null
   required: false
   type: text
 - env: N8N_RUNNERS_MAX_CONCURRENCY
-  hint: 'по умолчанию: 5'
+  hint: 'default: 5'
   label: n8n runners max concurrency
   options: null
   required: false
   type: text
 - env: N8N_BLOCK_ENV_ACCESS_IN_NODE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: n8n block env access in node
   options: null
   required: false
   type: text
 - env: N8N_GIT_NODE_DISABLE_BARE_REPOS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: n8n git node disable bare repos
   options: null
   required: false
   type: text
 - env: N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: n8n enforce settings file permissions
   options: null
   required: false
   type: text
 - env: N8N_PROXY_HOPS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: n8n proxy hops
   options: null
   required: false
   type: text
 - env: N8N_SKIP_AUTH_ON_OAUTH_CALLBACK
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: n8n skip auth on oauth callback
   options: null
   required: false
   type: text
 - env: N8N_RUNNERS_TASK_BROKER_URI
-  hint: 'по умолчанию: http://n8n:5679'
+  hint: 'default: http://n8n:5679'
   label: n8n runners task broker uri
   options: null
   required: false
   type: text
 - env: N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT
-  hint: 'по умолчанию: 15'
+  hint: 'default: 15'
   label: n8n runners auto shutdown timeout
   options: null
   required: false

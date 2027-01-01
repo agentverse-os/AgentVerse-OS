@@ -38,31 +38,31 @@ route:
 schema: 1
 settings:
 - env: SIZE_LIMIT
-  hint: 'по умолчанию: 4 MiB'
+  hint: 'default: 4 MiB'
   label: size limit
   options: null
   required: false
   type: text
 - env: MAX_VIEWS
-  hint: 'по умолчанию: 100'
+  hint: 'default: 100'
   label: max views
   options: null
   required: false
   type: text
 - env: MAX_EXPIRATION
-  hint: 'по умолчанию: 360'
+  hint: 'default: 360'
   label: max expiration
   options: null
   required: false
   type: text
 - env: ALLOW_ADVANCED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: allow advanced
   options: null
   required: false
   type: text
 - env: ALLOW_FILES
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: allow files
   options: null
   required: false

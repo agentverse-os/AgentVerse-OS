@@ -28,7 +28,7 @@ login:
   user: null
 name: cobalt-umbrel
 notes:
-- 'порт 9013:9000 (web) не публикуется: доступ только через edge/gate'
+- 'port 9013:9000 (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

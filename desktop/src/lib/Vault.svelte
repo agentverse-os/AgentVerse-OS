@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Passwords and access": all sign-in data of the installed apps in one place (docs/userflow-apps.md, step 5).
+  // "Passwords and access": all sign-in data of the installed apps in one place.
   import { api, type AppView } from './api';
   import { wm } from './windows.svelte';
   import { iconOf, isImg, titleOf } from './store-utils';

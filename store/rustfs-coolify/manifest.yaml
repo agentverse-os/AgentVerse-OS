@@ -43,31 +43,31 @@ route:
 schema: 1
 settings:
 - env: RUSTFS_ADDRESS
-  hint: 'по умолчанию: 0.0.0.0:9000'
+  hint: 'default: 0.0.0.0:9000'
   label: rustfs address
   options: null
   required: false
   type: text
 - env: RUSTFS_CONSOLE_ADDRESS
-  hint: 'по умолчанию: 0.0.0.0:9001'
+  hint: 'default: 0.0.0.0:9001'
   label: rustfs console address
   options: null
   required: false
   type: text
 - env: RUSTFS_CORS_ALLOWED_ORIGINS
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: rustfs cors allowed origins
   options: null
   required: false
   type: text
 - env: RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS
-  hint: 'по умолчанию: *'
+  hint: 'default: *'
   label: rustfs console cors allowed origins
   options: null
   required: false
   type: text
 - env: RUSTFS_CONSOLE_ENABLE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: rustfs console enable
   options: null
   required: false

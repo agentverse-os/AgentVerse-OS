@@ -43,19 +43,19 @@ route:
 schema: 1
 settings:
 - env: EDGEDB_SERVER_ADMIN_UI
-  hint: 'по умолчанию: enabled'
+  hint: 'default: enabled'
   label: edgedb server admin ui
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: edgedb'
+  hint: 'default: edgedb'
   label: postgres db
   options: null
   required: false
   type: text
 - env: EDGEDB_SERVER_SECURITY
-  hint: 'по умолчанию: strict'
+  hint: 'default: strict'
   label: edgedb server security
   options: null
   required: false

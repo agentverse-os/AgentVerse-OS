@@ -1,8 +1,7 @@
-//! Voice: dictation into the input field (docs/agents-ux.md §4.7). Recognition settings — provider, model, language, keys —
-//! live in the service kv under the `voice` key, separately from `settings` (that one goes to the browser whole); keys are not
-//! exposed, only the tail. `POST /voice/transcribe` accepts audio from MediaRecorder and returns the provider's text:
-//! ElevenLabs Scribe (`/v1/speech-to-text`) or an OpenAI-compatible `/audio/transcriptions` (OpenAI, Groq, a proxy — by API
-//! address).
+//! Voice: dictation into the input field. Recognition settings — provider, model, language, keys — live in the service kv
+//! under the `voice` key, separately from `settings` (that one goes to the browser whole); keys are not exposed, only the
+//! tail. `POST /voice/transcribe` accepts audio from MediaRecorder and returns the provider's text: ElevenLabs Scribe
+//! (`/v1/speech-to-text`) or an OpenAI-compatible `/audio/transcriptions` (OpenAI, Groq, a proxy — by API address).
 use crate::{App, ApiError};
 use anyhow::{anyhow, bail, Result};
 use axum::body::Bytes;
@@ -29,12 +28,10 @@ pub struct ProviderCfg {
     /// API address: for OpenAI-compatible ones — the base with `/v1` (Groq, a proxy), for ElevenLabs — the root;
     /// empty = default
     #[serde(default)] pub base: String,
-    /// Answer read-aloud (slice 64): the synthesis model and voice; empty — the
-    /// provider defaults
+    /// Answer read-aloud: the synthesis model and voice; empty — the provider defaults
     #[serde(default)] pub tts_model: String,
     #[serde(default)] pub tts_voice: String,
-    /// Streaming recognition (slice 72): the realtime model; empty — the provider
-    /// default
+    /// Streaming recognition: the realtime model; empty — the provider default
     #[serde(default)] pub stream_model: String,
 }
 /// Streaming recognition models: ElevenLabs has one, OpenAI — the live model by default (gpt-4o-transcribe is accepted too)
@@ -46,8 +43,8 @@ pub fn stream_model(provider: &str, m: &str) -> String { let m = m.trim(); if pr
 const ELEVEN_TTS_MODELS: &[&str] = &["eleven_multilingual_v2", "eleven_flash_v2_5", "eleven_v3", "eleven_turbo_v2_5"];
 const OPENAI_TTS_MODELS: &[&str] = &["gpt-4o-mini-tts", "tts-1", "tts-1-hd"];
 const OPENAI_VOICES: &[&str] = &["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
-/// Default voices — female, calm (the owner's request, 2026-10-16): ElevenLabs "Sarah" from the presets (every account has
-/// it; Russian voices from the library the owner picks in the settings), OpenAI — "nova"
+/// Default voices — female, calm (the owner's request): ElevenLabs "Sarah" from the presets (every account has it; Russian
+/// voices from the library the owner picks in the settings), OpenAI — "nova"
 const ELEVEN_DEFAULT_VOICE: &str = "EXAVITQu4vr4xnSDxMaL";
 const ELEVEN_DEFAULT_VOICE_NAME: &str = "Sarah";
 const OPENAI_DEFAULT_VOICE: &str = "nova";
@@ -64,7 +61,7 @@ pub struct VoiceCfg {
     #[serde(default)] pub language: String,
     #[serde(default)] pub elevenlabs: ProviderCfg,
     #[serde(default)] pub openai: ProviderCfg,
-    /// Text as you speak (slice 72): streaming recognition instead of batch; off by default — more expensive and not at every provider
+    /// Text as you speak: streaming recognition instead of batch; off by default — more expensive and not at every provider
     #[serde(default)] pub stream: bool,
 }
 fn default_provider() -> String { "elevenlabs".into() }
@@ -82,9 +79,7 @@ pub fn effective_model(provider: &str, model: &str) -> String {
 pub fn base_or(base: &str, default: &str) -> String { let b = base.trim().trim_end_matches('/'); if b.is_empty() { default.to_string() } else { b.to_string() } }
 fn key_tail(key: &str) -> String { let k = key.trim(); if k.len() < 6 { String::new() } else { k.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect() } }
 
-pub fn load(app: &App) -> VoiceCfg {
-    app.store.get_kv("voice").ok().flatten().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()
-}
+pub fn load(app: &App) -> VoiceCfg { app.store.kv_or_default("voice") }
 fn save(app: &App, cfg: &VoiceCfg) -> Result<()> { app.store.put_kv("voice", &serde_json::to_value(cfg)?) }
 
 /// Public view of the settings: without keys (only the tail and a flag), with readiness and the
@@ -119,14 +114,15 @@ fn apply(p: &mut ProviderCfg, patch: &ProviderPatch) {
     if let Some(m) = &patch.stream_model { p.stream_model = m.trim().to_string(); }
 }
 pub async fn put(State(app): State<Arc<App>>, Json(b): Json<Patch>) -> Result<Json<Value>, ApiError> {
-    let mut cfg = load(&app);
+    // (strictly: the keys of both providers are in it, and the save below would write the defaults over them)
+    let mut cfg: VoiceCfg = app.store.read_kv("voice")?.unwrap_or_default();
     if let Some(p) = &b.provider {
-        if p != "elevenlabs" && p != "openai" { return Err(ApiError(StatusCode::BAD_REQUEST, "провайдер: elevenlabs или openai".into())); }
+        if p != "elevenlabs" && p != "openai" { return Err(ApiError(StatusCode::BAD_REQUEST, said!("provider: elevenlabs or openai").into())); }
         cfg.provider = p.clone();
     }
     if let Some(l) = &b.language {
         let l = l.trim().to_lowercase();
-        if !l.is_empty() && !(l.len() <= 3 && l.chars().all(|c| c.is_ascii_alphabetic())) { return Err(ApiError(StatusCode::BAD_REQUEST, "язык: код ISO-639-1 (ru, en, …) или пусто".into())); }
+        if !l.is_empty() && !(l.len() <= 3 && l.chars().all(|c| c.is_ascii_alphabetic())) { return Err(ApiError(StatusCode::BAD_REQUEST, said!("language: an ISO-639-1 code (ru, en, …) or empty").into())); }
         cfg.language = l;
     }
     if let Some(p) = &b.elevenlabs { apply(&mut cfg.elevenlabs, p); }
@@ -144,8 +140,8 @@ pub async fn check(State(app): State<Arc<App>>, Json(b): Json<CheckBody>) -> Res
     let cfg = load(&app);
     let provider = b.provider.unwrap_or_else(|| cfg.provider.clone());
     let p = if provider == "openai" { &cfg.openai } else { &cfg.elevenlabs };
-    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, "ключ не задан".into())); }
-    let v = check_with(&app.http, &provider, p).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
+    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, said!("the key is not set").into())); }
+    let v = check_with(&app.http, &provider, p).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, crate::i18n::said(&e)))?;
     Ok(Json(v))
 }
 pub async fn check_with(http: &reqwest::Client, provider: &str, p: &ProviderCfg) -> Result<Value> {
@@ -170,10 +166,10 @@ pub async fn voices(State(app): State<Arc<App>>) -> Result<Json<Value>, ApiError
     let cfg = load(&app);
     if cfg.provider == "openai" { return Ok(Json(json!({ "provider": "openai", "voices": OPENAI_VOICES.iter().map(|v| json!({ "id": v, "name": v })).collect::<Vec<_>>() }))); }
     let p = &cfg.elevenlabs;
-    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, "ключ ElevenLabs не задан".into())); }
+    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, said!("the ElevenLabs key is not set").into())); }
     let base = base_or(&p.base, ELEVEN_BASE);
-    let r = app.http.get(format!("{base}/v1/voices")).header("xi-api-key", p.key.trim()).timeout(Duration::from_secs(20)).send().await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, format!("ElevenLabs: {e}")))?;
-    let v = provider_json("ElevenLabs", r).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
+    let r = app.http.get(format!("{base}/v1/voices")).header("xi-api-key", p.key.trim()).timeout(Duration::from_secs(20)).send().await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, format!("ElevenLabs: {e}").into()))?;
+    let v = provider_json("ElevenLabs", r).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, crate::i18n::said(&e)))?;
     let list: Vec<Value> = v.get("voices").and_then(|a| a.as_array()).cloned().unwrap_or_default().into_iter().filter_map(|x| {
         let id = x.get("voice_id")?.as_str()?.to_string(); let name = x.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string();
         let lab = x.get("labels").cloned().unwrap_or(json!({}));
@@ -185,15 +181,14 @@ pub async fn voices(State(app): State<Arc<App>>) -> Result<Json<Value>, ApiError
 
 #[derive(Deserialize)]
 pub struct SpeakBody { text: String }
-/// Text read-aloud (slice 64): markdown is stripped, the text is cut to MAX_SPEAK_CHARS, the provider returns mp3
-/// as is.
+/// Text read-aloud: markdown is stripped, the text is cut to MAX_SPEAK_CHARS, the provider returns mp3 as is.
 pub async fn speak(State(app): State<Arc<App>>, Json(b): Json<SpeakBody>) -> Result<axum::response::Response, ApiError> {
     let cfg = load(&app);
     let p = cfg.provider_cfg();
-    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, "ключ провайдера озвучки не задан".into())); }
+    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, said!("the key of the provider that reads aloud is not set").into())); }
     let text = speech_text(&b.text);
-    if text.is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, "нечего озвучивать".into())); }
-    let (bytes, mime) = speak_with(&app.http, &cfg.provider, p, &text).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
+    if text.is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, said!("nothing to read aloud").into())); }
+    let (bytes, mime) = speak_with(&app.http, &cfg.provider, p, &text).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, crate::i18n::said(&e)))?;
     let mut out = axum::response::Response::new(axum::body::Body::from(bytes));
     out.headers_mut().insert(axum::http::header::CONTENT_TYPE, mime.parse().unwrap_or_else(|_| "audio/mpeg".parse().unwrap()));
     out.headers_mut().insert("x-speech-chars", text.chars().count().to_string().parse().unwrap());
@@ -218,14 +213,14 @@ pub async fn speak_with(http: &reqwest::Client, provider: &str, p: &ProviderCfg,
     }
     Ok((r.bytes().await?, if mime.starts_with("audio/") { mime } else { "audio/mpeg".into() }))
 }
-/// Text for synthesis: no markdown (code blocks — "(код)", links — the label, markers and headings removed), whitespace
-/// collapsed, no longer than MAX_SPEAK_CHARS (cut at a word boundary with an ellipsis).
+/// Text for synthesis: no markdown (code blocks — "(code)", links — the label, markers and headings removed),
+/// whitespace collapsed, no longer than MAX_SPEAK_CHARS (cut at a word boundary with an ellipsis).
 pub fn speech_text(md: &str) -> String {
     let mut out = String::new();
     let mut in_code = false;
     for line in md.lines() {
         let t = line.trim();
-        if t.starts_with("```") { if !in_code { out.push_str(" (код) "); } in_code = !in_code; continue; }
+        if t.starts_with("```") { if !in_code { out.push_str(t!(" (code) ")); } in_code = !in_code; continue; }
         if in_code { continue; }
         let mut l = t.trim_start_matches('#').trim_start().to_string();
         for pre in ["- ", "* ", "+ ", "> "] { if l.starts_with(pre) { l = l[pre.len()..].to_string(); } }
@@ -257,13 +252,13 @@ pub struct TranscribeQuery { #[serde(default)] lang: String }
 pub async fn transcribe(State(app): State<Arc<App>>, Query(q): Query<TranscribeQuery>, headers: HeaderMap, body: Bytes) -> Result<Json<Value>, ApiError> {
     let cfg = load(&app);
     let p = cfg.provider_cfg();
-    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, "ключ не задан".into())); }
-    if body.is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, "пустая запись".into())); }
-    if body.len() > MAX_AUDIO { return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE, "запись больше 25 МБ".into())); }
+    if p.key.trim().is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, said!("the key is not set").into())); }
+    if body.is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, said!("the recording is empty").into())); }
+    if body.len() > MAX_AUDIO { return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE, said!("the recording is larger than 25 MB").into())); }
     let mime = headers.get(axum::http::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(|s| s.split(';').next().unwrap_or("").trim().to_string()).filter(|s| s.starts_with("audio/") || s.starts_with("video/")).unwrap_or_else(|| "audio/webm".into());
     let lang = if q.lang.trim().is_empty() { cfg.language.clone() } else { q.lang.trim().to_lowercase() };
     let t0 = Instant::now();
-    let (text, language) = transcribe_with(&app.http, &cfg.provider, p, body, &mime, &lang).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
+    let (text, language) = transcribe_with(&app.http, &cfg.provider, p, body, &mime, &lang).await.map_err(|e| ApiError(StatusCode::BAD_GATEWAY, crate::i18n::said(&e)))?;
     Ok(Json(json!({ "text": text, "language": language, "ms": t0.elapsed().as_millis() as u64, "provider": cfg.provider, "model": cfg.model() })))
 }
 
@@ -273,7 +268,7 @@ fn ext_of(mime: &str) -> &'static str {
 /// Provider request: multipart with the file and model, the language — if set. Returns the text and the detected language (if the provider
 /// reports it).
 pub async fn transcribe_with(http: &reqwest::Client, provider: &str, p: &ProviderCfg, audio: Bytes, mime: &str, lang: &str) -> Result<(String, Option<String>)> {
-    let part = reqwest::multipart::Part::bytes(audio.to_vec()).file_name(format!("audio.{}", ext_of(mime))).mime_str(mime).map_err(|e| anyhow!("тип аудио: {e}"))?;
+    let part = reqwest::multipart::Part::bytes(audio.to_vec()).file_name(format!("audio.{}", ext_of(mime))).mime_str(mime).map_err(|e| anyhow!(said!("audio type: {e}")))?;
     let model = effective_model(provider, &p.model);
     if provider == "openai" {
         let base = base_or(&p.base, OPENAI_BASE);
@@ -307,16 +302,16 @@ async fn provider_json(name: &str, r: reqwest::Response) -> Result<Value> {
             .unwrap_or_else(|| text.chars().take(300).collect());
         bail!("{name}: {} {}", status.as_u16(), msg.trim());
     }
-    serde_json::from_str(&text).map_err(|e| anyhow!("{name}: неверный JSON ответа: {e}"))
+    serde_json::from_str(&text).map_err(|e| anyhow!(said!("{name}: invalid JSON in the answer: {e}")))
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn speech_text_strips_markdown_and_caps() {
-        let t = super::speech_text("## Итог\n\n- **Готово**: файл `a.rs` [в репо](https://x) и ![схема](img.png)\n\n```rust\nfn main() {}\n```\n| a | b |\n|---|---|\n| 1 | 2 |\n");
-        assert_eq!(t, "Итог Готово: файл a.rs в репо и схема (код) a, b 1, 2");
-        let long = "слово ".repeat(1000);
+        let t = super::speech_text("## The outcome\n\n- **Done**: the file `a.rs` [in the repo](https://x) and ![the diagram](img.png)\n\n```rust\nfn main() {}\n```\n| a | b |\n|---|---|\n| 1 | 2 |\n");
+        assert_eq!(t, "The outcome Done: the file a.rs in the repo and the diagram (code) a, b 1, 2");
+        let long = "word ".repeat(1000);
         let c = super::speech_text(&long); assert!(c.chars().count() <= super::MAX_SPEAK_CHARS + 1 && c.ends_with('…'));
         assert_eq!(super::tts_model("elevenlabs", ""), "eleven_multilingual_v2"); assert_eq!(super::tts_voice("openai", " nova "), "nova");
         assert_eq!(super::tts_voice("openai", ""), "nova"); assert_eq!(super::tts_voice("elevenlabs", ""), "EXAVITQu4vr4xnSDxMaL");
@@ -348,14 +343,14 @@ mod tests {
     #[tokio::test]
     async fn elevenlabs_multipart_and_text() {
         let seen = Arc::new(Mutex::new(None));
-        let base = mock(json!({ "text": "  привет, мир ", "language_code": "ru" }), 200, seen.clone()).await;
+        let base = mock(json!({ "text": "  hello, world ", "language_code": "ru" }), 200, seen.clone()).await;
         let p = ProviderCfg { model: String::new(), key: "k-eleven-123456".into(), base, ..Default::default() };
         let (text, lang) = transcribe_with(&reqwest::Client::new(), "elevenlabs", &p, Bytes::from_static(b"OPUS"), "audio/webm", "ru").await.unwrap();
-        assert_eq!(text, "привет, мир"); assert_eq!(lang.as_deref(), Some("ru"));
+        assert_eq!(text, "hello, world"); assert_eq!(lang.as_deref(), Some("ru"));
         let s = seen.lock().unwrap().take().unwrap();
         assert_eq!(s.xi, "k-eleven-123456"); assert!(s.auth.is_empty());
-        for needle in ["name=\"model_id\"", "scribe_v2", "name=\"language_code\"", "name=\"file\"; filename=\"audio.webm\"", "Content-Type: audio/webm", "name=\"diarize\"", "OPUS"] { assert!(s.body.contains(needle), "нет {needle} в {}", s.body); }
-        assert!(s.body.find("name=\"language_code\"").unwrap() < s.body.find("name=\"file\"").unwrap(), "текстовые поля идут до файла");
+        for needle in ["name=\"model_id\"", "scribe_v2", "name=\"language_code\"", "name=\"file\"; filename=\"audio.webm\"", "Content-Type: audio/webm", "name=\"diarize\"", "OPUS"] { assert!(s.body.contains(needle), "no {needle} in {}", s.body); }
+        assert!(s.body.find("name=\"language_code\"").unwrap() < s.body.find("name=\"file\"").unwrap(), "the text fields go before the file");
     }
 
     #[tokio::test]
@@ -367,8 +362,8 @@ mod tests {
         assert_eq!(text, "hello"); assert!(lang.is_none());
         let s = seen.lock().unwrap().take().unwrap();
         assert_eq!(s.auth, "Bearer sk-test-123456");
-        for needle in ["name=\"model\"", "whisper-1", "name=\"response_format\"", "filename=\"audio.mp4\"", "MP4A"] { assert!(s.body.contains(needle), "нет {needle}"); }
-        assert!(!s.body.contains("name=\"language\""), "пустой язык не отправляется");
+        for needle in ["name=\"model\"", "whisper-1", "name=\"response_format\"", "filename=\"audio.mp4\"", "MP4A"] { assert!(s.body.contains(needle), "no {needle}"); }
+        assert!(!s.body.contains("name=\"language\""), "an empty language is not sent");
     }
 
     #[tokio::test]

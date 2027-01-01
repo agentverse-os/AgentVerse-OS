@@ -1,0 +1,104 @@
+/* "Sea" (faces/sea.ts): a sea creature in its round water. The creature (`k-body`) moves inside the water, the water
+   stays; the parts a move turns are groups with an `s-` class. Lengths of the moves are units of the drawing's 40 × 40
+   box; how far above its box a leap goes is a share of it times `--tamp`. Imported once by BotAvatar.svelte. */
+.bot-ava[data-set='sea'] .k-body { transform-box: view-box; transform-origin: 20px 20px; }
+.bot-ava[data-set='sea'] .s-ink { transform-box: view-box; transform-origin: 20px 24px; }
+.bot-ava[data-set='sea'] .s-arms, .bot-ava[data-set='sea'] .s-limb { transform-box: fill-box; transform-origin: 50% 0%; }
+.bot-ava[data-set='sea'] .s-spout, .bot-ava[data-set='sea'] .s-splash { transform-box: fill-box; transform-origin: 50% 100%; }
+.bot-ava[data-set='sea'] .s-tail { transform-box: view-box; transform-origin: 27.6px 22.6px; }
+.bot-ava[data-set='sea'][data-look='sehorse'] .s-tail { transform-origin: 20.4px 25.4px; }
+.bot-ava[data-set='sea'] .s-pinl, .bot-ava[data-set='sea'] .s-pinr { transform-box: fill-box; transform-origin: 50% 100%; }
+.bot-ava[data-set='sea'] .s-head { transform-box: fill-box; transform-origin: 0% 60%; }
+.bot-ava[data-set='sea'] .s-fin { transform-box: fill-box; transform-origin: 100% 50%; }
+.bot-ava[data-set='sea'] .s-puff, .bot-ava[data-set='sea'] .s-spikes { transform-box: view-box; transform-origin: 20.4px 20.4px; }
+.bot-ava[data-set='sea'] .s-wingl { transform-box: fill-box; transform-origin: 100% 40%; }
+.bot-ava[data-set='sea'] .s-wingr { transform-box: fill-box; transform-origin: 0% 40%; }
+/* a bubble grows as it rises: about its own middle (without an origin it would slide away from the corner of the box) */
+.bot-ava[data-set='sea'] .s-pass, .bot-ava[data-set='sea'] .s-air { transform-box: fill-box; transform-origin: 50% 50%; }
+/* what shows only in a move: the passing bubble, the ink, the spout, the splash, the air let out */
+.bot-ava[data-set='sea'] .s-pass, .bot-ava[data-set='sea'] .s-ink, .bot-ava[data-set='sea'] .s-spout, .bot-ava[data-set='sea'] .s-splash, .bot-ava[data-set='sea'] .s-air { opacity: 0; }
+
+/* the set's small move: a bubble rises through the water */
+.bot-ava[data-set='sea'][data-anim='pass'] .s-pass { animation: sea-pass 1.4s ease-in; }
+
+/* each one's own trick */
+.bot-ava[data-anim='own'][data-look='seocto'] .k-body { animation: sea-jet 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='seocto'] .s-ink { animation: sea-ink 1.6s ease-out; }
+.bot-ava[data-anim='own'][data-look='seocto'] .s-arms { animation: sea-arms 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sewhale'] .k-body { animation: sea-surface 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sewhale'] .s-spout { animation: sea-spout 1.5s ease-out; }
+.bot-ava[data-anim='own'][data-look='sewhale'] .s-tail { animation: sea-fluke 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sedolphin'] .k-body { animation: sea-leap 1.6s; }
+.bot-ava[data-anim='own'][data-look='sedolphin'] .s-splash { animation: sea-splash 1.6s ease-out; }
+.bot-ava[data-anim='own'][data-look='secrab'] .k-body { animation: sea-scuttle 1.6s linear; }
+.bot-ava[data-anim='own'][data-look='secrab'] .s-pinl { animation: sea-snap-l .32s ease-in-out 5; }
+.bot-ava[data-anim='own'][data-look='secrab'] .s-pinr { animation: sea-snap-r .32s ease-in-out 5; }
+.bot-ava[data-anim='own'][data-look='seturtle'] .k-body { animation: sea-spin 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='seturtle'] .s-head { animation: sea-tuck-head 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='seturtle'] .s-limb { animation: sea-tuck-limb 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sehorse'] .k-body { animation: sea-bob 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sehorse'] .s-tail { animation: sea-curl 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sehorse'] .s-fin { animation: sea-flutter .2s ease-in-out 8; }
+.bot-ava[data-anim='own'][data-look='seshark'] .k-body { animation: sea-circle 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sepuffer'] .k-body { animation: sea-wobble 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sepuffer'] .s-puff { animation: sea-puff 1.5s; }
+.bot-ava[data-anim='own'][data-look='sepuffer'] .s-spikes { animation: sea-spikes 1.5s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='sepuffer'] .s-air { animation: sea-air 1.5s ease-out; }
+.bot-ava[data-anim='own'][data-look='semanta'] .k-body { animation: sea-loop 1.6s ease-in-out; }
+.bot-ava[data-anim='own'][data-look='semanta'] .s-wingl { animation: sea-flap-l .4s ease-in-out 4; }
+.bot-ava[data-anim='own'][data-look='semanta'] .s-wingr { animation: sea-flap-r .4s ease-in-out 4; }
+
+@keyframes sea-pass { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 12% { opacity: 1; } 35% { transform: translate(1px, -10px) scale(1.05); } 60% { transform: translate(-1px, -19px) scale(1.12); } 85% { opacity: 1; } 100% { transform: translate(.4px, -28px) scale(1.2); opacity: 0; } }
+
+/* octopus: squats, jets up out of a cloud of ink, its arms trailing and waving, sinks back */
+@keyframes sea-jet { 0% { transform: translateY(0) scale(1, 1); } 12% { transform: translateY(1.6px) scale(1.12, .86); } 26% { transform: translateY(-5.2px) scale(.9, 1.12); } 40% { transform: translateY(-5.8px) scale(1, 1); } 72% { transform: translateY(-2.6px) scale(1, 1); } 88% { transform: translateY(.6px) scale(1.04, .96); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes sea-ink { 0%, 12% { opacity: 0; transform: translateY(-2px) scale(.25); } 22% { opacity: 1; transform: translateY(0) scale(.95); } 58% { opacity: .95; transform: translateY(1px) scale(1.12); } 86%, 100% { opacity: 0; transform: translateY(2px) scale(1.35); } }
+@keyframes sea-arms { 0%, 18% { transform: skewX(0) scaleY(1); } 26% { transform: skewX(0) scaleY(1.18); } 38% { transform: skewX(16deg) scaleY(1.06); } 52% { transform: skewX(-14deg) scaleY(1); } 66% { transform: skewX(11deg) scaleY(1); } 80% { transform: skewX(-6deg) scaleY(1); } 92%, 100% { transform: skewX(0) scaleY(1); } }
+
+/* whale: rises a little and spouts, its fluke waving */
+@keyframes sea-surface { 0% { transform: translateY(0) scale(1, 1); } 14% { transform: translateY(1.4px) scale(1.04, .96); } 34% { transform: translateY(-3.4px) scale(1, 1); } 70% { transform: translateY(-2.6px) scale(1, 1); } 88% { transform: translateY(.5px) scale(1, 1); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes sea-spout { 0%, 26% { opacity: 0; transform: translateY(0) scale(1, .1); } 36% { opacity: 1; transform: translateY(0) scale(1, 1.12); } 46% { transform: translateY(0) scale(1, .9); } 56% { transform: translateY(0) scale(1, 1.06); } 70% { opacity: 1; transform: translateY(0) scale(1, 1); } 86%, 100% { opacity: 0; transform: translateY(-1.5px) scale(1.15, 1.1); } }
+@keyframes sea-fluke { 0%, 100% { transform: rotate(0); } 22% { transform: rotate(-12deg); } 42% { transform: rotate(9deg); } 62% { transform: rotate(-7deg); } 80% { transform: rotate(3deg); } }
+
+/* dolphin: dips, leaps out of the water in an arc — over the edge of its disc, as far up as its place allows — and dives
+   back nose first; a splash at the surface as it leaves and as it comes back */
+@keyframes sea-leap {
+  0% { transform: translate(0, 0) rotate(0); animation-timing-function: ease-out; }
+  12% { transform: translate(-1.5px, 2.6px) rotate(-8deg); animation-timing-function: cubic-bezier(.3, .6, .5, 1); }
+  34% { transform: translate(1px, calc(var(--tamp, 1) * -26px)) rotate(4deg); animation-timing-function: ease-out; }
+  47% { transform: translate(3px, calc(var(--tamp, 1) * -33px)) rotate(28deg); animation-timing-function: ease-in; }
+  62% { transform: translate(5px, calc(var(--tamp, 1) * -18px)) rotate(64deg); animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  76% { transform: translate(3.5px, 3px) rotate(52deg); animation-timing-function: ease-in-out; }
+  90% { transform: translate(-.4px, .4px) rotate(-5deg); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+@keyframes sea-splash { 0%, 22% { opacity: 0; transform: translate(0, 0) scale(.3); } 30% { opacity: 1; transform: translate(0, 0) scale(1); } 40% { opacity: 0; transform: translate(0, -1px) scale(1.2); } 58% { opacity: 0; transform: translate(2px, 0) scale(.3); } 66% { opacity: 1; transform: translate(2px, 0) scale(1.1); } 80%, 100% { opacity: 0; transform: translate(2px, -1px) scale(1.3); } }
+
+/* crab: scuttles sideways to one side and to the other in little hops, snapping its claws */
+@keyframes sea-scuttle { 0% { transform: translate(0, 0); } 8% { transform: translate(-2px, -1px); } 16% { transform: translate(-4px, 0); } 24% { transform: translate(-6px, -1px); } 32% { transform: translate(-7px, 0); } 41% { transform: translate(-4.5px, -1px); } 50% { transform: translate(-1px, 0); } 58% { transform: translate(2px, -1px); } 66% { transform: translate(5px, 0); } 74% { transform: translate(7px, -1px); } 82% { transform: translate(6px, 0); } 91% { transform: translate(2.5px, -1px); } 100% { transform: translate(0, 0); } }
+@keyframes sea-snap-l { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(30deg); } }
+@keyframes sea-snap-r { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-30deg); } }
+
+/* turtle: tucks its head and flippers in and spins on its shell, then comes out */
+@keyframes sea-spin { 0%, 16% { transform: rotate(0) scale(1, 1); } 24% { transform: rotate(0) scale(1.05, .95); } 74% { transform: rotate(calc(var(--fa-side, 1) * 720deg)) scale(1, 1); } 84% { transform: rotate(calc(var(--fa-side, 1) * 720deg)) scale(1.05, .95); } 92%, 100% { transform: rotate(calc(var(--fa-side, 1) * 720deg)) scale(1, 1); } }
+@keyframes sea-tuck-head { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 16%, 80% { transform: translate(-4px, 1px) scale(.5); opacity: 0; } 90% { transform: translate(.6px, 0) scale(1.06); opacity: 1; } 100% { transform: translate(0, 0) scale(1); opacity: 1; } }
+@keyframes sea-tuck-limb { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 16%, 80% { transform: translate(0, -2.4px) scale(.6); opacity: 0; } 90% { transform: translate(0, 0) scale(1.06); opacity: 1; } 100% { transform: translate(0, 0) scale(1); opacity: 1; } }
+
+/* seahorse: bobs up and down, its tail curling and its fin fluttering */
+@keyframes sea-bob { 0% { transform: translateY(0) rotate(0); } 18% { transform: translateY(-3.4px) rotate(-10deg); } 38% { transform: translateY(2.4px) rotate(6deg); } 60% { transform: translateY(-3.2px) rotate(-10deg); } 80% { transform: translateY(1.2px) rotate(4deg); } 100% { transform: translateY(0) rotate(0); } }
+@keyframes sea-curl { 0%, 100% { transform: rotate(0) scale(1); } 18% { transform: rotate(30deg) scale(.8); } 38% { transform: rotate(-14deg) scale(1.04); } 60% { transform: rotate(30deg) scale(.8); } 80% { transform: rotate(-6deg) scale(1); } }
+@keyframes sea-flutter { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.55); } }
+
+/* shark: swims a circle — off along the front, turns, back along the far side smaller, turns again — fin up all along */
+@keyframes sea-circle { 0% { transform: translate(0, 0) scale(1, 1); } 10% { transform: translate(1.5px, 0) scale(1, 1); } 30% { transform: translate(-9.5px, 1.5px) scale(1, 1); } 40% { transform: translate(-9px, -3.5px) scale(-.7, .7); } 62% { transform: translate(8px, -5px) scale(-.6, .6); } 72% { transform: translate(10px, -1px) scale(.8, .8); } 90% { transform: translate(-.5px, .3px) scale(1.02, 1.02); } 100% { transform: translate(0, 0) scale(1, 1); } }
+
+/* pufferfish: blows up to twice its size, spikes out, holds it, lets the air out with a wobble */
+@keyframes sea-puff { 0% { transform: scale(1); animation-timing-function: ease-in; } 10% { transform: scale(.9); animation-timing-function: cubic-bezier(.2, .8, .3, 1.2); } 30% { transform: scale(1.7); animation-timing-function: ease-in-out; } 40% { transform: scale(1.6); } 50% { transform: scale(1.67); } 62% { transform: scale(1.65); animation-timing-function: cubic-bezier(.6, 0, .8, .4); } 76% { transform: scale(.88); animation-timing-function: ease-out; } 86% { transform: scale(1.06); } 94% { transform: scale(.98); } 100% { transform: scale(1); } }
+@keyframes sea-spikes { 0%, 10% { transform: scale(1); } 30%, 62% { transform: scale(1.1); } 76%, 100% { transform: scale(1); } }
+@keyframes sea-wobble { 0%, 64% { transform: rotate(0); } 70% { transform: rotate(-10deg); } 77% { transform: rotate(8deg); } 84% { transform: rotate(-4deg); } 91% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
+@keyframes sea-air { 0%, 64% { opacity: 0; transform: translate(-2px, 1px) scale(.4); } 74% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(2px, -5px) scale(1.2); } }
+
+/* manta: flaps its wings and loops the loop */
+@keyframes sea-loop { 0% { transform: translateY(0) rotate(0) translateY(0) scale(1, 1); } 12% { transform: translateY(1.4px) rotate(0) translateY(0) scale(1.06, .94); } 24% { transform: translateY(-5.5px) rotate(0) translateY(5.5px) scale(1, 1); } 80% { transform: translateY(-5.5px) rotate(calc(var(--fa-side, 1) * -360deg)) translateY(5.5px) scale(1, 1); } 100% { transform: translateY(0) rotate(calc(var(--fa-side, 1) * -360deg)) translateY(0) scale(1, 1); } }
+@keyframes sea-flap-l { 0%, 100% { transform: rotate(0) scaleY(1); } 25% { transform: rotate(-24deg) scaleY(.9); } 75% { transform: rotate(14deg) scaleY(1); } }
+@keyframes sea-flap-r { 0%, 100% { transform: rotate(0) scaleY(1); } 25% { transform: rotate(24deg) scaleY(.9); } 75% { transform: rotate(-14deg) scaleY(1); } }

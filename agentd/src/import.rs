@@ -1,10 +1,9 @@
-//! Workspace conversations from disk (ADR-006): Claude Code journals
-//! (`<CLAUDE_CONFIG_DIR|~/.claude>/projects/<cwd>/<id>.jsonl`) and Codex rollouts
-//! (`<CODEX_HOME|~/.codex>/sessions/YYYY/MM/DD/rollout-*-<id>.jsonl`) started outside agentd — in a terminal, code-server
-//! or CloudCLI — become agentd records with the history in our journal: they are visible in the tree, can be read,
-//! continued in the chat (`--resume` / `thread/resume`) and in the CLI. The same parsers pull in lines appended outside
-//! our process (the native TUI from the CLI tab, a terminal). The journal format is internal to both CLIs, so parsing is
-//! tolerant: unknown lines are skipped, only messages, tool calls and their results are needed.
+//! Workspace conversations from disk: Claude Code journals (`<CLAUDE_CONFIG_DIR|~/.claude>/projects/<cwd>/<id>.jsonl`)
+//! and Codex rollouts (`<CODEX_HOME|~/.codex>/sessions/YYYY/MM/DD/rollout-*-<id>.jsonl`) started outside agentd — in a
+//! terminal, code-server or CloudCLI — become agentd records with the history in our journal: they are visible in the
+//! tree, can be read, continued in the chat (`--resume` / `thread/resume`) and in the CLI. The same parsers pull in lines
+//! appended outside our process (the native TUI from the CLI tab, a terminal). The journal format is internal to both
+//! CLIs, so parsing is tolerant: unknown lines are skipped, only messages, tool calls and their results are needed.
 use serde_json::{json, Value};
 use std::collections::HashSet;
 
@@ -48,7 +47,7 @@ fn mtime_secs(p: &Path) -> u64 {
     std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-fn is_uuid(s: &str) -> bool {
+pub(crate) fn is_uuid(s: &str) -> bool {
     s.len() == 36 && s.bytes().enumerate().all(|(i, b)| if matches!(i, 8 | 13 | 18 | 23) { b == b'-' } else { b.is_ascii_hexdigit() })
 }
 
@@ -157,15 +156,22 @@ pub fn parse_claude(text: &str, skip: u64) -> Parsed {
                 };
                 if blocks.iter().any(|b| b.get("type").and_then(|t| t.as_str()) == Some("tool_result")) {
                     let mut ev = json!({ "kind": "tool_result", "content": blocks, "parent_tool_use_id": null });
+                    // what the call was, as the stream's result says it (session.rs `result_meta`; the journal names the field
+                    // `toolUseResult`): a result read back from the file keeps it as one from the stream does
+                    if let Some(m) = d.get("toolUseResult").or_else(|| d.get("tool_use_result")).and_then(crate::session::result_meta) { ev["result_meta"] = m; }
                     if let Some(t) = ts { ev["ts"] = json!(t); }
                     p.events.push(ev);
                     continue;
                 }
-                let blocks: Vec<Value> = blocks.into_iter().filter_map(|b| match b.get("type").and_then(|t| t.as_str()) {
+                let mut blocks: Vec<Value> = blocks.into_iter().filter_map(|b| match b.get("type").and_then(|t| t.as_str()) {
                     Some("text") => Some(b),
                     Some("image") => Some(json!({ "type": "image", "media_type": b.pointer("/source/media_type"), "bytes": b.pointer("/source/data").and_then(|s| s.as_str()).map(|s| s.len() * 3 / 4) })),
                     _ => None,
                 }).collect();
+                // (said aloud through the gate: the words are the owner's, the note behind them is the platform's to the agent)
+                let had = blocks.len();
+                blocks.retain(|b| b.get("text").and_then(|t| t.as_str()) != Some(crate::voicecall::LIVE_NOTE));
+                let aloud = blocks.len() < had;
                 if blocks.is_empty() { continue }
                 if p.first_text.is_none() {
                     if let Some(t) = blocks.iter().find_map(|b| b.get("text").and_then(|t| t.as_str())).filter(|t| !t.trim_start().starts_with('<')) { p.first_text = Some(t.to_string()); }
@@ -189,6 +195,8 @@ pub fn parse_claude(text: &str, skip: u64) -> Parsed {
                     }
                 }
                 let mut ev = json!({ "kind": "user", "content": blocks, "uuid": d.get("uuid") });
+                // asked for aloud, in a conversation by voice (voicecall.rs `on_user`)
+                if aloud || d.get("spokenOnCall").is_some_and(|v| !v.is_null() && v != false) { ev["voice"] = json!(true); }
                 if let Some(t) = ts { ev["ts"] = json!(t); }
                 p.events.push(ev);
             }
@@ -261,7 +269,7 @@ pub fn scan_codex(codex_home: &Path, known: &HashSet<String>) -> Vec<Found> {
     out
 }
 
-fn rollouts(codex_home: &Path) -> Vec<PathBuf> {
+pub(crate) fn rollouts(codex_home: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let Ok(years) = std::fs::read_dir(codex_home.join("sessions")) else { return out };
     for y in years.flatten() {
@@ -280,16 +288,22 @@ fn rollouts(codex_home: &Path) -> Vec<PathBuf> {
     out
 }
 
-fn rollout_id(path: &Path) -> Option<String> {
-    let stem = path.file_stem()?.to_str()?;
+pub(crate) fn rollout_id(path: &Path) -> Option<String> { thread_of(path.file_name()?.to_str()?).map(str::to_string) }
+
+/// The thread a file of Codex is of, by its name: `rollout-<time>-<thread>.jsonl` — or `…-<thread>_<an id of its own>.jsonl`, where Codex went
+/// on in another file after a revert: that one is no conversation of its own —; packed ones (`.jsonl.zst`) and what enginerecord.rs
+/// keeps beside them too.
+pub(crate) fn thread_of(name: &str) -> Option<&str> {
+    let (stem, _) = name.strip_prefix("rollout-")?.split_once(".jsonl")?;
+    let stem = stem.split('_').next()?;
     let id = stem.get(stem.len().checked_sub(36)?..)?;
-    is_uuid(id).then(|| id.to_string())
+    is_uuid(id).then_some(id)
 }
 
 /// Thread rollout by id (for agentd sessions: the path becomes known after
-/// the first turn).
+/// the first turn); of several files of a thread — the one it began in.
 pub fn find_rollout(codex_home: &Path, id: &str) -> Option<PathBuf> {
-    rollouts(codex_home).into_iter().find(|p| rollout_id(p).as_deref() == Some(id))
+    rollouts(codex_home).into_iter().filter(|p| rollout_id(p).as_deref() == Some(id)).min()
 }
 
 fn codex_head(path: &Path, id: &str) -> Option<Found> {
@@ -337,8 +351,11 @@ pub fn parse_codex(text: &str, skip: u64) -> Parsed {
                     match pl.get("role").and_then(|r| r.as_str()) {
                         Some("user") => {
                             if text.trim().is_empty() || text.trim_start().starts_with('<') { continue }
+                            let (text, aloud) = match text.trim_end().strip_suffix(crate::voicecall::LIVE_NOTE) { Some(t) => (t.trim_end().to_string(), true), None => (text, false) };
                             if p.first_text.is_none() { p.first_text = Some(text.clone()); }
-                            p.events.push(with_ts(json!({ "kind": "user", "content": [{ "type": "text", "text": text }] })));
+                            let mut ev = json!({ "kind": "user", "content": [{ "type": "text", "text": text }] });
+                            if aloud { ev["voice"] = json!(true); }
+                            p.events.push(with_ts(ev));
                         }
                         Some("assistant") => { if !text.trim().is_empty() { p.events.push(with_ts(json!({ "kind": "assistant", "content": [{ "type": "text", "text": text }], "model": p.model, "parent_tool_use_id": null }))); } }
                         _ => {}
@@ -367,7 +384,7 @@ pub fn parse_codex(text: &str, skip: u64) -> Parsed {
     }
     if let Some(t) = tokens {
         let g = |k: &str| t.get(k).and_then(|v| v.as_u64()).unwrap_or(0);
-        p.usage = Some(crate::session::Usage { input: g("input_tokens"), output: g("output_tokens"), cache_read: g("cached_input_tokens"), cache_create: g("cache_write_input_tokens"), cost_usd: 0.0, turns: 0 });
+        p.usage = Some(crate::session::Usage { input: g("input_tokens"), output: g("output_tokens"), cache_read: g("cached_input_tokens"), cache_create: g("cache_write_input_tokens"), cost_usd: 0.0, turns: 0, ..Default::default() });
     }
     p
 }
@@ -392,29 +409,40 @@ mod tests {
         assert_eq!(rollout_id(Path::new("/x/rollout-2026-09-19T23-14-48-01a0bbf3-714e-78d2-b476-670f990e42f8.jsonl")).as_deref(), Some("01a0bbf3-714e-78d2-b476-670f990e42f8"));
     }
 
+    /// What was asked aloud through the gate (voicecall/live.rs) comes back from the engine's own record as the owner's words, said aloud; the platform's note to the agent does not.
+    #[test]
+    fn what_was_said_aloud_comes_back_without_the_note() {
+        let content = |kind: &str| json!([{ "type": kind, "text": "Assemble the release" }, { "type": kind, "text": crate::voicecall::LIVE_NOTE }]);
+        let claude = json!({ "type": "user", "message": { "role": "user", "content": content("text") }, "uuid": "u1", "timestamp": "2026-12-31T10:00:00.000Z" });
+        let codex = json!({ "timestamp": "2026-12-31T10:00:00.000Z", "type": "response_item", "payload": { "type": "message", "role": "user", "content": content("input_text") } });
+        for p in [parse_claude(&format!("{claude}\n"), 0), parse_codex(&format!("{codex}\n"), 0)] {
+            assert_eq!((p.events.len(), &p.events[0]["content"], &p.events[0]["voice"], p.first_text.as_deref()), (1, &json!([{ "type": "text", "text": "Assemble the release" }]), &json!(true), Some("Assemble the release")));
+        }
+    }
+
     #[test]
     fn claude_transcript_to_events() {
         let text = concat!(
             r#"{"type":"queue-operation","operation":"enqueue","timestamp":"2026-09-27T18:28:57.429Z","sessionId":"s"}"#, "\n",
-            r#"{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"text":"Дай ключ","type":"text"}]},"uuid":"u1","timestamp":"2026-09-27T18:28:57.445Z","cwd":"/home/coder","sessionId":"s"}"#, "\n",
+            r#"{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"text":"Give me the key","type":"text"}]},"uuid":"u1","timestamp":"2026-09-27T18:28:57.445Z","cwd":"/home/coder","sessionId":"s"}"#, "\n",
             r#"{"type":"assistant","message":{"role":"assistant","model":"claude-fable-5-1","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]},"uuid":"a1","timestamp":"2026-09-27T18:29:00.000Z"}"#, "\n",
             r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]},"uuid":"u2","timestamp":"2026-09-27T18:29:01.000Z"}"#, "\n",
             r#"{"type":"user","isMeta":true,"message":{"role":"user","content":"<local-command-caveat>x"},"uuid":"u3"}"#, "\n",
-            r#"{"type":"assistant","message":{"role":"assistant","model":"claude-fable-5-1","content":[{"type":"text","text":"Готово"}]},"uuid":"a2","timestamp":"2026-09-27T18:29:02.000Z"}"#, "\n",
-            r#"{"type":"ai-title","aiTitle":"SSH-ключ для GitLab","sessionId":"s"}"#, "\n",
+            r#"{"type":"assistant","message":{"role":"assistant","model":"claude-fable-5-1","content":[{"type":"text","text":"Ready"}]},"uuid":"a2","timestamp":"2026-09-27T18:29:02.000Z"}"#, "\n",
+            r#"{"type":"ai-title","aiTitle":"An SSH key for GitLab","sessionId":"s"}"#, "\n",
             r#"{"type":"cost-state","totalCostUSD":1.5,"modelUsage":{"claude-fable-5-1":{"inputTokens":10,"outputTokens":20,"cacheReadInputTokens":30,"cacheCreationInputTokens":40,"costUSD":1.5}}}"#, "\n",
             r#"{"type":"assistant","message":{"role":"assistant","model":"<synthetic>","content":[{"type":"text","text":"Request interrupted"}]},"uuid":"a3","timestamp":"2026-09-27T18:29:03.000Z"}"#, "\n",
-            r#"{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"хвост без перевода строки"}]}}"#,
+            r#"{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"a tail without a line break"}]}}"#,
         );
         let p = parse_claude(text, 0);
-        assert_eq!(p.lines, 9, "хвост без \\n не считается");
+        assert_eq!(p.lines, 9, "a tail without \\n does not count");
         let kinds: Vec<&str> = p.events.iter().map(|e| e["kind"].as_str().unwrap()).collect();
         assert_eq!(kinds, vec!["user", "assistant", "tool_result", "assistant", "assistant"]);
         assert_eq!(p.events[0]["ts"], 1790533737445u64);
         assert_eq!(p.events[1]["content"][0]["name"], "Bash");
-        assert_eq!(p.title.as_deref(), Some("SSH-ключ для GitLab"));
-        assert_eq!(p.first_text.as_deref(), Some("Дай ключ"));
-        assert_eq!(title_of(&p, "claude"), "SSH-ключ для GitLab");
+        assert_eq!(p.title.as_deref(), Some("An SSH key for GitLab"));
+        assert_eq!(p.first_text.as_deref(), Some("Give me the key"));
+        assert_eq!(title_of(&p, "claude"), "An SSH key for GitLab");
         let u = p.usage.unwrap();
         assert_eq!((u.input, u.output, u.cache_read, u.cache_create, u.turns), (10, 20, 30, 40, 0));
         assert!((u.cost_usd - 1.5).abs() < 1e-9);
@@ -431,11 +459,11 @@ mod tests {
         assert_eq!(c.events[0]["content"][0]["text"], "/model sonnet");
         assert_eq!(c.events[1]["local"], true);
         assert_eq!(c.events[1]["content"][0]["text"], "Set model to sonnet ok");
-        assert!(c.first_text.is_none(), "служебные записи не дают заголовка");
+        assert!(c.first_text.is_none(), "service records give no title");
         // pulling in: from line 6 — only the last two events
         let tail = parse_claude(text, 5);
         assert_eq!(tail.events.len(), 2);
-        assert_eq!(tail.events[0]["content"][0]["text"], "Готово");
+        assert_eq!(tail.events[0]["content"][0]["text"], "Ready");
     }
 
     #[test]
@@ -444,19 +472,19 @@ mod tests {
             r#"{"timestamp":"2026-09-19T23:13:44.034Z","type":"session_meta","payload":{"id":"01a0bbf2-7462-7242-b286-fd9576385034","timestamp":"2026-09-19T23:13:44.000Z","cwd":"/home/coder","originator":"codex_vscode","source":"vscode"}}"#, "\n",
             r#"{"timestamp":"2026-09-19T23:13:44.100Z","type":"turn_context","payload":{"model":"gpt-6-astra","cwd":"/home/coder"}}"#, "\n",
             r#"{"timestamp":"2026-09-19T23:13:44.200Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>x</environment_context>"}]}}"#, "\n",
-            r#"{"timestamp":"2026-09-19T23:13:44.300Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Изучи проект"}]}}"#, "\n",
-            r#"{"timestamp":"2026-09-19T23:13:45.000Z","type":"response_item","payload":{"type":"reasoning","summary":[{"type":"summary_text","text":"Смотрю файлы"}]}}"#, "\n",
+            r#"{"timestamp":"2026-09-19T23:13:44.300Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Study the project"}]}}"#, "\n",
+            r#"{"timestamp":"2026-09-19T23:13:45.000Z","type":"response_item","payload":{"type":"reasoning","summary":[{"type":"summary_text","text":"Looking at the files"}]}}"#, "\n",
             r#"{"timestamp":"2026-09-19T23:13:46.000Z","type":"response_item","payload":{"type":"function_call","name":"shell","call_id":"c1","arguments":"{\"command\":[\"ls\"]}"}}"#, "\n",
             r#"{"timestamp":"2026-09-19T23:13:47.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"c1","output":"a\nb"}}"#, "\n",
             r#"{"timestamp":"2026-09-19T23:13:48.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":50,"output_tokens":7}}}}"#, "\n",
-            r#"{"timestamp":"2026-09-19T23:13:49.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Проверил"}]}}"#, "\n",
+            r#"{"timestamp":"2026-09-19T23:13:49.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Checked"}]}}"#, "\n",
         );
         let p = parse_codex(text, 0);
         let kinds: Vec<(&str, &str)> = p.events.iter().map(|e| (e["kind"].as_str().unwrap(), e["content"][0]["type"].as_str().unwrap())).collect();
         assert_eq!(kinds, vec![("user", "text"), ("assistant", "thinking"), ("assistant", "tool_use"), ("tool_result", "tool_result"), ("assistant", "text")]);
         assert_eq!(p.events[2]["content"][0]["input"]["command"][0], "ls");
         assert_eq!(p.events[3]["content"][0]["tool_use_id"], "c1");
-        assert_eq!(title_of(&p, "codex"), "Изучи проект");
+        assert_eq!(title_of(&p, "codex"), "Study the project");
         assert_eq!(p.model.as_deref(), Some("gpt-6-astra"));
         assert_eq!(p.usage.as_ref().map(|u| (u.input, u.cache_read, u.output)), Some((100, 50, 7)));
         let sub = r#"{"timestamp":"2026-09-19T23:14:48.810Z","type":"session_meta","payload":{"id":"01a0bbf3-714e-78d2-b476-670f990e42f8","cwd":"/home/coder","source":{"subagent":{}}}}"#;
@@ -467,7 +495,7 @@ mod tests {
         let g = dir.join("sessions/2026/09/19/rollout-2026-09-19T23-13-44-01a0bbf2-7462-7242-b286-fd9576385034.jsonl");
         std::fs::write(&g, text).unwrap();
         let found = scan_codex(&dir, &HashSet::new());
-        assert_eq!(found.len(), 1, "ветка субагента пропущена");
+        assert_eq!(found.len(), 1, "the thread of a subagent is passed over");
         assert_eq!(found[0].id, "01a0bbf2-7462-7242-b286-fd9576385034");
         assert_eq!(found[0].cwd, "/home/coder");
         assert_eq!(find_rollout(&dir, "01a0bbf2-7462-7242-b286-fd9576385034").as_deref(), Some(g.as_path()));

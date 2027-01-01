@@ -38,19 +38,19 @@ route:
 schema: 1
 settings:
 - env: APPSMITH_MAIL_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: appsmith mail enabled
   options: null
   required: false
   type: text
 - env: APPSMITH_DISABLE_TELEMETRY
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: appsmith disable telemetry
   options: null
   required: false
   type: text
 - env: APPSMITH_DISABLE_INTERCOM
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: appsmith disable intercom
   options: null
   required: false

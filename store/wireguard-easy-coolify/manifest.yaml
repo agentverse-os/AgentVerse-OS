@@ -30,7 +30,7 @@ login:
   user: SERVICE_USER_ADMIN
 name: wireguard-easy-coolify
 notes:
-- 'порт 51820:51820/udp (wg-easy) не публикуется: доступ только через edge/gate'
+- 'port 51820:51820/udp (wg-easy) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -41,13 +41,13 @@ route:
 schema: 1
 settings:
 - env: INSECURE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: insecure
   options: null
   required: false
   type: text
 - env: DISABLE_IPV6
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: disable ipv6
   options: null
   required: false

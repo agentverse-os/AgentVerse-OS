@@ -22,7 +22,7 @@ login:
   user: null
 name: matter-server
 notes:
-- 'matter-server: network_mode=host из каталога'
+- 'matter-server: network_mode=host of the catalog'
 origin: runtipi
 provides: []
 readme: ./description.md

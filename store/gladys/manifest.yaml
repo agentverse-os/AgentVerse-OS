@@ -22,8 +22,8 @@ login:
   user: null
 name: gladys
 notes:
-- 'gladys: network_mode=host из каталога'
-- 'gladys: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'gladys: network_mode=host of the catalog'
+- 'gladys: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: runtipi
 provides: []
 readme: ./description.md

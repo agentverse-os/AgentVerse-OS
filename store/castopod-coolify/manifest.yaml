@@ -43,7 +43,7 @@ route:
 schema: 1
 settings:
 - env: CP_DISABLE_HTTPS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: cp disable https
   options: null
   required: false

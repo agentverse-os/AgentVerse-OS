@@ -46,31 +46,31 @@ route:
 schema: 1
 settings:
 - env: CMD_PROTOCOL_USESSL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: cmd protocol usessl
   options: null
   required: false
   type: text
 - env: CMD_USECDN
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: cmd usecdn
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: codimd-db'
+  hint: 'default: codimd-db'
   label: postgres db
   options: null
   required: false
   type: text
 - env: CMD_EMAIL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: cmd email
   options: null
   required: false
   type: text
 - env: CMD_ALLOW_EMAIL_REGISTER
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: cmd allow email register
   options: null
   required: false

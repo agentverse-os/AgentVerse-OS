@@ -40,7 +40,7 @@ route:
 schema: 1
 settings:
 - env: MYSQL_DB
-  hint: 'по умолчанию: passbolt-db'
+  hint: 'default: passbolt-db'
   label: mysql db
   options: null
   required: false

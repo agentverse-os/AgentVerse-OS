@@ -25,8 +25,8 @@ login:
   user: null
 name: syncthing-umbrel
 notes:
-- 'порт 22000:22000/tcp (server) не публикуется: доступ только через edge/gate'
-- 'порт 22000:22000/udp (server) не публикуется: доступ только через edge/gate'
+- 'port 22000:22000/tcp (server) is not published: access only through edge/gate'
+- 'port 22000:22000/udp (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

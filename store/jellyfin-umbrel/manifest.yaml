@@ -27,7 +27,7 @@ login:
   user: null
 name: jellyfin-umbrel
 notes:
-- 'порт 7359:7359/udp (server) не публикуется: доступ только через edge/gate'
+- 'port 7359:7359/udp (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

@@ -34,13 +34,13 @@ route:
 schema: 1
 settings:
 - env: PROXIED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: proxied
   options: null
   required: false
   type: text
 - env: IP6_PROVIDER
-  hint: 'по умолчанию: none'
+  hint: 'default: none'
   label: ip6 provider
   options: null
   required: false

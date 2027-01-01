@@ -47,8 +47,8 @@ login:
   user: null
 name: libre-relay-umbrel
 notes:
-- 'порт ${APP_LIBRE_RELAY_P2P_PORT}:${APP_LIBRE_RELAY_P2P_PORT} (bitcoind) не публикуется: доступ только через edge/gate'
-- 'порт ${APP_LIBRE_RELAY_RPC_PORT}:${APP_LIBRE_RELAY_RPC_PORT} (bitcoind) не публикуется: доступ только через edge/gate'
+- 'port ${APP_LIBRE_RELAY_P2P_PORT}:${APP_LIBRE_RELAY_P2P_PORT} (bitcoind) is not published: access only through edge/gate'
+- 'port ${APP_LIBRE_RELAY_RPC_PORT}:${APP_LIBRE_RELAY_RPC_PORT} (bitcoind) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
@@ -59,37 +59,37 @@ route:
 schema: 1
 settings:
 - env: APP_LIBRE_RELAY_COMMAND
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app libre relay command
   options: null
   required: false
   type: text
 - env: APP_LIBRE_RELAY_P2P_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app libre relay p2p hidden service
   options: null
   required: false
   type: text
 - env: APP_LIBRE_RELAY_RPC_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app libre relay rpc hidden service
   options: null
   required: false
   type: text
 - env: APP_LIBRE_RELAY_RPC_PASS
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app libre relay rpc pass
   options: null
   required: false
   type: text
 - env: APP_LIBRE_RELAY_RPC_USER
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app libre relay rpc user
   options: null
   required: false
   type: text
 - env: TOR_DATA_DIR
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: tor data dir
   options: null
   required: false

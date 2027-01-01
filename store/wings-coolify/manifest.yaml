@@ -26,8 +26,8 @@ login:
   user: SERVICE_USER_WINGS
 name: wings-coolify
 notes:
-- 'порт 2022:2022 (wings) не публикуется: доступ только через edge/gate'
-- 'wings: docker.sock заменён на read-only прокси (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
+- 'port 2022:2022 (wings) is not published: access only through edge/gate'
+- 'wings: docker.sock is replaced with a read-only proxy (DOCKER_HOST=tcp://cloudos-docker-ro:2375)'
 origin: coolify
 provides: []
 readme: null
@@ -38,7 +38,7 @@ route:
 schema: 1
 settings:
 - env: TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: timezone
   options: null
   required: false

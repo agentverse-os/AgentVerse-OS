@@ -7,20 +7,22 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
 pub struct Config {
+    /// The file these variables are read from (`env_file_path`); `cloudd ws-net keep` writes into it (`wstrial.rs`).
+    pub env_file: PathBuf,
     /// Manifest repository: `projects/<name>/project.yaml`, `store/<app>/manifest.yaml` (+ compose next to
     /// it).
     pub repo_dir: PathBuf,
     /// Core state (tank/core): SQLite, the age key, rendered gate Caddyfiles.
     pub state_dir: PathBuf,
     /// API/Desktop TCP addresses. Loopback only by default: host tools use it, the edge comes through the unix socket in
-    /// `edge_run_dir` (ADR-010).
+    /// `edge_run_dir`.
     pub listen: Vec<String>,
     /// Directory shared with the edge container (bind-mounted at the same path): the core's and the "Agents" service's
     /// sockets and Caddy's admin socket. Created once and never recreated — a recreated directory leaves the container
     /// with the old empty one.
     pub edge_run_dir: PathBuf,
     /// Addresses on the docker bridge that an edge container WITHOUT the socket directory still needs (containers created
-    /// before ADR-010): the core listens there only while such a container is running.
+    /// before there was one): the core listens there only while such a container is running.
     pub edge_bridge_listen: String,
     pub edge_agents_bridge_listen: String,
     /// Entry Point host name (`box.netbird.cloud` / `<box>.<tailnet>.ts.net`).
@@ -31,8 +33,7 @@ pub struct Config {
     /// URL for the API.
     pub coder_url: String,
     pub coder_port: u16,
-    /// Port of "Agents" as a separate app behind the edge (`route: port`, docs/agents-ux.md §9.8): its own origin for the PWA
-    /// install.
+    /// Port of "Agents" as a separate app behind the edge (`route: port`): its own origin for the PWA install.
     pub agents_port: u16,
     /// Coder Postgres container for the backup dump.
     pub coder_pg_container: String,
@@ -77,6 +78,118 @@ pub struct Config {
     /// Coder (and Komodo) administrator from bootstrap: shown in Desktop as the Coder sign-in data.
     pub admin_email: String,
     pub admin_password: Option<String>,
+    /// Whether the loopback listeners ask every `/api/` caller for the install key (`CLOUDD_LOOPBACK_KEY`).
+    pub loopback_key: LoopbackKey,
+    /// The workspace network rules (`CLOUDD_WS_NET`); None — not set, the installation's default applies
+    /// (`wsnet::WsNetState::load`).
+    pub ws_net: Option<WsNetMode>,
+    /// Whether the edge serves the control panel only with evidence that it is closed to the workspace networks
+    /// (`CLOUDD_PANEL_GUARD`, `panelguard.rs`).
+    pub panel_guard: PanelGuard,
+    /// The panel login's mode set in the env file (`CLOUDD_PANEL_LOGIN`, `login.rs`); None — not set (or an unknown word):
+    /// the mode is the one kept in the store, which the owner changes without a restart.
+    pub panel_login: Option<PanelLogin>,
+}
+
+/// Whether the control panel asks who is there (`login.rs`): `enforce` lets through only a request with a session of
+/// an enrolled device (or the install key), `report` lets everything through and counts what it would have refused,
+/// `off` does not look — whoever reaches the panel is the owner, as before the login.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PanelLogin {
+    Enforce,
+    Report,
+    Off,
+}
+
+impl PanelLogin {
+    /// One of the three words, in any case; anything else is None.
+    pub fn parse(v: &str) -> Option<Self> {
+        match v.trim().to_ascii_lowercase().as_str() { "enforce" => Some(Self::Enforce), "report" => Some(Self::Report), "off" => Some(Self::Off), _ => None }
+    }
+    /// The override set in `CLOUDD_PANEL_LOGIN`; None when it is not set. An unknown word is None as well — not set: the
+    /// mode kept in the store applies (`serve` says so in the log). A typo must neither open a panel the owner closed nor
+    /// close one nobody can log in to.
+    pub fn from_env() -> Option<Self> {
+        env("CLOUDD_PANEL_LOGIN").and_then(|v| Self::parse(&v))
+    }
+    pub fn as_str(self) -> &'static str {
+        match self { Self::Enforce => "enforce", Self::Report => "report", Self::Off => "off" }
+    }
+}
+
+/// What the core does when it cannot show that the control panel is closed to the workspace networks (`panelguard.rs`):
+/// `enforce` closes the panel until it can, `report` probes and tells but never closes it, `off` does not look.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PanelGuard {
+    Enforce,
+    Report,
+    Off,
+}
+
+impl PanelGuard {
+    /// One of the three words, in any case; anything else is None.
+    pub fn parse(v: &str) -> Option<Self> {
+        match v.trim().to_ascii_lowercase().as_str() { "enforce" => Some(Self::Enforce), "report" => Some(Self::Report), "off" => Some(Self::Off), _ => None }
+    }
+    /// The mode in force for the value of `CLOUDD_PANEL_GUARD` (None — not set). Unset is `report`, and so is an unknown
+    /// word: a typo must not lock the owner out of the panel, nor stop the probe.
+    pub fn effective(v: Option<&str>) -> Self {
+        v.filter(|v| !v.trim().is_empty()).map(|v| Self::parse(v).unwrap_or(Self::Report)).unwrap_or(Self::Report)
+    }
+    pub fn as_str(self) -> &'static str {
+        match self { Self::Enforce => "enforce", Self::Report => "report", Self::Off => "off" }
+    }
+}
+
+/// What the core does with the traffic that leaves a project's bridge and a gate's way out (`wsnet.rs`): `enforce`
+/// rejects what is not allowed, `report` lets it through and counts it, `off` keeps no rules at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WsNetMode {
+    Enforce,
+    Report,
+    Off,
+}
+
+impl WsNetMode {
+    /// One of the three words, in any case; anything else is None.
+    pub fn parse(v: &str) -> Option<Self> {
+        match v.trim().to_ascii_lowercase().as_str() { "enforce" => Some(Self::Enforce), "report" => Some(Self::Report), "off" => Some(Self::Off), _ => None }
+    }
+    /// The mode set in `CLOUDD_WS_NET`; None when it is not set. An unknown word counts as `report`: a typo must neither
+    /// cut the workspaces off nor drop the rules and the count.
+    pub fn from_env() -> Option<Self> {
+        env("CLOUDD_WS_NET").map(|v| Self::parse(&v).unwrap_or(Self::Report))
+    }
+    pub fn as_str(self) -> &'static str {
+        match self { Self::Enforce => "enforce", Self::Report => "report", Self::Off => "off" }
+    }
+}
+
+/// What the core's loopback listeners do with an `/api/` request that does not show the install key: `enforce` refuses
+/// it, `report` serves it and counts it, `off` does not look. The unix socket of the edge and the docker bridge of an
+/// old edge are not asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoopbackKey {
+    Enforce,
+    Report,
+    Off,
+}
+
+impl LoopbackKey {
+    /// One of the three words, in any case; anything else is None.
+    pub fn parse(v: &str) -> Option<Self> {
+        match v.trim().to_ascii_lowercase().as_str() { "enforce" => Some(Self::Enforce), "report" => Some(Self::Report), "off" => Some(Self::Off), _ => None }
+    }
+    /// The mode set in `CLOUDD_LOOPBACK_KEY` (the env file is in the environment once `Config::load` has run); None when
+    /// it is not set. An unknown word counts as `report`: a typo must neither lock the host's services out nor silence
+    /// the count.
+    pub fn from_env() -> Option<Self> {
+        env("CLOUDD_LOOPBACK_KEY").map(|v| Self::parse(&v).unwrap_or(Self::Report))
+    }
+    pub fn as_str(self) -> &'static str {
+        match self { Self::Enforce => "enforce", Self::Report => "report", Self::Off => "off" }
+    }
 }
 
 /// Core variables file (`CLOUDD_ENV_FILE`, default /etc/cloudos/cloudd.env) — edited by the first-run wizard.
@@ -101,13 +214,14 @@ impl Config {
         }
         let coder_url = env_or("CLOUDD_CODER_URL", "http://127.0.0.1:7080");
         Ok(Self {
+            env_file,
             repo_dir: PathBuf::from(env_or("CLOUDD_REPO_DIR", "/var/lib/cloudos/repo")),
             state_dir: PathBuf::from(env_or("CLOUDD_STATE_DIR", "/var/lib/cloudos")),
             listen: env_or("CLOUDD_LISTEN", "127.0.0.1:7100").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
             edge_run_dir: PathBuf::from(env_or("CLOUDD_EDGE_RUN_DIR", "/run/cloudos-edge")),
             edge_bridge_listen: env_or("CLOUDD_EDGE_BRIDGE_LISTEN", "172.17.0.1:7100"),
             edge_agents_bridge_listen: env_or("CLOUDD_EDGE_AGENTS_BRIDGE_LISTEN", "172.17.0.1:7300"),
-            edge_host: env("CLOUDD_EDGE_HOST").context("CLOUDD_EDGE_HOST не задан (имя хоста Entry Point)")?,
+            edge_host: env("CLOUDD_EDGE_HOST").context(said!("CLOUDD_EDGE_HOST is not set (the host name of the Entry Point)"))?,
             caddy_admin: env_or("CLOUDD_CADDY_ADMIN", "http://127.0.0.1:2019"),
             coder_url,
             coder_port: env_or("CLOUDD_CODER_PORT", "8444").parse().context("CLOUDD_CODER_PORT")?,
@@ -139,6 +253,12 @@ impl Config {
             tls_internal: env_or("CLOUDD_TLS_INTERNAL", "true") == "true",
             admin_email: env_or("CLOUDOS_ADMIN_EMAIL", "admin@cloudos.local"),
             admin_password: std::env::var("CLOUDOS_ADMIN_PASSWORD").ok().filter(|s| !s.is_empty()),
+            // report until every caller on the host shows the key; a fresh installation writes enforce into the env file
+            loopback_key: LoopbackKey::from_env().unwrap_or(LoopbackKey::Report),
+            ws_net: WsNetMode::from_env(),
+            // report until the owner turns it on; a fresh installation writes enforce into the env file
+            panel_guard: PanelGuard::effective(env("CLOUDD_PANEL_GUARD").as_deref()),
+            panel_login: PanelLogin::from_env(),
         })
     }
 
@@ -178,25 +298,81 @@ impl Config {
     pub fn coder_public_url(&self) -> String {
         format!("https://{}:{}", self.edge_host, self.coder_port)
     }
-    /// Address of "Agents" as a separate app (its own origin, §9.8).
+    /// Address of "Agents" as a separate app (its own origin).
     pub fn agents_public_url(&self) -> String {
         format!("https://{}:{}/agents/", self.edge_host, self.agents_port)
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::PanelGuard;
+
+    #[test]
+    fn the_panel_guard_is_one_of_three_words_and_report_when_unset_or_unknown() {
+        for (v, m) in [("enforce", PanelGuard::Enforce), (" Report ", PanelGuard::Report), ("OFF", PanelGuard::Off)] {
+            assert_eq!(PanelGuard::parse(v), Some(m), "{v:?}");
+            assert_eq!(PanelGuard::effective(Some(v)), m);
+            assert_eq!(PanelGuard::parse(m.as_str()), Some(m));
+        }
+        assert_eq!(PanelGuard::parse("enforced"), None);
+        // a typo must not close the panel, nor switch the probe off
+        for v in [None, Some(""), Some("  "), Some("enforced"), Some("of"), Some("1")] { assert_eq!(PanelGuard::effective(v), PanelGuard::Report, "{v:?}"); }
+    }
+
+    /// The panel login's override: one of three words; an unknown one is "not set" (the store's mode applies), never a mode.
+    #[test]
+    fn the_panel_login_override_is_one_of_three_words_and_unset_when_unknown() {
+        use super::PanelLogin;
+        for (v, m) in [("enforce", PanelLogin::Enforce), (" Report ", PanelLogin::Report), ("OFF", PanelLogin::Off)] {
+            assert_eq!(PanelLogin::parse(v), Some(m), "{v:?}");
+            assert_eq!(PanelLogin::parse(m.as_str()), Some(m));
+        }
+        for v in ["", " ", "enforced", "on", "1", "true"] { assert_eq!(PanelLogin::parse(v), None, "{v:?}"); }
+    }
+
+    /// A key given twice takes its later value, as systemd's `EnvironmentFile` does; the environment the process already has
+    /// (what systemd put there) still wins over the file.
+    #[test]
+    fn the_later_line_of_the_env_file_wins() {
+        let text = "# the installer\nCLOUDD_PANEL_GUARD=enforce\nCLOUDD_EDGE_HOST=box.example\n\n# appended by hand\nCLOUDD_PANEL_GUARD = \"report\"\n";
+        assert_eq!(super::env_file_values(text), vec![("CLOUDD_PANEL_GUARD".to_string(), "report".to_string()), ("CLOUDD_EDGE_HOST".to_string(), "box.example".to_string())]);
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("cloudd.env");
+        std::fs::write(&f, "CLOUDD_TEST_R8_LATER=first\nCLOUDD_TEST_R8_LATER=second\nCLOUDD_TEST_R8_SET=file\n").unwrap();
+        std::env::remove_var("CLOUDD_TEST_R8_LATER");
+        std::env::set_var("CLOUDD_TEST_R8_SET", "environment");
+        super::load_env_file(&f).unwrap();
+        assert_eq!((std::env::var("CLOUDD_TEST_R8_LATER").unwrap(), std::env::var("CLOUDD_TEST_R8_SET").unwrap()), ("second".to_string(), "environment".to_string()));
+    }
+}
+
 fn load_env_file(path: &Path) -> Result<()> {
-    let text = std::fs::read_to_string(path).with_context(|| format!("чтение {}", path.display()))?;
+    let text = std::fs::read_to_string(path).with_context(|| said!("reading {}", path.display()))?;
+    for (k, v) in env_file_values(&text) {
+        if std::env::var_os(&k).is_none() {
+            std::env::set_var(k, v);
+        }
+    }
+    Ok(())
+}
+
+/// KEY=VALUE pairs of an env file, a key given twice taking its later value — as systemd's `EnvironmentFile` does. With
+/// the first one kept, a line appended by hand would give the service one value and every `sudo cloudd …` another.
+pub(crate) fn env_file_values(text: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
     for line in text.lines() {
         let line = line.trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
         if let Some((k, v)) = line.split_once('=') {
-            let v = v.trim().trim_matches('"').trim_matches('\'');
-            if std::env::var_os(k.trim()).is_none() {
-                std::env::set_var(k.trim(), v);
+            let (k, v) = (k.trim().to_string(), v.trim().trim_matches('"').trim_matches('\'').to_string());
+            match out.iter_mut().find(|(x, _)| *x == k) {
+                Some(kv) => kv.1 = v,
+                None => out.push((k, v)),
             }
         }
     }
-    Ok(())
+    out
 }

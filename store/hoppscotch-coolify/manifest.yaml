@@ -45,7 +45,7 @@ route:
 schema: 1
 settings:
 - env: VITE_ALLOWED_AUTH_PROVIDERS
-  hint: 'по умолчанию: GOOGLE,GITHUB,MICROSOFT,EMAIL'
+  hint: 'default: GOOGLE,GITHUB,MICROSOFT,EMAIL'
   label: vite allowed auth providers
   options: null
   required: false
@@ -57,7 +57,7 @@ settings:
   required: false
   type: text
 - env: MAILER_USE_CUSTOM_CONFIGS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: mailer use custom configs
   options: null
   required: false

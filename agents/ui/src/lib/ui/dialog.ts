@@ -33,3 +33,14 @@ export function dialog(node: HTMLElement, close: () => void) {
     });
   } };
 }
+/** A modal layer that looks after its own focus and keys (the "Mode and effort" sheet, which is modal only while it is a
+ *  sheet): the app behind it is inert while it is shown. It is entered in the same list as the dialogs above, so a dialog
+ *  opened over it does not release the background when it closes, and this layer does not release it under that dialog.
+ *  Returns the release. */
+export function modalLayer(node: HTMLElement, opener: HTMLElement | null = null): () => void {
+  const background = document.querySelector<HTMLElement>('.app');
+  if (!dialogs.size) initialInert = background?.inert ?? false;
+  dialogs.set(node, opener);
+  if (background) background.inert = true;
+  return () => { dialogs.delete(node); if (background) background.inert = dialogs.size ? true : initialInert; };
+}

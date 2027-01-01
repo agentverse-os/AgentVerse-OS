@@ -46,67 +46,67 @@ route:
 schema: 1
 settings:
 - env: DISABLE_TELEMETRY
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: disable telemetry
   options: null
   required: false
   type: text
 - env: QUERY_DEFAULTS_LIMIT
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: query defaults limit
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false
   type: text
 - env: GOMEMLIMIT
-  hint: 'по умолчанию: 1024MiB'
+  hint: 'default: 1024MiB'
   label: gomemlimit
   options: null
   required: false
   type: text
 - env: GOMAXPROCS
-  hint: 'по умолчанию: 2'
+  hint: 'default: 2'
   label: gomaxprocs
   options: null
   required: false
   type: text
 - env: AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: authentication anonymous access enabled
   options: null
   required: false
   type: text
 - env: AUTHORIZATION_ADMINLIST_USERS
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: authorization adminlist users
   options: null
   required: false
   type: text
 - env: AUTHENTICATION_APIKEY_USERS
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: authentication apikey users
   options: null
   required: false
   type: password
 - env: AUTHENTICATION_APIKEY_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: authentication apikey enabled
   options: null
   required: false
   type: password
 - env: ENABLE_MODULES
-  hint: 'по умолчанию: text2vec-openai,generative-openai,qna-openai'
+  hint: 'default: text2vec-openai,generative-openai,qna-openai'
   label: enable modules
   options: null
   required: false
   type: text
 - env: CLUSTER_HOSTNAME
-  hint: 'по умолчанию: node1'
+  hint: 'default: node1'
   label: cluster hostname
   options: null
   required: false

@@ -1,12 +1,12 @@
 <script lang="ts">
-  // Session card renderings (ADR-006): Chat | CLI | Shell | Files | Git over one workspace session. CLI is terminal mode (as
-  // in CloudCLI): the agent's native TUI on the same conversation in the session PTY; while it is attached the headless
-  // process is stopped, a send from the chat closes the TUI and returns the session to the chat (agentd keeps the "one live
-  // process" rule). Shell is a PTY in the session cwd bound to it (`session` on the PTY, removed with the session); Files
-  // and Git — the agentd API; the tab is remembered per session. For a "bare" terminal (kind = pty) the tabs are Shell |
-  // Files | Git.
+  // Session card renderings: Chat | CLI | Shell | Files | Git over one workspace session. CLI is terminal mode: the agent's
+  // native TUI on the same conversation in the session PTY; while it is attached the headless process is stopped, a send
+  // from the chat closes the TUI and returns the session to the chat (agentd keeps the "one live process" rule). Shell is a
+  // PTY in the session cwd bound to it (`session` on the PTY, removed with the session); Files and Git — the agentd API; the
+  // tab is remembered per session. For a "bare" terminal (kind = pty) the tabs are Shell | Files | Git.
+  import { untrack } from 'svelte';
   import { api, type PtyInfo, type SessionInfo } from './api';
-  import { ui, data, msg, engineIcon, engineTitle } from './state.svelte';
+  import { ui, data, msg, engineIcon, engineTitle, runnable, hasTui } from './state.svelte';
   import { toast } from './toast.svelte';
   import Chat from './Chat.svelte';
   import Term from './Term.svelte';
@@ -15,21 +15,61 @@
   import Preview from './Preview.svelte';
   import { t } from './i18n';
   import Icon from './Icon.svelte';
-  let { project, id, kind, cwd, onchange, compact = false, hide = [] }: { project: string; id: string; kind: 'session' | 'pty'; cwd: string; onchange?: () => void; compact?: boolean; hide?: string[] } = $props();
+  import BotBanner from './BotBanner.svelte';
+  import ViewTabs from './ViewTabs.svelte';
+  import type { PaneViews, ViewTab } from './botViews';
+  import { roomName, wantRoom } from './roomPlace';
+  // `views` — the section of bots: the bot's views stand in the row after the pane's own tabs, and one of them, when selected, over the conversation — which stays
+  // drawn under it, as it was (its place in the feed, the draft, the attachments, a worker's terminal: nothing is made anew when the owner comes back). Without it
+  // the pane is as before. `room` — the chat is a bot's place in a room of the bots: its feed alone, read only — no terminal, no files, no changes, no field
+  // (Chat.svelte). Who shows it from the room says which room it is, null — one that is gone; anywhere else the hub's record of the chat says it, or the bots'
+  // records do `looked` — it is the chat the owner looks at: of the cards of the canvas the one he has picked. What stands in another is not read by him
+  let { project, id, kind = 'session', cwd = '', onchange, compact = false, hide = [], views, room, looked = true }: { project: string; id: string; kind?: 'session' | 'pty'; cwd?: string; onchange?: () => void; compact?: boolean; hide?: string[]; views?: PaneViews; room?: { id: string; name: string } | null; looked?: boolean } = $props();
   const paneUid = $props.id();
+  /** the room a mark or a record names; '' — of a room that is gone; null — an ordinary chat. `lost` — the one the list of the rooms, read for it, does not have */
+  const marked = $derived(room === undefined && kind === 'session' ? data.roomOf(project, id) : null);
+  let lost = $state('');
+  $effect(() => { const at = marked; if (at) untrack(() => void wantRoom(at).then((there) => { if (there === false) lost = at; })); });
+  const place = $derived.by((): { id: string; name: string } | null | undefined => {
+    if (room !== undefined) return room; const at = marked, info = data.infoOf({ project, kind: 'session', id }) as SessionInfo | null;
+    return at === null ? undefined : at && at !== lost ? { id: at, name: roomName(at, info) } : null;
+  });
   type Tab = 'chat' | 'cli' | 'shell' | 'files' | 'git' | 'preview';
-  // "Preview" (§4.9) — only for workspaces with the dev server preview enabled; off by default
-  const tabs = $derived(([...(kind === 'session' ? ['chat', 'cli', 'shell', 'files', 'git'] : ['shell', 'files', 'git']), ...(data.browserOf(project).preview && ui.isNarrow ? ['preview'] : [])]).filter(x => !hide.includes(x)) as Tab[]);
+  // "Preview" — only for workspaces with the dev server preview enabled; off by default a retired engine's conversation has
+  // no CLI tab: its native TUI is never started again; nor has one of an engine with no terminal interface of its own
+  // (DeepSeek Harness)
+  const tabs = $derived(place !== undefined ? (['chat'] as Tab[]) : ([...(kind === 'session' ? ['chat', 'cli', 'shell', 'files', 'git'] : ['shell', 'files', 'git']), ...(data.browserOf(project).preview && ui.isNarrow ? ['preview'] : [])]).filter(x => !hide.includes(x) && !(x === 'cli' && kind === 'session' && (!runnable(data.infoOf({ project, kind: 'session', id })) || !hasTui((data.infoOf({ project, kind: 'session', id }) as SessionInfo | null)?.agent)))) as Tab[]);
   const LS = $derived(`cloudos.agents.tab.${project}:${id}`);
   function readTab() { try { const s = localStorage.getItem(LS) as Tab | null; if (s && tabs.includes(s)) return s; } catch {} return tabs[0]; }
   let tab = $state<Tab>(readTab());
   let loadedPane = '';
   $effect(() => { if (loadedPane !== LS) { loadedPane = LS; tab = readTab(); } else if (!tabs.includes(tab)) tab = tabs[0]; });
+  // a tab asked for from elsewhere (ui.openPane: "Open in the Git panel" of a worker's copy) — taken once (everything is read before
+  // the conditions: Svelte 5.57 keeps what an effect's last run read)
+  $effect(() => { const want = ui.paneTab; const k = `${project}:${id}`; const list = tabs; if (!want || want.key !== k || !list.includes(want.tab as Tab)) return; tab = want.tab as Tab; ui.paneTab = null; });
   $effect(() => { try { localStorage.setItem(LS, tab); } catch {} });
   const info = $derived(kind === 'session' ? (data.infoOf({ project, kind: 'session', id }) as SessionInfo | null) : null);
   const agent = $derived(info?.agent ?? 'claude');
   const label: Record<Tab, () => string> = { chat: () => t('agents.tabChat'), cli: () => t('cli.tab'), shell: () => t('agents.tabShell'), files: () => t('agents.tabFiles'), git: () => t('agents.tabGit'), preview: () => t('browser.tab') };
   const icon = (x: Tab) => (x === 'chat' ? 'chat' : x === 'cli' ? engineIcon(agent) : x === 'shell' ? 'terminal' : x === 'files' ? 'folder' : x === 'preview' ? 'globe' : 'git');
+  /** the row of a bot's conversation: the pane's own tabs, then the bot's views */
+  const own = (k: string) => (tabs as string[]).includes(k);
+  // …and what the row says of the conversation while a view of the bot covers it: how many live messages came meanwhile — a number on
+  // "Chat", gone when the owner is back on it —, and that the conversation waits for his decision (a permission, an agent's question: the
+  // tree's word, as the bot's list has it) — a mark on "Chat" in the warning's colour while it waits, before the number. The feed is left
+  // as it is A low screen: the conversation laid out in width — the feed the whole height, the composer a column beside it (Chat.svelte
+  // says when) — has no room over the feed: a worker's strip and the lines of the section of bots (`views.lead`) stand at the column's top
+  // then, not over the feed the whole width (pass B: they took 58 px and more of a feed of 240). The pane's other tabs (CLI, terminal,
+  // files) keep them where they were.
+  let side = $state(false);
+  const low = $derived(side && tab === 'chat');
+  let unseen = $state(0);
+  $effect(() => { const covered = !!views?.sel; const onChat = tab === 'chat'; if (!covered && onChat) unseen = 0; });
+  function onfresh(n: number) { if (views?.sel) unseen += n; }
+  const waits = $derived(info?.status === 'waiting');
+  const chatTab = $derived.by((): ViewTab => { const n = unseen; const w = waits; return { key: 'chat', label: label.chat(), icon: icon('chat'), n: n || undefined, news: true, waits: w, name: w ? t('bots.v.chatWaits') : n ? t('bots.v.chatN', { n }) : undefined }; });
+  const rowItems = $derived(views ? [...tabs.map((x): ViewTab => (x === 'chat' ? chatTab : { key: x, label: label[x](), icon: icon(x) })), ...views.items] : []);
+  function pickView(k: string) { if (own(k)) { tab = k as Tab; views?.pick(null); } else views?.pick(k); }
   function tabKey(e: KeyboardEvent, x: Tab) {
     const at = tabs.indexOf(x);
     const next = e.key === 'ArrowRight' ? (at + 1) % tabs.length : e.key === 'ArrowLeft' ? (at - 1 + tabs.length) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
@@ -52,11 +92,14 @@
   }
   $effect(() => { if (tab === 'shell' && !shell) ensureShell(); });
   async function restartShell() { if (shell && kind === 'session') { try { await api.ptyKill(project, shell.id); } catch {} } shell = null; await ensureShell(true); }
-  // terminal mode: the PTY with tui == true of this session; "Bypass" is remembered per session in the browser (as
-  // in CloudCLI)
+  // terminal mode: the PTY with tui == true of this session; "Bypass" is remembered per session in the browser — for the engine it was switched on for:
+  // a chat that goes to another engine does not take it along. ('1' — kept from before, when a chat had one engine: it is that engine's, and is written
+  // so once the chat's record says which)
   const LSB = $derived(`cloudos.agents.bypass.${project}:${id}`);
-  function readBypass() { try { return localStorage.getItem(LSB) === '1'; } catch { return false; } }
+  function readBypass() { try { const v = localStorage.getItem(LSB), on = info?.agent; if (v === '1' && on) localStorage.setItem(LSB, on); return v === '1' || v === agent; } catch { return false; } }
   let bypass = $state(readBypass());
+  let bypassOf = untrack(() => `${LSB} ${info?.agent}`);
+  $effect(() => { const k = `${LSB} ${info?.agent}`; untrack(() => { if (k === bypassOf) return; bypassOf = k; bypass = readBypass(); bypassAllowed = null; }); });
   let cli = $state<PtyInfo | null>(null);
   let termRef = $state<{ attach: (files: File[]) => Promise<void>; sendKey: (seq: string) => boolean } | null>(null);
   let cliConn = $state<'connecting' | 'live' | 'exited' | 'lost'>('connecting');
@@ -84,7 +127,7 @@
     try { await api.sessionTuiStop(project, id); toast(t('toast.cliOff'), 'info'); } catch {}
     cli = null; cliBusy = false; onchange?.();
   }
-  async function toggleBypass() { bypass = !bypass; try { localStorage.setItem(LSB, bypass ? '1' : '0'); } catch {} if (cli) await connectCli(); }
+  async function toggleBypass() { bypass = !bypass; try { localStorage.setItem(LSB, bypass ? agent : '0'); } catch {} if (cli) await connectCli(); }
   // keys for the TUI from the phone (the mobile keyboard lacks them): arrows, Enter, Esc — straight into the PTY, the focus is
   // not taken from the terminal
   const KEYS: [string, string, string][] = [['↑', '\x1b[A', 'Up'], ['↓', '\x1b[B', 'Down'], ['⏎', '\r', 'Enter'], ['Esc', '\x1b', 'Escape']];
@@ -96,12 +139,7 @@
   $effect(() => { if (info?.alive && cli) cli = null; });
 </script>
 
-<div class="pane" class:compact>
-  <div class="tabs">
-    <div class="tab-list" role="tablist" aria-label={t('agents.sessionViews')}>
-      {#each tabs as x (x)}<button id="{paneUid}-{x}" class="tab" class:active={tab === x} role="tab" title={label[x]()} aria-label={label[x]()} aria-selected={tab === x} aria-controls="{paneUid}-body" tabindex={tab === x ? 0 : -1} onclick={() => (tab = x)} onkeydown={(e) => tabKey(e, x)}><Icon name={icon(x)} size="s" /><span>{label[x]()}</span></button>{/each}
-    </div>
-    <span class="sp"></span>
+{#snippet controls()}
     {#if tab === 'shell' && kind === 'session'}<button class="xs ghost" title={t('agents.shellRestartHint')} onclick={restartShell}><Icon name="refresh" size="s" /> {t('agents.shellRestart')}</button>{/if}
     {#if tab === 'cli' && cli}
       <span class="keys" role="group" aria-label={t('wsux.terminalKeys')}>{#each KEYS as [label, seq, name] (name)}<button class="key" disabled={cliConn !== 'live'} title={name} aria-label={name} onpointerdown={(e) => e.preventDefault()} onclick={() => sendKey(seq)}>{label}</button>{/each}</span>
@@ -112,11 +150,15 @@
       <button class="xs ghost" title={t('cli.restart')} onclick={connectCli} disabled={cliBusy}><Icon name="refresh" size="s" /> <span class="hide-c">{t('cli.restart')}</span></button>
       <button class="xs ghost" title={t('cli.disconnect')} onclick={disconnectCli} disabled={cliBusy}><Icon name="x" size="s" /> <span class="hide-c">{t('cli.disconnect')}</span></button>
     {/if}
-  </div>
+{/snippet}
+
+{#snippet sideLead()}{#if info?.bot?.kind === 'worker'}<BotBanner {info} fold />{/if}{@render views?.lead?.()}{/snippet}
+
+{#snippet body()}
   {#if tab === 'cli' && cli && cliErr}<div class="err" role="alert">{cliErr}</div>{/if}
-  <div class="body" id="{paneUid}-body" role="tabpanel" aria-labelledby="{paneUid}-{tab}">
+  <div class="body" id="{paneUid}-body" role={room === undefined ? 'tabpanel' : undefined} aria-labelledby={room === undefined ? `${paneUid}-${tab}` : undefined}>
     {#if tab === 'chat'}
-      <Chat {project} {id} {onchange} />
+      <Chat {project} {id} {onchange} onfresh={views ? onfresh : undefined} onside={(s) => (side = s)} covered={!!views?.sel} {looked} lead={info?.bot?.kind === 'worker' || views?.lead ? sideLead : undefined} room={place} />
     {:else if tab === 'cli'}
       {#if cli}{#key cli.id}<Term bind:this={termRef} {project} id={cli.id} onconnection={(state) => (cliConn = state)} onexit={(code) => { if (cli) dead.add(cli.id); cli = null; cliExit = code; onchange?.(); }} />{/key}
       {:else}
@@ -137,13 +179,43 @@
       {:else if shell}{#key shell.id}<Term {project} id={shell.id} onexit={() => { if (kind === 'session') shell = null; onchange?.(); }} />{/key}
       {:else}<div class="muted hint">{t('agents.connecting')}</div>{/if}
     {:else if tab === 'files'}
-      <WsFiles {project} root={cwd} />
+      <WsFiles {project} root={cwd} {id} />
     {:else if tab === 'preview'}
       <Preview {project} />
     {:else}
       <WsGit {project} {cwd} />
     {/if}
   </div>
+{/snippet}
+
+<div class="pane" class:compact class:with-views={!!views}>
+  <!-- a worker of a workspace bot: whose it is, wherever the conversation is open -->
+  {#if info?.bot?.kind === 'worker' && !low}<BotBanner {info} />{/if}
+  {#if views}
+    <!-- the section of bots: one row, its tabs and the bot's views (none when there is one tab); the conversation stays drawn under a
+         view of the bot -->
+    {#if rowItems.length > 1}
+      <div class="tabs views" class:one={!!views.sel}>
+        <ViewTabs items={rowItems} sel={views.sel ?? tab} onpick={pickView} label={views.label} uid={paneUid} panelOf={(k) => (own(k) ? `${paneUid}-body` : `${paneUid}-view`)} />
+        <span class="sp"></span>
+        {#if views.sel}{@render views.tools?.()}{:else}{@render controls()}{/if}
+      </div>
+    {/if}
+    <div class="vstack">
+      <div class="vconv" class:off={!!views.sel}>{#if !low}{@render views.lead?.()}{/if}{@render body()}</div>
+      {#if views.sel}<div class="vover" id="{paneUid}-view" role="tabpanel" aria-labelledby="{paneUid}-{views.sel}">{@render views.body()}</div>{/if}
+    </div>
+  {:else}
+  <!-- (over its room a bot's chat is all there is) -->
+  {#if room === undefined}<div class="tabs">
+    <div class="tab-list" role="tablist" aria-label={t('agents.sessionViews')}>
+      {#each tabs as x (x)}<button id="{paneUid}-{x}" class="tab" class:active={tab === x} role="tab" title={label[x]()} aria-label={label[x]()} aria-selected={tab === x} aria-controls="{paneUid}-body" tabindex={tab === x ? 0 : -1} onclick={() => (tab = x)} onkeydown={(e) => tabKey(e, x)}><Icon name={icon(x)} size="s" /><span>{label[x]()}</span></button>{/each}
+    </div>
+    <span class="sp"></span>
+    {@render controls()}
+  </div>{/if}
+  {@render body()}
+  {/if}
 </div>
 
 <style>
@@ -162,20 +234,44 @@
   .clipbtn { display: inline-grid; place-items: center; height: 22px; min-width: 24px; margin-right: 4px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--bg-3); color: var(--fg-2); cursor: pointer; }
   .clipbtn:hover { color: var(--fg-1); border-color: var(--line-1); }
   .keys .key:active { background: var(--accent-soft); color: var(--accent); }
-  /* In a narrow card the active tab label stays visible. */
+  /* In a narrow card the active tab label stays visible. (To 480 px: six tabs with their names and "restart" are 441 px, and a column of an
+     unfolded Fold, 593 px, showed marks alone.) */
   @container pane (max-width: 1000px) { .hide-c { display: none; } }
-  @container pane (max-width: 640px) { .tabs .tab:not(.active) span { display: none; } .tabs .tab { padding: 0 9px; } }
+  @container pane (max-width: 479.98px) { .tabs .tab:not(.active) span { display: none; } .tabs .tab { padding: 0 9px; } }
   @container card (max-width: 460px) { .tabs .tab:not(.active) span { display: none; } .tabs .tab { padding: 0 9px; } .hide-c { display: none; } }
+  /* A phone and every finger: the row is 32 px high to the eye and 44 px to the finger (the row was 47 px for words of 16; the rows of the
+     composer — app.css). The hit area of a button (`::after`) reaches 5 px over the row, up to the buttons of the card's header, and 7 px
+     under it, over the feed's edge. */
   @media (max-width: 599px), (pointer: coarse) {
-    .tabs { flex-wrap: wrap; padding-bottom: 2px; margin-bottom: 3px; }
-    .tabs .tab, .compact .tabs .tab { min-width: 44px; height: 44px; padding: 0 10px; font-size: 12px; touch-action: manipulation; }
-    .tabs > .xs, .keys .key, .clipbtn { min-height: 44px; min-width: 44px; }
+    .tabs, .compact .tabs { flex-wrap: wrap; padding-bottom: 0; margin-bottom: 1px; gap: 2px; }
+    .tabs .tab, .compact .tabs .tab { min-width: 44px; padding: 0 10px; font-size: 12px; touch-action: manipulation; }
+    .tabs > .xs, .keys .key, .clipbtn { min-width: 44px; }
+    .tabs .tab, .compact .tabs .tab, .tabs > button, .keys .key, .clipbtn { position: relative; z-index: 1; height: 32px; min-height: 32px !important; }
+    .tabs .tab::after, .tabs > button::after, .keys .key::after, .clipbtn::after { content: ''; position: absolute; inset: -5px 0 -7px; }
+    .tabs > button::after, .keys .key::after, .clipbtn::after { inset: -6px 0 -8px; }   /* (from inside of their border) */
   }
-  @media (max-width: 599px), (pointer: coarse) and (max-height: 500px) and (max-width: 1099px) {
-    .tabs, .compact .tabs { padding-bottom: 0; margin-bottom: 1px; gap: 2px; }
-    .tabs .tab, .compact .tabs .tab, .tabs > button, .keys .key, .clipbtn { height: 32px; min-height: 32px !important; }
+  /* …and in a card as narrow as three columns of a tablet (210–229 px) the five of them were 240 px: "Git" stood past the edge of the card, where no finger
+     reaches it. A sixth one ("Preview") is reached by a scroll of the row, which is as much higher as its hit areas need (ViewTabs.svelte) */
+  @media (pointer: coarse) {
+    @container card (max-width: 260px) {
+      .compact .tabs .tab { min-width: 33px !important; padding: 0 6px; gap: 4px; }
+      .compact .tab-list { flex: 0 1 auto; min-width: 0; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; padding-block: 5px 7px; margin-block: -5px -7px; }
+      .compact .tab-list .tab { flex: none; }
+    }
+    /* (the row over them is 28 px high there: they leave a finger the edge between the two) */
+    @container card (max-width: 251.98px) { .compact .tabs .tab::after { top: 0; } }
   }
   .sp { flex: 1; }
+  /* the section of bots: the row is a container (ViewTabs.svelte names only the selected tab under 560 px); a view of the bot stands
+     over the conversation, which keeps its layout and its scroll hidden under it */
+  .tabs.views { container: views / inline-size; }
+  /* (a view of the bot has one button, "reload": it stays at the end of the row, the tabs give way and scroll — on the outer screen of a Fold it
+     went to a line of its own; the row of a terminal has more of them and wraps) */
+  .tabs.views.one { flex-wrap: nowrap; }
+  .vstack { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+  .vconv { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+  .vconv.off { visibility: hidden; }
+  .vover { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .body { flex: 1; min-height: 0; display: flex; }
   .body > :global(*) { flex: 1; min-height: 0; min-width: 0; }
   .start { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 560px; margin: 8px auto; padding: 18px 20px; border: 1px solid var(--line-1); border-radius: var(--r-2); background: var(--bg-2); align-self: flex-start; }

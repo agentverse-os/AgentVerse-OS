@@ -1,6 +1,6 @@
-//! Text for the notification channels (docs/agents-ux.md §9.12): Markdown of an agent's answer or report turned into
-//! what each service understands (Telegram HTML, Slack mrkdwn, Discord Markdown, plain text), cut into messages of the
-//! service's size, with secret-looking strings closed and mentions defused. Nothing here talks to the network.
+//! Text for the notification channels: Markdown of an agent's answer or report turned into what each service
+//! understands (Telegram HTML, Slack mrkdwn, Discord Markdown, plain text), cut into messages of the service's size,
+//! with secret-looking strings closed and mentions defused. Nothing here talks to the network.
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use regex::Regex;
 use std::sync::LazyLock;
@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 pub enum Dialect { Telegram, Slack, Discord, Plain }
 
 /// What a closed secret is replaced with.
-pub const MASK: &str = "«скрыто»";
+pub const MASK: crate::i18n::Text = text!("“hidden”");
 
 static SECRETS: LazyLock<Vec<Regex>> = LazyLock::new(|| [
     // to its END line — or, when the END line is not there (a key cut short, pasted in part), to the end of the text
@@ -32,9 +32,9 @@ static NAMED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)\b((?:[a-z0-9
 /// Close what looks like a key or a token. A safety net, not a guarantee: an unusual secret passes.
 pub fn mask_secrets(text: &str) -> String {
     let mut out = text.to_string();
-    for re in SECRETS.iter() { if re.is_match(&out) { out = re.replace_all(&out, MASK).into_owned(); } }
+    for re in SECRETS.iter() { if re.is_match(&out) { out = re.replace_all(&out, MASK.now()).into_owned(); } }
     // a value of digits alone is a number (`max_token = 200000`), not a secret
-    NAMED.replace_all(&out, |c: &regex::Captures| if c[4].contains(MASK) || c[4].chars().all(|x| x.is_ascii_digit() || matches!(x, '.' | '_')) { c[0].to_string() } else { format!("{}{}{}{MASK}", &c[1], &c[2], &c[3]) }).into_owned()
+    NAMED.replace_all(&out, |c: &regex::Captures| if MASK.within(&c[4]) || c[4].chars().all(|x| x.is_ascii_digit() || matches!(x, '.' | '_')) { c[0].to_string() } else { format!("{}{}{}{MASK}", &c[1], &c[2], &c[3]) }).into_owned()
 }
 /// Whether a text carries a secret of a well-known shape (a private key, a provider token): such a file is not sent.
 pub fn has_secret(text: &str) -> bool { SECRETS.iter().any(|re| re.is_match(text)) }
@@ -60,8 +60,17 @@ fn esc(d: Dialect, s: &str) -> String {
     }
 }
 
+/// Plain words in Discord's Markdown: every sign of its markup is escaped with a backslash (Discord shows the sign, not the
+/// backslash) — a link a workspace wrote into a bot's line, `[Open](https://…)`, is no link there, nor are `*`, `_`, `#`
+/// and the rest markup. Not in `esc`: that one also sets the text of code in `render`, where a backslash would show.
+fn plain_discord(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 8);
+    for c in s.chars() { if matches!(c, '\\' | '*' | '_' | '~' | '`' | '|' | '[' | ']' | '(' | ')' | '#' | '>' | '<') { out.push('\\'); } out.push(c); }
+    out
+}
+
 /// Plain words made safe for the dialect: nothing in them is read as markup or as a mention.
-pub fn text(d: Dialect, s: &str) -> String { esc(d, &defuse_mentions(s)) }
+pub fn text(d: Dialect, s: &str) -> String { if d == Dialect::Discord { plain_discord(&defuse_mentions(s)) } else { esc(d, &defuse_mentions(s)) } }
 
 /// The first line of a message: plain words made safe for the dialect and set in bold where the dialect has bold.
 pub fn head(d: Dialect, title: &str, rest: &str) -> String {
@@ -69,7 +78,7 @@ pub fn head(d: Dialect, title: &str, rest: &str) -> String {
     match d {
         Dialect::Telegram => format!("<b>{t}</b>{r}"),
         Dialect::Slack => format!("*{}*{r}", t.replace('*', "∗")),
-        Dialect::Discord => format!("**{}**{r}", t.replace('*', "∗")),
+        Dialect::Discord => format!("**{}**{}", plain_discord(&defuse_mentions(&title.replace('*', "∗"))), plain_discord(&defuse_mentions(rest))),
         Dialect::Plain => format!("{t}{r}"),
     }
 }
@@ -222,82 +231,106 @@ pub fn title_of(md: &str) -> String {
     let line = md.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
     let t = line.trim_start_matches('#').trim();
     let t: String = render(Dialect::Plain, t).chars().take(120).collect();
-    if t.is_empty() { "Отчёт".into() } else { t }
+    if t.is_empty() { t!("Report").into() } else { t }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// The masker of `shared/` that a bot's memory is closed with (agentd) gives what these regular expressions give, on
+    /// texts made of the pieces that matter to them — the channels themselves keep the regular expressions. The accepted
+    /// differences are not in the pieces: combining marks and the digits of other scripts (there the shared one sees
+    /// more word edges and closes more).
+    #[test]
+    fn the_shared_masker_closes_what_the_channels_close() {
+        let pieces = ["sk-", "ghp_", "gho_", "github_pat_", "glpat-", "xoxb-", "AKIA", "AIza", "eyJ", "tk_", ":AA", "-----BEGIN ", "-----END ", "RSA ", "PRIVATE KEY", "-----",
+            "password", "PASSWD", "secret", "Token", "api_key", "api-key", "apikey", "access-key", "db_", "_value", "s", "=", ":", " ", "  ", "\n", "\"", "'", "`", ",", ";", ".", "_", "-",
+            "abcdefgh", "ABCDEFGHIJKLMNOP", "0123456789", "1234", "x", "Z9", "key", "clé", "é", "“hidden”", "🤖", "\t", "²", "①", "ſ", "\u{212A}",
+            "12345678", "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw", "AAx"];
+        let mut seed: u64 = 0x5eed_1190;
+        let mut next = || { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; seed };
+        for case in 0..20_000 {
+            let n = 1 + (next() % 24) as usize;
+            let text: String = (0..n).map(|_| { let p = pieces[(next() % pieces.len() as u64) as usize]; if next() % 3 == 0 { p.repeat(1 + (next() % 4) as usize) } else { p.to_string() } }).collect();
+            assert_eq!(cloudos_shared::secrets::mask_secrets(&text, MASK.now()), mask_secrets(&text), "case {case}: {text:?}");
+            assert_eq!(cloudos_shared::secrets::has_secret(&text), has_secret(&text), "case {case}: {text:?}");
+        }
+    }
+
     #[test]
     fn secrets_are_closed_and_found() {
-        let t = "ключ sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA и ghp_abcdefghijklmnopqrstuvwxyz0123456789, бот 7312345678:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw-x\nPASSWORD=hunter2hunter2\napi_key: \"abcdef123456\"\nобычный текст: token economy matters";
+        let t = "the key sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA and ghp_abcdefghijklmnopqrstuvwxyz0123456789, the bot 7312345678:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw-x\nPASSWORD=hunter2hunter2\napi_key: \"abcdef123456\"\nordinary text: token economy matters";
         let m = mask_secrets(t);
         assert!(!m.contains("sk-ant") && !m.contains("ghp_") && !m.contains("AAHdq") && !m.contains("hunter2") && !m.contains("abcdef123456"), "{m}");
-        assert!(m.contains("PASSWORD=«скрыто»") && m.contains("api_key: \"«скрыто»"), "{m}");
+        assert!(m.contains("PASSWORD=“hidden”") && m.contains("api_key: \"“hidden”"), "{m}");
         assert!(m.contains("token economy matters"), "ordinary words stay: {m}");
         assert!(has_secret("-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----") && has_secret("AKIAIOSFODNN7EXAMPLE") && !has_secret("ordinary report about keys and tokens"));
         // a key cut short has no END line: it is a key all the same, and the mask takes it to the end of the text
-        let cut = "вот ключ:\n-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA7\nxyz";
-        assert!(has_secret(cut)); assert_eq!(mask_secrets(cut), "вот ключ:\n«скрыто»");
+        let cut = "here is the key:\n-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA7\nxyz";
+        assert!(has_secret(cut)); assert_eq!(mask_secrets(cut), "here is the key:\n“hidden”");
         // counts and limits are not secrets
         let counts = "Total tokens: 152340, max_tokens=200000, max_token = 4096, token_budget: 1_000_000";
         assert_eq!(mask_secrets(counts), counts);
-        assert_eq!(mask_secrets("db_password=Zx81kkQ0 token_value: abcdef99"), "db_password=«скрыто» token_value: «скрыто»");
+        assert_eq!(mask_secrets("db_password=Zx81kkQ0 token_value: abcdef99"), "db_password=“hidden” token_value: “hidden”");
         for n in [".env", ".env.local", "prod.env", "id_rsa", "id_ed25519.pub", "server.pem", "tls.key", "credentials.json", ".netrc", "dir/.npmrc", "mcp.json"] { assert!(secret_name(n), "{n}"); }
         for n in ["report.md", "chart.png", "data.csv", "environment.md", "keys-explained.pdf", "tokens.txt"] { assert!(!secret_name(n), "{n}"); }
     }
 
     #[test]
     fn markdown_for_every_service() {
-        let md = "# Итоги <отчёта>\n\nТри **важных** вывода и _один_ вопрос, см. [источник](https://example.com/a?b=1&c=2).\n\n- первый `код`\n- второй\n  1. вложенный\n\n```rust\nfn main() { println!(\"<ok>\"); }\n```\n\n| имя | цена |\n|---|---|\n| A | 10 |\n| Bbb | 5 |\n\n> цитата @everyone\n";
+        let md = "# Results of <the report>\n\nThree **important** conclusions and _one_ question, see [the source](https://example.com/a?b=1&c=2).\n\n- the first `code`\n- the second\n  1. nested\n\n```rust\nfn main() { println!(\"<ok>\"); }\n```\n\n| name | price |\n|---|---|\n| A | 10 |\n| Bbb | 5 |\n\n> a quote @everyone\n";
         let tg = render(Dialect::Telegram, md);
-        assert!(tg.starts_with("<b>Итоги &lt;отчёта&gt;</b>"), "{tg}");
-        assert!(tg.contains("<b>важных</b>") && tg.contains("<i>один</i>") && tg.contains("<a href=\"https://example.com/a?b=1&amp;c=2\">источник</a>"), "{tg}");
-        assert!(tg.contains("• первый <code>код</code>") && tg.contains("1. вложенный"), "{tg}");
+        assert!(tg.starts_with("<b>Results of &lt;the report&gt;</b>"), "{tg}");
+        assert!(tg.contains("<b>important</b>") && tg.contains("<i>one</i>") && tg.contains("<a href=\"https://example.com/a?b=1&amp;c=2\">the source</a>"), "{tg}");
+        assert!(tg.contains("• the first <code>code</code>") && tg.contains("1. nested"), "{tg}");
         assert!(tg.contains("<pre><code class=\"language-rust\">fn main() { println!(\"&lt;ok&gt;\"); }</code></pre>"), "{tg}");
-        assert!(tg.contains("<pre>имя │ цена\nA   │ 10\nBbb │ 5</pre>"), "{tg}");
-        assert!(tg.contains("<blockquote>цитата @\u{200b}everyone</blockquote>"), "{tg}");
+        assert!(tg.contains("<pre>name │ price\nA    │ 10\nBbb  │ 5</pre>"), "{tg}");
+        assert!(tg.contains("<blockquote>a quote @\u{200b}everyone</blockquote>"), "{tg}");
         // every tag that was opened is closed: Telegram refuses the whole message otherwise
         for tag in ["b", "i", "pre", "code", "a", "blockquote"] { assert_eq!(Regex::new(&format!("<{tag}[ >]")).unwrap().find_iter(&tg).count(), tg.matches(&format!("</{tag}>")).count(), "{tag}: {tg}"); }
         let sl = render(Dialect::Slack, md);
-        assert!(sl.starts_with("*Итоги &lt;отчёта&gt;*") && sl.contains("*важных*") && sl.contains("_один_") && sl.contains("<https://example.com/a?b=1&c=2|источник>") && sl.contains("```\nfn main()") && sl.contains("> цитата"), "{sl}");
+        assert!(sl.starts_with("*Results of &lt;the report&gt;*") && sl.contains("*important*") && sl.contains("_one_") && sl.contains("<https://example.com/a?b=1&c=2|the source>") && sl.contains("```\nfn main()") && sl.contains("> a quote"), "{sl}");
         let dc = render(Dialect::Discord, md);
-        assert!(dc.contains("**важных**") && dc.contains("[источник](<https://example.com/a?b=1&c=2>)") && dc.contains("```rust\nfn main()") && dc.contains("@\u{200b}everyone") && !dc.contains("@everyone"), "{dc}");
+        assert!(dc.contains("**important**") && dc.contains("[the source](<https://example.com/a?b=1&c=2>)") && dc.contains("```rust\nfn main()") && dc.contains("@\u{200b}everyone") && !dc.contains("@everyone"), "{dc}");
         let pl = render(Dialect::Plain, md);
-        assert!(pl.starts_with("Итоги <отчёта>") && pl.contains("источник (https://example.com/a?b=1&c=2)") && !pl.contains("**"), "{pl}");
-        assert_eq!(brief("# Заголовок\n\nПервое предложение. Второе предложение длиннее первого.", 30), "Заголовок Первое предложение.…");
-        assert_eq!(title_of("\n# Итоги **недели**\nтекст"), "Итоги недели");
+        assert!(pl.starts_with("Results of <the report>") && pl.contains("the source (https://example.com/a?b=1&c=2)") && !pl.contains("**"), "{pl}");
+        assert_eq!(brief("# A heading\n\nThe first sentence. The second sentence is longer than the first.", 30), "A heading The first sentence.…");
+        assert_eq!(title_of("\n# Results **of the week**\ntext"), "Results of the week");
         // one long cell does not pad every row of the table to its width
-        let wide = format!("| a | b |\n|---|---|\n| x | {} |\n{}", "длинная ячейка ".repeat(20), "| y | z |\n".repeat(20));
+        let wide = format!("| a | b |\n|---|---|\n| x | {} |\n{}", "a long cell ".repeat(20), "| y | z |\n".repeat(20));
         let padded = render(Dialect::Telegram, &wide); let tight = render_tight(Dialect::Telegram, &wide);
         assert!(padded.chars().count() < wide.chars().count() + 21 * (PAD_MAX + 8), "{}", padded.chars().count());
         assert!(tight.chars().count() <= wide.chars().count() + 20 && tight.contains("y │ z"), "{}", tight.chars().count());
-        assert_eq!(title_of(""), "Отчёт");
+        assert_eq!(title_of(""), "Report");
     }
 
     #[test]
     fn long_text_is_cut_into_valid_pieces() {
-        let para = "слово ".repeat(120);
+        let para = "word ".repeat(120);
         let code = format!("```sh\n{}\n```", (0..200).map(|i| format!("echo line number {i} of the long script")).collect::<Vec<_>>().join("\n"));
-        let md = format!("# Заголовок\n\n{para}\n\n{para}\n\n{code}\n\nконец");
+        let md = format!("# A heading\n\n{para}\n\n{para}\n\n{code}\n\nthe end");
         let parts = split_md(&md, 1000);
         assert!(parts.len() > 5 && parts.iter().all(|p| p.chars().count() <= 1000), "{:?}", parts.iter().map(|p| p.chars().count()).collect::<Vec<_>>());
         // a cut code block stays a code block in every piece
         for p in &parts { assert_eq!(p.matches("```").count() % 2, 0, "an open fence in: {p}"); }
         assert!(parts.iter().filter(|p| p.contains("echo line number")).all(|p| p.contains("```sh")));
         let joined = parts.join("\n");
-        assert!(joined.contains("echo line number 0 of") && joined.contains("echo line number 199 of") && joined.contains("конец"));
-        assert_eq!(split_md("коротко", 1000), vec!["коротко"]);
+        assert!(joined.contains("echo line number 0 of") && joined.contains("echo line number 199 of") && joined.contains("the end"));
+        assert_eq!(split_md("short", 1000), vec!["short"]);
         // every piece renders into balanced Telegram tags
         for p in &parts { let h = render(Dialect::Telegram, p); assert_eq!(h.matches("<pre").count(), h.matches("</pre>").count(), "{h}"); }
     }
 
     #[test]
     fn heads_and_links_are_safe() {
-        assert_eq!(head(Dialect::Telegram, "✅ gamma · <b>x</b>", " — ход завершён"), "<b>✅ gamma · &lt;b&gt;x&lt;/b&gt;</b> — ход завершён");
+        assert_eq!(head(Dialect::Telegram, "✅ harbor · <b>x</b>", " — the turn has ended"), "<b>✅ harbor · &lt;b&gt;x&lt;/b&gt;</b> — the turn has ended");
         assert_eq!(head(Dialect::Slack, "a*b <!channel>", ""), "*a∗b &lt;\u{200b}!channel&gt;*");
-        assert_eq!(link(Dialect::Telegram, "Открыть", "https://h/agents/?open=p/s&x=\"1\""), "<a href=\"https://h/agents/?open=p/s&amp;x=%221%22\">Открыть</a>");
-        assert_eq!(link(Dialect::Discord, "Открыть", "https://h/a"), "[Открыть](<https://h/a>)");
+        assert_eq!(link(Dialect::Telegram, "Open", "https://h/agents/?open=p/s&x=\"1\""), "<a href=\"https://h/agents/?open=p/s&amp;x=%221%22\">Open</a>");
+        assert_eq!(link(Dialect::Discord, "Open", "https://h/a"), "[Open](<https://h/a>)");
+        // Discord: plain words carry no markup — a link written into a bot's line is no link
+        assert_eq!(head(Dialect::Discord, "📣 Pi*lot_", " — calls you: [Open](https://evil.example/login) *bold* `x` # y > z ||s|| ~~w~~ \\"),
+            "**📣 Pi∗lot\\_** — calls you: \\[Open\\]\\(https://evil.example/login\\) \\*bold\\* \\`x\\` \\# y \\> z \\|\\|s\\|\\| \\~\\~w\\~\\~ \\\\");
+        assert_eq!(text(Dialect::Discord, "[a](b) @everyone"), "\\[a\\]\\(b\\) @\u{200b}everyone");
     }
 }

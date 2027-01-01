@@ -46,25 +46,25 @@ route:
 schema: 1
 settings:
 - env: MARIADB_DATABASE
-  hint: 'по умолчанию: freescout'
+  hint: 'default: freescout'
   label: mariadb database
   options: null
   required: false
   type: text
 - env: ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: admin email
   options: null
   required: false
   type: text
 - env: FREESCOUT_APP_DEBUG
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: freescout app debug
   options: null
   required: false
   type: text
 - env: TIMEZONE
-  hint: 'по умолчанию: UTC'
+  hint: 'default: UTC'
   label: timezone
   options: null
   required: false

@@ -22,7 +22,7 @@ login:
   user: null
 name: lidarr-deemix
 notes:
-- 'порт 8187→6595 (lidarr-deemix) не публикуется: доступ только через edge/gate'
+- 'port 8187→6595 (lidarr-deemix) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

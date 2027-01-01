@@ -1,7 +1,7 @@
-// App sign-in data (docs/userflow-apps.md, section 4): the manifest `login` refers to env variables or contains
-// literals; the values of non-secret variables come in settings_values, secrets — via reveal.
+// App sign-in data (section 4): the manifest `login` refers to env variables or contains literals; the values
+// of non-secret variables come in settings_values, secrets — via reveal.
 import type { AppView, LoginSpec } from './api';
-import { sameHost } from './store-utils';
+import { said, sameHost } from './store-utils';
 import { t } from './i18n.svelte';
 
 export interface AccessField { label: string; env?: string; value?: string; secret: boolean }
@@ -20,7 +20,7 @@ export function accessOf(a: AppView): Access {
     return { label, value: ref, secret: false };
   };
   const path = l.path ? l.path.replace(/^\//, '') : '';
-  return { mode: l.mode ?? 'app', user: field(l.user, t('access.user'), false), password: field(l.password, t('access.password'), true), note: l.note ?? null, url: a.url ? sameHost(a.url + path) : null };
+  return { mode: l.mode ?? 'app', user: field(l.user, t('access.user'), false), password: field(l.password, t('access.password'), true), note: said(a, l.note) || null, url: a.url ? sameHost(a.url + path) : null };
 }
 
 export function modeText(mode: LoginSpec['mode']): string {

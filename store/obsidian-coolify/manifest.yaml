@@ -39,13 +39,13 @@ route:
 schema: 1
 settings:
 - env: PUID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: puid
   options: null
   required: false
   type: text
 - env: PGID
-  hint: 'по умолчанию: 1000'
+  hint: 'default: 1000'
   label: pgid
   options: null
   required: false

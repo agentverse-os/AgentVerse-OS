@@ -26,8 +26,8 @@ login:
   user: null
 name: transmission-umbrel
 notes:
-- 'порт 51413:51413 (server) не публикуется: доступ только через edge/gate'
-- 'порт 51413:51413/udp (server) не публикуется: доступ только через edge/gate'
+- 'port 51413:51413 (server) is not published: access only through edge/gate'
+- 'port 51413:51413/udp (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

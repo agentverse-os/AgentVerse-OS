@@ -27,8 +27,8 @@ login:
   user: null
 name: netbird-proxy-coolify
 notes:
-- 'порт 80:80 (netbird-proxy) не публикуется: доступ только через edge/gate'
-- 'порт 443:443 (netbird-proxy) не публикуется: доступ только через edge/gate'
+- 'port 80:80 (netbird-proxy) is not published: access only through edge/gate'
+- 'port 443:443 (netbird-proxy) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -39,31 +39,31 @@ route:
 schema: 1
 settings:
 - env: NB_PROXY_MANAGEMENT_ADDRESS
-  hint: 'по умолчанию: https://api.netbird.io:443'
+  hint: 'default: https://api.netbird.io:443'
   label: nb proxy management address
   options: null
   required: false
   type: text
 - env: NB_PROXY_PRIVATE
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: nb proxy private
   options: null
   required: false
   type: text
 - env: NB_PROXY_ACME_CERTIFICATES
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: nb proxy acme certificates
   options: null
   required: false
   type: text
 - env: NB_PROXY_ALLOW_INSECURE
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: nb proxy allow insecure
   options: null
   required: false
   type: text
 - env: NB_PROXY_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: nb proxy log level
   options: null
   required: false

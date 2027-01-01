@@ -25,9 +25,9 @@ login:
   user: serveradmin
 name: teamspeak-umbrel
 notes:
-- 'порт 9987:9987/udp (server) не публикуется: доступ только через edge/gate'
-- 'порт 10011:10011 (server) не публикуется: доступ только через edge/gate'
-- 'порт 30033:30033 (server) не публикуется: доступ только через edge/gate'
+- 'port 9987:9987/udp (server) is not published: access only through edge/gate'
+- 'port 10011:10011 (server) is not published: access only through edge/gate'
+- 'port 30033:30033 (server) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

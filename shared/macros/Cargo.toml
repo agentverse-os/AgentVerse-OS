@@ -1,0 +1,10 @@
+[package]
+name = "cloudos-i18n-macros"
+version = "0.1.0"
+edition = "2021"
+description = "AgentVerse OS: `t!` and `text!` — a text of a service in the language of whoever reads it (shared/src/i18n.rs)"
+
+[lib]
+proc-macro = true
+
+[dependencies]

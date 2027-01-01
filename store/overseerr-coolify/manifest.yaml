@@ -34,7 +34,7 @@ route:
 schema: 1
 settings:
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false

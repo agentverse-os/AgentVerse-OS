@@ -7,8 +7,9 @@
 #
 #   tests/shell/install_functions_test.sh               # all checks; code 0 — all passed
 #   VERBOSE=1 tests/shell/install_functions_test.sh     # print the output of every case
-#   ONLY=resolve tests/shell/install_functions_test.sh  # one section: to_secs | env_set | ts_shim | authorize | dns_https | resolve
+#   ONLY=resolve tests/shell/install_functions_test.sh  # one section: to_secs | env_set | ts_shim | authorize | dns_https | resolve | komodo
 # Checks marked "(extra)" go beyond the task; their failure is a reason to look, not a blocker.
+export AGENTVERSE_LANG=en   # the texts are read in one language, whatever the machine speaks
 set -uo pipefail
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$TESTS_DIR/../.." && pwd)"
@@ -22,15 +23,15 @@ ENVF="$WORK/cloudd.env"
 AUTH_URL="https://login.tailscale.com/a/test"
 TS_NAME="box.tail1234.ts.net"
 
-[[ -f "$INSTALL_SH" ]] || { echo "нет $INSTALL_SH" >&2; exit 2; }
-[[ -x "$SHIM" ]] || { echo "шим $SHIM не исполняемый" >&2; exit 2; }
-command -v jq >/dev/null || { echo "нужен jq" >&2; exit 2; }
+[[ -f "$INSTALL_SH" ]] || { echo "no $INSTALL_SH" >&2; exit 2; }
+[[ -x "$SHIM" ]] || { echo "the shim $SHIM is not executable" >&2; exit 2; }
+command -v jq >/dev/null || { echo "jq is needed" >&2; exit 2; }
 
 # ---------------------------------------------------------------------------------------------- function
 # extraction
-sed '/^main "\$@"$/d' "$INSTALL_SH" > "$FUNCS"
-grep -q '^main "\$@"$' "$FUNCS" && { echo "не удалось вырезать вызов main из install.sh" >&2; exit 2; }
-grep -q '^main()' "$FUNCS" || { echo "в install.sh нет main() — тест устарел" >&2; exit 2; }
+sed -e '/^main "\$@"$/d' -e "s#^\. \"\$HERE/i18n.sh\"#. \"$REPO/bootstrap/i18n.sh\"#" "$INSTALL_SH" > "$FUNCS"
+grep -q '^main "\$@"$' "$FUNCS" && { echo "could not cut the call of main out of install.sh" >&2; exit 2; }
+grep -q '^main()' "$FUNCS" || { echo "install.sh has no main() — the test is out of date" >&2; exit 2; }
 
 # Prelude of every case: the shim ahead in PATH, the shim state in $FAKE, the install.sh functions,
 # ENV_FILE/TTY/TAILSCALE_WAIT replaced.
@@ -59,7 +60,7 @@ run_case() {
            ${CASE_ENV[@]+"${CASE_ENV[@]}"} bash -c "source '$WORK/prelude.sh'"$'\n'"$1" 2>&1)"; RC=$?
   ELAPSED=$(( $(date +%s) - t0 ))
   CASE_ENV=()
-  [[ -n "${VERBOSE:-}" ]] && printf -- '--- rc=%s · %s с\n%s\n---\n' "$RC" "$ELAPSED" "$OUT"
+  [[ -n "${VERBOSE:-}" ]] && printf -- '--- rc=%s · %s s\n%s\n---\n' "$RC" "$ELAPSED" "$OUT"
   return 0
 }
 # conditions for check — work with OUT/RC/ELAPSED of the last
@@ -78,14 +79,14 @@ check() { # check <description> <condition…>
   else
     FAIL=$((FAIL+1)); FAILED+=("[$SECTION] $what")
     printf '  FAIL  %s\n' "$what"
-    [[ -n "${VERBOSE:-}" ]] || printf '        rc=%s · %s с · вывод:\n%s\n' "$RC" "$ELAPSED" "$(sed 's/^/        | /' <<<"$OUT")"
+    [[ -n "${VERBOSE:-}" ]] || printf '        rc=%s · %s s · output:\n%s\n' "$RC" "$ELAPSED" "$(sed 's/^/        | /' <<<"$OUT")"
   fi
 }
 skip() { SKIP=$((SKIP+1)); printf '  skip  %s\n' "$1"; }
 
 # ======================================================================================================== to_secs
 if want to_secs; then
-section "to_secs: длительность → секунды"
+section "to_secs: a duration → seconds"
 run_case 'to_secs 15m'; check "15m → 900"  out_is 900
 run_case 'to_secs 90s'; check "90s → 90"   out_is 90
 run_case 'to_secs 2h';  check "2h → 7200"  out_is 7200
@@ -94,130 +95,132 @@ fi
 
 # ======================================================================================================== env_set
 if want env_set; then
-section "env_set: заменить или добавить ключ в env-файле"
+section "env_set: replace or add a key in an env file"
 fake_reset
 run_case 'printf "A=1\nB=2\n" > "$ENV_FILE"; env_set "$ENV_FILE" A 9; cat "$ENV_FILE"'
-check "замена: A=1 → A=9, соседний B=2 на месте" out_is $'A=9\nB=2'
+check "replaced: A=1 → A=9, B=2 beside it stays" out_is $'A=9\nB=2'
 run_case 'printf "A=1\n" > "$ENV_FILE"; env_set "$ENV_FILE" C 3; cat "$ENV_FILE"'
-check "добавление: новый ключ дописывается в конец" out_is $'A=1\nC=3'
+check "added: a new key goes to the end" out_is $'A=1\nC=3'
 run_case 'printf "CLOUDD_EDGE_HOST=old\n" > "$ENV_FILE"; env_set "$ENV_FILE" CLOUDD_EDGE new; cat "$ENV_FILE"'
-check "ключ-префикс: env_set CLOUDD_EDGE не задевает CLOUDD_EDGE_HOST" out_is $'CLOUDD_EDGE_HOST=old\nCLOUDD_EDGE=new'
+check "a key that begins another: env_set CLOUDD_EDGE leaves CLOUDD_EDGE_HOST alone" out_is $'CLOUDD_EDGE_HOST=old\nCLOUDD_EDGE=new'
 run_case 'printf "CLOUDD_EDGE_ALT_HOSTS=1.2.3.4\nCLOUDD_EDGE_HOST=x\n" > "$ENV_FILE"; env_set "$ENV_FILE" CLOUDD_EDGE_HOST z; cat "$ENV_FILE"'
-check "ключ-префикс: env_set CLOUDD_EDGE_HOST не задевает CLOUDD_EDGE_ALT_HOSTS" out_is $'CLOUDD_EDGE_ALT_HOSTS=1.2.3.4\nCLOUDD_EDGE_HOST=z'
+check "a key that begins another: env_set CLOUDD_EDGE_HOST leaves CLOUDD_EDGE_ALT_HOSTS alone" out_is $'CLOUDD_EDGE_ALT_HOSTS=1.2.3.4\nCLOUDD_EDGE_HOST=z'
 run_case 'rm -f "$ENV_FILE"; env_set "$ENV_FILE" K V; cat "$ENV_FILE"; stat -c %a "$ENV_FILE"'
-check "файла нет: создаётся с правами 0600" out_is $'K=V\n600'
+check "no file: it is made with the mode 0600" out_is $'K=V\n600'
 run_case 'printf "A=1\nB=2\nA=1\n" > "$ENV_FILE"; env_set "$ENV_FILE" A 7; cat "$ENV_FILE"; echo "get=$(env_get A "$ENV_FILE")"'
-check "повторный ключ: дубли схлопываются в одну строку A=, env_get читает её" out_is $'A=7\nB=2\nget=7'
+check "a repeated key: the copies become one line A=, env_get reads it" out_is $'A=7\nB=2\nget=7'
+run_case 'printf "A=1\nB=2\nA=2\n" > "$ENV_FILE"; echo "get=$(env_get A "$ENV_FILE")"'
+check "a repeated key before env_set: env_get reads the last line — as systemd does" out_is 'get=2'
 run_case 'printf "K=old\n" > "$ENV_FILE"; env_set "$ENV_FILE" K "a&b"; cat "$ENV_FILE"'
-check "(доп.) значение с «&» записывается буквально" out_is 'K=a&b'
+check "(extra) a value with an & is written as it is" out_is 'K=a&b'
 run_case 'printf "K=old\n" > "$ENV_FILE"; env_set "$ENV_FILE" K "a|b"; cat "$ENV_FILE"'
-check "(доп.) значение с «|» записывается буквально" out_is 'K=a|b'
+check "(extra) a value with a | is written as it is" out_is 'K=a|b'
 fi
 
 # ======================================================================================================== ts_* on the
 # shim
 if want ts_shim; then
-section "ts_state/ts_dnsname/ts_https/ts_magicdns/ts_ipv4/ts_authurl на шиме"
+section "ts_state/ts_dnsname/ts_https/ts_magicdns/ts_ipv4/ts_authurl on the shim"
 fake_reset
 run_case 'echo "ver=$(tailscale version | head -1) state=$(ts_state) dns=[$(ts_dnsname)] https=$(ts_https) magic=$(ts_magicdns) ip=[$(ts_ipv4)] url=$(ts_authurl)"'
-check "шим найден первым в PATH (version 1.100.0)"     contains "ver=1.100.0"
-check "без файла state: ts_state → NeedsLogin"          contains "state=NeedsLogin"
-check "NeedsLogin: ts_dnsname пусто"                    contains "dns=[]"
-check "без файла https: ts_https → false"               contains "https=false"
-check "без файла magic: ts_magicdns → false"            contains "magic=false"
-check "NeedsLogin: ts_ipv4 пусто"                       contains "ip=[]"
-check "NeedsLogin: ts_authurl → ссылка"                 contains "url=$AUTH_URL"
+check "the shim is the first in PATH (version 1.100.0)" contains "ver=1.100.0"
+check "no file state: ts_state → NeedsLogin"            contains "state=NeedsLogin"
+check "NeedsLogin: ts_dnsname is empty"                 contains "dns=[]"
+check "no file https: ts_https → false"                 contains "https=false"
+check "no file magic: ts_magicdns → false"              contains "magic=false"
+check "NeedsLogin: ts_ipv4 is empty"                    contains "ip=[]"
+check "NeedsLogin: ts_authurl → the link"               contains "url=$AUTH_URL"
 fake_state Running; touch "$FAKE/https" "$FAKE/magic"
 run_case 'echo "state=$(ts_state) dns=[$(ts_dnsname)] https=$(ts_https) magic=$(ts_magicdns) ip=[$(ts_ipv4)] url=[$(ts_authurl)]"'
 check "state=Running: ts_state → Running"               contains "state=Running"
-check "Running: ts_dnsname без завершающей точки"       contains "dns=[$TS_NAME]"
-check "файл https: ts_https → true"                     contains "https=true"
-check "файл magic: ts_magicdns → true"                  contains "magic=true"
-check "Running: ts_ipv4 → 100.100.1.2 (IPv6 отброшен)"  contains "ip=[100.100.1.2]"
-check "Running: ts_authurl пусто"                       contains "url=[]"
+check "Running: ts_dnsname without the dot at the end"  contains "dns=[$TS_NAME]"
+check "the file https: ts_https → true"                 contains "https=true"
+check "the file magic: ts_magicdns → true"              contains "magic=true"
+check "Running: ts_ipv4 → 100.100.1.2 (IPv6 left out)"  contains "ip=[100.100.1.2]"
+check "Running: ts_authurl is empty"                    contains "url=[]"
 fake_reset; fake_state Stopped
 run_case 'echo "state=$(ts_state)"'
 check "state=Stopped: ts_state → Stopped"               contains "state=Stopped"
 run_case 'PATH=/usr/bin:/bin; echo "state=$(ts_state) https=$(ts_https)"'
-check "tailscale недоступен: ts_json → {} → NoState/false, без падения" contains "state=NoState https=false"
+check "tailscale is unreachable: ts_json → {} → NoState/false, no failure" contains "state=NoState https=false"
 fi
 
 # ======================================================================================================== ts_authorize
 if want authorize; then
-section "ts_authorize: ссылка на авторизацию и ожидание подтверждения"
+section "ts_authorize: the link for the authorization and the wait for it"
 fake_reset; echo 2 > "$FAKE/auth_after"
 run_case 'TTY=1; TAILSCALE_WAIT=6s; rc=0; ts_authorize || rc=$?; echo "state_after=$(ts_state)"; exit $rc'
-check "TTY=1, wait 6s, подтверждение через 2 с → код 0"            rc_is 0
-check "  в выводе «узел авторизован»"                              contains "узел авторизован"
-check "  в выводе ссылка на авторизацию"                           contains "$AUTH_URL"
-check "  имя и IP узла в отчёте"                                   contains "$TS_NAME (100.100.1.2)"
-check "  состояние шима стало Running"                             contains "state_after=Running"
-check "  ждал подтверждения (≥ 2 с), но меньше таймаута (< 6 с)"   elapsed_in 2 6
-check "  up вызван с --qr и --timeout 6s (без пользовательских флагов)" calls_match '^up --qr --timeout 6s$'
-check "  после входа prefs через set --accept-dns"                calls_match '^set --accept-dns=true$'
+check "TTY=1, wait 6s, confirmed in 2 s → code 0"                   rc_is 0
+check "  the output says that the node is authorized"               contains "the node is authorized"
+check "  the link is in the output"                                 contains "$AUTH_URL"
+check "  the name and the IP of the node are in the report"         contains "$TS_NAME (100.100.1.2)"
+check "  the state of the shim is Running now"                      contains "state_after=Running"
+check "  it waited for the word (≥ 2 s), but less than the limit (< 6 s)" elapsed_in 2 6
+check "  up was called with --qr and --timeout 6s (no flags of a user)" calls_match '^up --qr --timeout 6s$'
+check "  after the sign-in the prefs go through set --accept-dns"   calls_match '^set --accept-dns=true$'
 
 fake_reset
 run_case 'TTY=1; TAILSCALE_WAIT=3s; rc=0; ts_authorize || rc=$?; exit $rc'
-check "TTY=1, wait 3s, без подтверждения → код 1"                  rc_is 1
-check "  предупреждение «не завершена»"                            contains "не завершена"
-check "  подсказка, как подключить позже (шаг tailscale / мастер)" matches "*tailscale*мастера первого запуска*"
-check "  ждал до таймаута (≥ 3 с) и вышел (< 15 с)"                elapsed_in 3 15
+check "TTY=1, wait 3s, not confirmed → code 1"                      rc_is 1
+check "  a warning that it was not finished"                        contains "was not finished"
+check "  a hint how to connect later (the step tailscale, the wizard)" matches "*connect Tailscale later*first-run wizard*tailscale*"
+check "  it waited to the limit (≥ 3 s) and left (< 15 s)"          elapsed_in 3 15
 
 fake_reset
 run_case 'TTY=0; TAILSCALE_WAIT=15m; rc=0; ts_authorize || rc=$?; exit $rc'
-check "TTY=0 → код 1"                                              rc_is 1
-check "  быстро (< 30 с)"                                          faster 30
-check "  в выводе ссылка $AUTH_URL"                                contains "$AUTH_URL"
-check "  сказано, что узел не авторизован"                         contains "узел не авторизован"
-check "  up вызван с --timeout 6s (без login: он сбрасывал бы профиль)" calls_match '^up --timeout 6s$'
-check "  (login не вызывался)"                                     bash -c "! grep -q '^login' '$FAKE/calls.log'"
+check "TTY=0 → code 1"                                              rc_is 1
+check "  quickly (< 30 s)"                                          faster 30
+check "  the link $AUTH_URL is in the output"                       contains "$AUTH_URL"
+check "  it says that the node is not authorized"                   contains "the node is not authorized"
+check "  up was called with --timeout 6s (no login: it would reset the profile)" calls_match '^up --timeout 6s$'
+check "  (login was not called)"                                    bash -c "! grep -q '^login' '$FAKE/calls.log'"
 
 fake_reset
 run_case 'TTY=1; TAILSCALE_WAIT=0; rc=0; ts_authorize || rc=$?; exit $rc'
-check "TTY=1, TAILSCALE_WAIT=0 → не ждёт: код 1"                   rc_is 1
-check "  ссылка в выводе"                                          contains "$AUTH_URL"
-check "  быстро (< 10 с)"                                          faster 10
+check "TTY=1, TAILSCALE_WAIT=0 → no wait: code 1"                   rc_is 1
+check "  the link is in the output"                                 contains "$AUTH_URL"
+check "  quickly (< 10 s)"                                          faster 10
 
 fake_reset; fake_state Stopped
 run_case 'TTY=0; rc=0; ts_authorize || rc=$?; exit $rc'
-check "(доп.) Stopped → включается: код 0, «Tailscale включён»"    rc_contains 0 "Tailscale включён"
+check "(extra) Stopped → it is switched on: code 0, \"Tailscale is on\"" rc_contains 0 "Tailscale is on"
 
 fake_reset
 CASE_ENV=(TAILSCALE_AUTH_KEY=tskey-auth-test TAILSCALE_HOSTNAME=srv1)
 run_case 'TTY=0; rc=0; ts_authorize || rc=$?; exit $rc'
-check "(доп.) TAILSCALE_AUTH_KEY → код 0, «авторизован ключом»"     rc_contains 0 "авторизован ключом"
-check "  up получил --auth-key без прочих флагов"                  calls_match '^up --auth-key=tskey-auth-test --timeout 2m$'
-check "  имя узла задано через set --hostname"                      calls_match '^set --hostname=srv1$'
+check "(extra) TAILSCALE_AUTH_KEY → code 0, \"authorized with the key\"" rc_contains 0 "authorized with the key"
+check "  up got --auth-key and no other flags"                      calls_match '^up --auth-key=tskey-auth-test --timeout 2m$'
+check "  the name of the node is set with set --hostname"           calls_match '^set --hostname=srv1$'
 fi
 
 # ======================================================================================================== ts_wait_dns_https
 if want dns_https; then
-section "ts_wait_dns_https: MagicDNS и HTTPS Certificates"
+section "ts_wait_dns_https: MagicDNS and HTTPS Certificates"
 fake_reset; fake_state Running
 run_case 'TTY=0; rc=0; ts_wait_dns_https || rc=$?; exit $rc'
-check "TTY=0 без magic/https → код 1"                              rc_is 1
-check "  подсказка про админку (login.tailscale.com/admin/dns)"    contains "login.tailscale.com/admin/dns"
-check "  названы обе настройки"                                    matches "*MagicDNS*HTTPS Certificates*"
-check "  не ждёт (< 5 с)"                                          faster 5
+check "TTY=0 with no magic/https → code 1"                          rc_is 1
+check "  a hint about the admin console (login.tailscale.com/admin/dns)" contains "login.tailscale.com/admin/dns"
+check "  both settings are named"                                   matches "*MagicDNS*HTTPS Certificates*"
+check "  no wait (< 5 s)"                                           faster 5
 
 fake_reset; fake_state Running; touch "$FAKE/magic"
 run_case 'TTY=0; rc=0; ts_wait_dns_https || rc=$?; exit $rc'
-check "только magic → код 1, упомянут HTTPS Certificates"          rc_contains 1 "HTTPS Certificates"
+check "magic alone → code 1, HTTPS Certificates is named"           rc_contains 1 "HTTPS Certificates"
 
 fake_reset; fake_state Running; touch "$FAKE/magic" "$FAKE/https"
 run_case 'TTY=0; rc=0; ts_wait_dns_https || rc=$?; exit $rc'
-check "оба файла → код 0"                                          rc_is 0
-check "  «включены» и имя узла"                                    matches "*включены*$TS_NAME*"
+check "both files → code 0"                                         rc_is 0
+check "  they are on, with the name of the node"                    matches "*are on*$TS_NAME*"
 
 fake_reset; fake_state Running
 run_case '( sleep 1; touch "$TS_FAKE_DIR/magic" "$TS_FAKE_DIR/https" ) & TTY=1; TAILSCALE_WAIT=20s; rc=0; ts_wait_dns_https || rc=$?; wait; exit $rc'
-check "(доп.) TTY=1: настройки включили во время ожидания → код 0"  rc_is 0
-check "  за один цикл опроса (< 12 с)"                             faster 12
+check "(extra) TTY=1: they were switched on during the wait → code 0" rc_is 0
+check "  within one round of asking (< 12 s)"                       faster 12
 fi
 
 # ======================================================================================================== resolve_edge_host
 if want resolve; then
-section "resolve_edge_host: явный EDGE_HOST → имя Tailscale → CLOUDD_EDGE_HOST из env-файла → IPv4 хоста"
+section "resolve_edge_host: an explicit EDGE_HOST → the Tailscale name → CLOUDD_EDGE_HOST of the env file → the IPv4 of the host"
 # The name choice logic is checked via `|| rc=$?` (set -e inside the function is off then), and the return code — separately:
 # in install.sh the function is called directly under set -e (step_tailscale/coder/cloudd/verify), and a non-zero code = the
 # install aborts.
@@ -226,67 +229,82 @@ D='resolve_edge_host; echo "direct EDGE_HOST=$EDGE_HOST TLS_INTERNAL=$TLS_INTERN
 
 fake_reset; fake_state Running; touch "$FAKE/magic" "$FAKE/https"; echo "CLOUDD_EDGE_HOST=old.tail1.ts.net" > "$ENVF"
 CASE_ENV=(EDGE_HOST=my.example.com); run_case "$R"
-check "явный EDGE_HOST (из окружения) побеждает имя Tailscale и env-файл" contains "EDGE_HOST=my.example.com "
-check "  не *.ts.net → TLS_INTERNAL=true"                          contains "TLS_INTERNAL=true"
-check "  (код возврата) функция вернула 0"                         contains "rc=0"
+check "an explicit EDGE_HOST (of the environment) goes before the Tailscale name and the env file" contains "EDGE_HOST=my.example.com "
+check "  not *.ts.net → TLS_INTERNAL=true"                          contains "TLS_INTERNAL=true"
+check "  (the exit code) the function returned 0"                         contains "rc=0"
 CASE_ENV=(EDGE_HOST=custom.tail99.ts.net); run_case "$R"
-check "явный EDGE_HOST *.ts.net → TLS_INTERNAL=false"              contains "EDGE_HOST=custom.tail99.ts.net TLS_INTERNAL=false"
-check "  (код возврата) функция вернула 0"                         contains "rc=0"
+check "an explicit EDGE_HOST *.ts.net → TLS_INTERNAL=false"              contains "EDGE_HOST=custom.tail99.ts.net TLS_INTERNAL=false"
+check "  (the exit code) the function returned 0"                         contains "rc=0"
 run_case 'EDGE_HOST_EXPLICIT=192.168.1.10; '"$R"
-check "явный IPv4 → TLS_INTERNAL=true"                             contains "EDGE_HOST=192.168.1.10 TLS_INTERNAL=true"
-check "  (код возврата) функция вернула 0"                         contains "rc=0"
+check "an explicit IPv4 → TLS_INTERNAL=true"                             contains "EDGE_HOST=192.168.1.10 TLS_INTERNAL=true"
+check "  (the exit code) the function returned 0"                         contains "rc=0"
 
 fake_reset; fake_state Running; touch "$FAKE/magic" "$FAKE/https"; echo "CLOUDD_EDGE_HOST=10.0.0.5" > "$ENVF"
 run_case "$R"
-check "Running+magic+https → имя Tailscale, а не старый CLOUDD_EDGE_HOST" contains "EDGE_HOST=$TS_NAME "
-check "  имя Tailscale → TLS_INTERNAL=false"                       contains "TLS_INTERNAL=false"
-check "  (код возврата) функция вернула 0"                         contains "rc=0"
+check "Running+magic+https → the Tailscale name, not the old CLOUDD_EDGE_HOST" contains "EDGE_HOST=$TS_NAME "
+check "  the Tailscale name → TLS_INTERNAL=false"                       contains "TLS_INTERNAL=false"
+check "  (the exit code) the function returned 0"                         contains "rc=0"
 
 fake_reset; fake_state Running; touch "$FAKE/magic"; echo "CLOUDD_EDGE_HOST=10.0.0.5" > "$ENVF"
 run_case "$R"
-check "Running без https → существующий CLOUDD_EDGE_HOST из env-файла" contains "EDGE_HOST=10.0.0.5 TLS_INTERNAL=true"
-check "  (код возврата) функция вернула 0"                         contains "rc=0"
+check "Running without https → the CLOUDD_EDGE_HOST the env file has" contains "EDGE_HOST=10.0.0.5 TLS_INTERNAL=true"
+check "  (the exit code) the function returned 0"                         contains "rc=0"
 fake_reset; fake_state Running; touch "$FAKE/https"; echo "CLOUDD_EDGE_HOST=10.0.0.5" > "$ENVF"
 run_case "$R"
-check "Running без magic → существующий CLOUDD_EDGE_HOST из env-файла" contains "EDGE_HOST=10.0.0.5 TLS_INTERNAL=true"
+check "Running without magic → the CLOUDD_EDGE_HOST the env file has" contains "EDGE_HOST=10.0.0.5 TLS_INTERNAL=true"
 
 fake_reset; echo "CLOUDD_EDGE_HOST=$TS_NAME" > "$ENVF"
 run_case "$R"
-check "NeedsLogin, в env-файле имя *.ts.net (выбрано раньше мастером) → берётся оно" contains "EDGE_HOST=$TS_NAME "
-check "  и TLS_INTERNAL=false"                                     contains "TLS_INTERNAL=false"
-check "  (код возврата) функция вернула 0"                         contains "rc=0"
+check "NeedsLogin, a *.ts.net name in the env file (chosen in the wizard before) → that one is taken" contains "EDGE_HOST=$TS_NAME "
+check "  and TLS_INTERNAL=false"                                    contains "TLS_INTERNAL=false"
+check "  (the exit code) the function returned 0"                         contains "rc=0"
 
 fake_reset
 LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 run_case "$R"
 if [[ -n "$LAN_IP" ]]; then
-  check "ничего нет (первая установка, env-файла ещё нет) → IPv4 хоста ($LAN_IP), TLS_INTERNAL=true" contains "EDGE_HOST=$LAN_IP TLS_INTERNAL=true"
-  check "  это IPv4"                                                bash -c "[[ '$LAN_IP' =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]"
-  check "  (код возврата) функция вернула 0"                        contains "rc=0"
+  check "nothing there (a first installation, no env file yet) → the IPv4 of the host ($LAN_IP), TLS_INTERNAL=true" contains "EDGE_HOST=$LAN_IP TLS_INTERNAL=true"
+  check "  it is an IPv4"                                              bash -c "[[ '$LAN_IP' =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]"
+  check "  (the exit code) the function returned 0"                        contains "rc=0"
 else
-  skip "IPv4 хоста: hostname -I ничего не вернул на этой машине — ветка lan_ip проверена только на die"
-  check "ничего нет и IP не определить → die «задайте EDGE_HOST», код 1" rc_contains 1 "задайте EDGE_HOST"
+  skip "the IPv4 of the host: hostname -I gave nothing on this machine — of the branch lan_ip only die is checked"
+  check "nothing there and no IP to be found → die with \"set EDGE_HOST\", code 1" rc_contains 1 "set EDGE_HOST"
 fi
 run_case 'lan_ip() { echo; }; '"$R"
-check "lan_ip пустой → die «задайте EDGE_HOST», код 1"             rc_contains 1 "задайте EDGE_HOST"
+check "lan_ip is empty → die with \"set EDGE_HOST\", code 1"          rc_contains 1 "set EDGE_HOST"
 
 # A direct call under set -e — exactly how the function is called in
 # step_tailscale/coder/cloudd/verify.
 fake_reset; fake_state Running; touch "$FAKE/magic" "$FAKE/https"; echo "CLOUDD_EDGE_HOST=old.example.com" > "$ENVF"
 run_case "$D"
-check "прямой вызов под set -e: своё имя в env-файле остаётся, скрипт идёт дальше"     rc_contains 0 "direct EDGE_HOST=old.example.com"
+check "a direct call under set -e: a name of their own in the env file stays, the script goes on"     rc_contains 0 "direct EDGE_HOST=old.example.com"
 fake_reset; fake_state Running; touch "$FAKE/magic" "$FAKE/https"; echo "CLOUDD_EDGE_HOST=oldname.tail1234.ts.net" > "$ENVF"
 run_case "$D"
-check "прямой вызов под set -e: устаревшее имя *.ts.net → новое имя узла"           rc_contains 0 "direct EDGE_HOST=$TS_NAME"
+check "a direct call under set -e: an outdated *.ts.net name → the new name of the node"           rc_contains 0 "direct EDGE_HOST=$TS_NAME"
 fake_reset; echo "CLOUDD_EDGE_HOST=10.0.0.5" > "$ENVF"
 run_case "$D"
-check "прямой вызов под set -e: IPv4 из env-файла → скрипт идёт дальше"              rc_contains 0 "direct EDGE_HOST=10.0.0.5"
+check "a direct call under set -e: an IPv4 of the env file → the script goes on"              rc_contains 0 "direct EDGE_HOST=10.0.0.5"
 fake_reset
 run_case "$D"
-check "прямой вызов под set -e: первая установка без env-файла → скрипт идёт дальше"  rc_contains 0 "direct EDGE_HOST="
+check "a direct call under set -e: a first installation with no env file → the script goes on"  rc_contains 0 "direct EDGE_HOST="
+fi
+
+# ========================================================================================================= komodo
+if want komodo; then
+section "komodo: the installer's agent without the variables of the panel"
+# a fake docker: one container of the agent whose environment is $AGENT_ENV (entries separated by blanks)
+FAKE_DOCKER='docker() { case "$1" in ps) [[ -n "${AGENT_ENV:-}" ]] && echo abc123;; inspect) printf "%s\n" $AGENT_ENV;; esac; return 0; }'
+CASE_ENV=(AGENT_ENV="PATH=/usr/bin PERIPHERY_CORE_ADDRESS=ws://core:9120 PERIPHERY_PRIVATE_KEY=file:/config/keys/periphery.key PERIPHERY_NOTE=KOMODO_X=1 TZ=Etc/UTC")
+run_case "$FAKE_DOCKER"$'\n''komodo_agent_panel_vars; echo "rc=$?"'
+check "the agent has only variables of its own → nothing is named"                         out_is "rc=0"
+CASE_ENV=(AGENT_ENV="PATH=/usr/bin KOMODO_JWT_SECRET=invented-jwt KOMODO_DATABASE_PASSWORD=invented-db KOMODO_JWT_SECRET=again PERIPHERY_ROOT_DIRECTORY=/etc/komodo XKOMODO_Y=1")
+run_case "$FAKE_DOCKER"$'\n''komodo_agent_panel_vars'
+check "the variables of the panel are named, each once, without the values"          out_is $'KOMODO_DATABASE_PASSWORD\nKOMODO_JWT_SECRET'
+run_case "$FAKE_DOCKER"$'\n''komodo_agent_panel_vars; echo "rc=$?"'
+check "no agent (the project is not up yet) → nothing is named, no error"            out_is "rc=0"
 fi
 
 # ========================================================================================================
 # summary
-printf '\n== итог: %d ok, %d FAIL, %d skip\n' "$PASS" "$FAIL" "$SKIP"
-if (( FAIL )); then printf '  падения:\n'; printf '   - %s\n' "${FAILED[@]}"; exit 1; fi
+printf '\n== result: %d ok, %d FAIL, %d skip\n' "$PASS" "$FAIL" "$SKIP"
+if (( FAIL )); then printf '  failed:\n'; printf '   - %s\n' "${FAILED[@]}"; exit 1; fi

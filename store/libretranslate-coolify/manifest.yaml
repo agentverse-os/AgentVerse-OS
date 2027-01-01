@@ -36,19 +36,19 @@ route:
 schema: 1
 settings:
 - env: LT_SSL
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: lt ssl
   options: null
   required: false
   type: text
 - env: LT_UPDATE_MODELS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: lt update models
   options: null
   required: false
   type: text
 - env: LT_LOAD_ONLY
-  hint: 'по умолчанию: en,es,fr,de,ja'
+  hint: 'default: en,es,fr,de,ja'
   label: lt load only
   options: null
   required: false

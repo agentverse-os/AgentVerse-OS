@@ -3,6 +3,7 @@
 // a column without dragging.
 import { api } from './api';
 import { deviceClass, wm } from './windows.svelte';
+import { forgetting } from './ownerData';
 
 export type WidgetType = 'monitor' | 'news' | 'clock' | 'projects' | 'health' | 'events' | 'notes' | 'apps' | 'weather';
 export interface WidgetInst { id: string; type: WidgetType; x: number; y: number; w: number; h: number; config: Record<string, any> }
@@ -106,6 +107,7 @@ class WidgetStore {
     ];
   }
   private persist() {
+    if (forgetting()) return;   // (the session ended: the page is leaving, ownerData.ts)
     const snap = $state.snapshot(this.items);
     try { localStorage.setItem(KEY(), JSON.stringify(snap)); } catch {}
     clearTimeout(this.timer);

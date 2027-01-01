@@ -68,19 +68,19 @@ route:
 schema: 1
 settings:
 - env: REDIS_HOST
-  hint: 'по умолчанию: plane-redis'
+  hint: 'default: plane-redis'
   label: redis host
   options: null
   required: false
   type: text
 - env: REDIS_PORT
-  hint: 'по умолчанию: 6379'
+  hint: 'default: 6379'
   label: redis port
   options: null
   required: false
   type: text
 - env: REDIS_URL
-  hint: 'по умолчанию: redis://plane-redis:6379/'
+  hint: 'default: redis://plane-redis:6379/'
   label: redis url
   options: null
   required: false
@@ -92,79 +92,79 @@ settings:
   required: false
   type: text
 - env: AWS_S3_ENDPOINT_URL
-  hint: 'по умолчанию: http://plane-minio:9000'
+  hint: 'default: http://plane-minio:9000'
   label: aws s3 endpoint url
   options: null
   required: false
   type: text
 - env: AWS_S3_BUCKET_NAME
-  hint: 'по умолчанию: uploads'
+  hint: 'default: uploads'
   label: aws s3 bucket name
   options: null
   required: false
   type: text
 - env: FILE_SIZE_LIMIT
-  hint: 'по умолчанию: 5242880'
+  hint: 'default: 5242880'
   label: file size limit
   options: null
   required: false
   type: text
 - env: SITE_ADDRESS
-  hint: 'по умолчанию: :80'
+  hint: 'default: :80'
   label: site address
   options: null
   required: false
   type: text
 - env: RABBITMQ_PORT
-  hint: 'по умолчанию: 5672'
+  hint: 'default: 5672'
   label: rabbitmq port
   options: null
   required: false
   type: text
 - env: RABBITMQ_VHOST
-  hint: 'по умолчанию: plane'
+  hint: 'default: plane'
   label: rabbitmq vhost
   options: null
   required: false
   type: text
 - env: API_BASE_URL
-  hint: 'по умолчанию: http://api:8000'
+  hint: 'default: http://api:8000'
   label: api base url
   options: null
   required: false
   type: text
 - env: DEBUG
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: debug
   options: null
   required: false
   type: text
 - env: CORS_ALLOWED_ORIGINS
-  hint: 'по умолчанию: http://localhost'
+  hint: 'default: http://localhost'
   label: cors allowed origins
   options: null
   required: false
   type: text
 - env: GUNICORN_WORKERS
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: gunicorn workers
   options: null
   required: false
   type: text
 - env: USE_MINIO
-  hint: 'по умолчанию: 1'
+  hint: 'default: 1'
   label: use minio
   options: null
   required: false
   type: text
 - env: API_KEY_RATE_LIMIT
-  hint: 'по умолчанию: 60/minute'
+  hint: 'default: 60/minute'
   label: api key rate limit
   options: null
   required: false
   type: password
 - env: MINIO_ENDPOINT_SSL
-  hint: 'по умолчанию: 0'
+  hint: 'default: 0'
   label: minio endpoint ssl
   options: null
   required: false

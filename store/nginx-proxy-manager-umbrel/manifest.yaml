@@ -25,8 +25,8 @@ login:
   user: null
 name: nginx-proxy-manager-umbrel
 notes:
-- 'порт 40080:80 (web) не публикуется: доступ только через edge/gate'
-- 'порт 40443:443 (web) не публикуется: доступ только через edge/gate'
+- 'port 40080:80 (web) is not published: access only through edge/gate'
+- 'port 40443:443 (web) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

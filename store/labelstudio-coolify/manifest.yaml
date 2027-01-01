@@ -48,43 +48,43 @@ route:
 schema: 1
 settings:
 - env: EXPERIMENTAL_FEATURES
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: experimental features
   options: null
   required: false
   type: text
 - env: DJANGO_DB
-  hint: 'по умолчанию: default'
+  hint: 'default: default'
   label: django db
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: labelstudio'
+  hint: 'default: labelstudio'
   label: postgres db
   options: null
   required: false
   type: text
 - env: SSRF_PROTECTION_ENABLED
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: ssrf protection enabled
   options: null
   required: false
   type: text
 - env: LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: label studio disable signup without link
   options: null
   required: false
   type: text
 - env: DATA_UPLOAD_MAX_NUMBER_FILES
-  hint: 'по умолчанию: 10000'
+  hint: 'default: 10000'
   label: data upload max number files
   options: null
   required: false
   type: text
 - env: LABEL_STUDIO_USERNAME
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: label studio username
   options: null
   required: false

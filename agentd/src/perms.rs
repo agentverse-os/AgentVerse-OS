@@ -20,16 +20,16 @@ fn path_for(scope: &str, cwd: &str) -> Result<PathBuf, ApiError> {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
     match scope {
         "user" => {
-            let env = crate::codex::workspace_env();
-            let cfg = env.get("CLAUDE_CONFIG_DIR").cloned().unwrap_or_else(|| format!("{home}/.claude"));
-            Ok(PathBuf::from(cfg).join("settings.json"))
+            // the default Claude profile's directory: one rule with the MCP layout (mcp.rs workspace_claude_dir)
+            let cfg = crate::mcp::workspace_claude_dir().unwrap_or_else(|| PathBuf::from(format!("{home}/.claude")));
+            Ok(cfg.join("settings.json"))
         }
         "project" => {
             let cwd = if cwd.trim().is_empty() { home.clone() } else { cwd.trim().to_string() };
-            if cwd.contains("..") { return Err(ApiError::BadRequest("путь с «..» не принимается".into())); }
+            if cwd.contains("..") { return Err(ApiError::BadRequest(said!("a path with “..” is not accepted").into())); }
             Ok(PathBuf::from(cwd).join(".claude").join("settings.local.json"))
         }
-        other => Err(ApiError::BadRequest(format!("область: user | project, получено {other}"))),
+        other => Err(ApiError::BadRequest(said!("scope: user | project, got {other}").into())),
     }
 }
 
@@ -60,8 +60,8 @@ pub fn add_rule(scope: &str, cwd: &str, kind: &str, rule: &str) -> anyhow::Resul
     if cur.iter().any(|r| r == rule) { return Ok(false) }
     cur.push(rule.to_string());
     v["permissions"][kind] = json!(cur);
-    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent).map_err(|e| anyhow::anyhow!("каталог {}: {e}", parent.display()))?; }
-    std::fs::write(&path, serde_json::to_vec_pretty(&v).unwrap_or_default()).map_err(|e| anyhow::anyhow!("запись {}: {e}", path.display()))?;
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent).map_err(|e| anyhow::anyhow!(said!("directory {}: {e}", parent.display())))?; }
+    std::fs::write(&path, serde_json::to_vec_pretty(&v).unwrap_or_default()).map_err(|e| anyhow::anyhow!(said!("writing {}: {e}", path.display())))?;
     Ok(true)
 }
 
@@ -80,8 +80,8 @@ pub async fn put(Query(q): Query<PermQ>, Json(b): Json<PermBody>) -> Result<Json
     for (key, val) in [("allow", clean(&b.allow)), ("deny", clean(&b.deny)), ("ask", clean(&b.ask))] {
         if val.is_empty() { v["permissions"].as_object_mut().unwrap().remove(key); } else { v["permissions"][key] = json!(val); }
     }
-    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent).map_err(|e| anyhow::anyhow!("каталог {}: {e}", parent.display()))?; }
-    std::fs::write(&path, serde_json::to_vec_pretty(&v).unwrap_or_default()).map_err(|e| anyhow::anyhow!("запись {}: {e}", path.display()))?;
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent).map_err(|e| anyhow::anyhow!(said!("directory {}: {e}", parent.display())))?; }
+    std::fs::write(&path, serde_json::to_vec_pretty(&v).unwrap_or_default()).map_err(|e| anyhow::anyhow!(said!("writing {}: {e}", path.display())))?;
     Ok(Json(view(&path, &q.scope)))
 }
 

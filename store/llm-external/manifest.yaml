@@ -1,6 +1,6 @@
-# External OpenAI-compatible LLM — a provider of the llm capability outside this server: LiteLLM, Ollama, OpenAI. The core
-# starts nothing: it stores the address and key, the project gate proxies http://llm.gate → the address and inserts the key into
-# the headers, the on_grant hook puts the same variables into the workspace env as a local llm provider.
+# External OpenAI-compatible LLM — a provider of the llm capability outside this server: LiteLLM, Ollama,
+# OpenAI. The core starts nothing: it stores the address and key, the project gate proxies http://llm.gate → the address and
+# inserts the key into the headers, the on_grant hook puts the same variables into the workspace env as the local llm provider.
 schema: 1
 name: llm-external
 title: External LLM endpoint
@@ -9,9 +9,42 @@ origin: manual
 icon: 🌐
 description: "An OpenAI-compatible LLM endpoint outside this server (LiteLLM, Ollama, OpenAI): projects get it as the llm capability, the gate adds the key"
 i18n:
-  ru: { description: "OpenAI-совместимый LLM вне этого сервера (LiteLLM, Ollama, OpenAI): проекты получают его как capability llm, ключ подставляет gate" }
-  uk: { description: "OpenAI-сумісний LLM поза цим сервером (LiteLLM, Ollama, OpenAI): проєкти отримують його як capability llm, ключ підставляє gate" }
-  es: { description: "Un LLM compatible con OpenAI fuera de este servidor (LiteLLM, Ollama, OpenAI): los proyectos lo reciben como la capability llm, el gate añade la clave" }
+  ru:
+    description: "OpenAI-совместимый LLM вне этого сервера (LiteLLM, Ollama, OpenAI): проекты получают его как capability llm, ключ подставляет gate"
+    texts:
+      "API address": "адрес API"
+      "API key": "ключ API"
+      "Links of apps with an external provider are not supported yet: set the address and the key in the settings of the app itself": "Связи приложений с внешним провайдером пока не поддерживаются: укажите адрес и ключ в настройках самого приложения"
+      "The address and the key are changed on the tab “Settings”: the grants of the projects and the gate follow by themselves": "Адрес и ключ меняются на вкладке «Настройки»: гранты проектов и gate обновятся сами"
+      "The provider's panel opens at its own address; the sign-in is as set there": "Панель провайдера открывается по его адресу; вход — как настроено у него"
+      "https://host[:port] without a path — the clients add /v1 themselves; the server has to reach the address (the tailnet or the internet)": "https://host[:port] без пути — /v1 клиенты добавляют сами; сервер должен доставать адрес (tailnet или интернет)"
+      "management key (Management API)": "ключ управления (Management API)"
+      "the Management API key of your proxy, if it has one: then the subscriptions of the providers (Antigravity, Kimi, xAI, ChatGPT, Claude, plugins) can be signed in to from “Agents”, right in that proxy; empty — models only": "ключ Management API вашего прокси, если он его поддерживает: тогда из «Агентов» можно входить в подписки провайдеров (Antigravity, Kimi, xAI, ChatGPT, Claude, плагины) прямо в этот прокси; пусто — только модели"
+      "the client's key at the provider; for Ollama without a key leave it empty": "ключ клиента у провайдера; для Ollama без ключа оставьте пустым"
+  uk:
+    description: "OpenAI-сумісний LLM поза цим сервером (LiteLLM, Ollama, OpenAI): проєкти отримують його як capability llm, ключ підставляє gate"
+    texts:
+      "API address": "адреса API"
+      "API key": "ключ API"
+      "Links of apps with an external provider are not supported yet: set the address and the key in the settings of the app itself": "Зв’язки застосунків із зовнішнім постачальником поки не підтримуються: вкажіть адресу й ключ у налаштуваннях самого застосунку"
+      "The address and the key are changed on the tab “Settings”: the grants of the projects and the gate follow by themselves": "Адреса й ключ змінюються на вкладці «Налаштування»: гранти проєктів і gate оновляться самі"
+      "The provider's panel opens at its own address; the sign-in is as set there": "Панель постачальника відкривається за його адресою; вхід — як налаштовано в нього"
+      "https://host[:port] without a path — the clients add /v1 themselves; the server has to reach the address (the tailnet or the internet)": "https://host[:port] без шляху — /v1 клієнти додають самі; сервер має діставати адресу (tailnet або інтернет)"
+      "management key (Management API)": "ключ керування (Management API)"
+      "the Management API key of your proxy, if it has one: then the subscriptions of the providers (Antigravity, Kimi, xAI, ChatGPT, Claude, plugins) can be signed in to from “Agents”, right in that proxy; empty — models only": "ключ Management API вашого проксі, якщо він його підтримує: тоді з «Агентів» можна входити в підписки постачальників (Antigravity, Kimi, xAI, ChatGPT, Claude, плагіни) прямо в цей проксі; порожньо — лише моделі"
+      "the client's key at the provider; for Ollama without a key leave it empty": "ключ клієнта в постачальника; для Ollama без ключа залиште порожнім"
+  es:
+    description: "Un LLM compatible con OpenAI fuera de este servidor (LiteLLM, Ollama, OpenAI): los proyectos lo reciben como la capability llm, el gate añade la clave"
+    texts:
+      "API address": "dirección de la API"
+      "API key": "clave de API"
+      "Links of apps with an external provider are not supported yet: set the address and the key in the settings of the app itself": "Los enlaces de aplicaciones con un proveedor externo aún no están disponibles: indica la dirección y la clave en los ajustes de la propia aplicación"
+      "The address and the key are changed on the tab “Settings”: the grants of the projects and the gate follow by themselves": "La dirección y la clave se cambian en la pestaña «Ajustes»: los permisos de los proyectos y el gate se actualizan solos"
+      "The provider's panel opens at its own address; the sign-in is as set there": "El panel del proveedor se abre en su dirección; el acceso es el que tenga configurado"
+      "https://host[:port] without a path — the clients add /v1 themselves; the server has to reach the address (the tailnet or the internet)": "https://host[:port] sin ruta — los clientes añaden /v1; el servidor debe poder llegar a la dirección (tailnet o internet)"
+      "management key (Management API)": "clave de gestión (Management API)"
+      "the Management API key of your proxy, if it has one: then the subscriptions of the providers (Antigravity, Kimi, xAI, ChatGPT, Claude, plugins) can be signed in to from “Agents”, right in that proxy; empty — models only": "la clave de Management API de tu proxy, si la tiene: así desde «Agentes» puedes iniciar sesión en las suscripciones de los proveedores (Antigravity, Kimi, xAI, ChatGPT, Claude, plugins) directamente en ese proxy; vacío — solo los modelos"
+      "the client's key at the provider; for Ollama without a key leave it empty": "la clave de cliente del proveedor; para Ollama sin clave, déjalo vacío"
 provides: [llm]
 requires: []
 external:
@@ -23,18 +56,18 @@ env:
   LLM_EXTERNAL_KEY: ""
   LLM_EXTERNAL_MANAGEMENT_KEY: ""
 settings:
-  - { env: LLM_EXTERNAL_URL, type: text, label: адрес API, hint: "https://host[:port] без пути — /v1 клиенты добавляют сами; сервер должен доставать адрес (tailnet или интернет)", required: true, options: null }
-  - { env: LLM_EXTERNAL_KEY, type: password, label: ключ API, hint: "ключ клиента у провайдера; для Ollama без ключа оставьте пустым", required: false, options: null }
-  - { env: LLM_EXTERNAL_MANAGEMENT_KEY, type: password, label: ключ управления (Management API), hint: "ключ Management API вашего прокси, если он его поддерживает: тогда из «Агентов» можно входить в подписки провайдеров (Antigravity, Kimi, xAI, ChatGPT, Claude, плагины) прямо в этот прокси; пусто — только модели", required: false }
+  - { env: LLM_EXTERNAL_URL, type: text, label: "API address", hint: "https://host[:port] without a path — the clients add /v1 themselves; the server has to reach the address (the tailnet or the internet)", required: true, options: null }
+  - { env: LLM_EXTERNAL_KEY, type: password, label: "API key", hint: "the client's key at the provider; for Ollama without a key leave it empty", required: false, options: null }
+  - { env: LLM_EXTERNAL_MANAGEMENT_KEY, type: password, label: "management key (Management API)", hint: "the Management API key of your proxy, if it has one: then the subscriptions of the providers (Antigravity, Kimi, xAI, ChatGPT, Claude, plugins) can be signed in to from “Agents”, right in that proxy; empty — models only", required: false }
 hooks:
   on_grant: ./hooks/grant.sh
   on_revoke: ./hooks/revoke.sh
 login:
   mode: none
-  note: "Панель провайдера открывается по его адресу; вход — как настроено у него"
+  note: "The provider's panel opens at its own address; the sign-in is as set there"
 notes:
-  - "Адрес и ключ меняются на вкладке «Настройки»: гранты проектов и gate обновятся сами"
-  - "Связи приложений с внешним провайдером пока не поддерживаются: укажите адрес и ключ в настройках самого приложения"
+  - "The address and the key are changed on the tab “Settings”: the grants of the projects and the gate follow by themselves"
+  - "Links of apps with an external provider are not supported yet: set the address and the key in the settings of the app itself"
 data: []
 health: null
 readme: ./description.md

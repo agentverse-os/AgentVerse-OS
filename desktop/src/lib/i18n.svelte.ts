@@ -2,9 +2,8 @@
 // languages, the ru/uk/es keys are type-checked against en (i18n/define.ts). The current language is reactive state: t() in markup is
 // recomputed on a language change without a reload. The language source is the appearance (Appearance.language, shared across all of
 // the user's devices, theme.ts → apply → i18n.set); 'auto' — by the browser language, an unknown language → English. The Russian
-// dictionary strings are the source texts of the UI; the e2e tests look up elements by them too (Playwright contexts with locale
-// ru-RU). Texts that come from the core (events, API errors, states) are not translated yet — that is the next step on the cloudd
-// side.
+// dictionary strings are the source texts of the UI. Texts that come from the core (events, API errors, states) are in the language of the page already: it goes
+// with every request (`tellServices`).
 import { LANGS, type Lang, type LangSetting, type Messages } from './i18n/define';
 export { LANGS, type Lang, type LangSetting };
 
@@ -13,7 +12,7 @@ const modules = import.meta.glob<{ default: Messages<Dict> }>('./i18n/messages/*
 const DICTS: Record<Lang, Dict> = { en: {}, ru: {}, uk: {}, es: {} };
 for (const [file, m] of Object.entries(modules)) {
   for (const l of LANGS) {
-    if (import.meta.env.DEV) for (const k of Object.keys(m.default[l])) if (k in DICTS[l]) console.warn(`i18n: ключ ${k} задан повторно (${file})`);
+    if (import.meta.env.DEV) for (const k of Object.keys(m.default[l])) if (k in DICTS[l]) console.warn(`i18n: key ${k} is set twice (${file})`);
     Object.assign(DICTS[l], m.default[l]);
   }
 }
@@ -30,6 +29,13 @@ export function detectLang(): Lang {
   return 'en';
 }
 
+/** The services answer in the language of the page: it goes with every request in a cookie, and in the header `LANG_HEADER` where a request is made
+ *  by hand — another page of this origin may have set the cookie to its own. */
+export const LANG_HEADER = 'X-Agentverse-Lang';
+function tellServices(lang: Lang) {
+  try { if (!document.cookie.split('; ').includes(`agentverse_lang=${lang}`)) document.cookie = `agentverse_lang=${lang}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; } catch { /* no page */ }
+}
+
 class I18n {
   setting = $state<LangSetting>('auto');
   lang = $state<Lang>(detectLang());
@@ -40,6 +46,7 @@ class I18n {
     if (this.setting !== s) this.setting = s;
     if (this.lang !== lang) this.lang = lang;
     if (typeof document !== 'undefined' && document.documentElement.lang !== lang) document.documentElement.lang = lang;
+    tellServices(lang);
   }
 }
 export const i18n = new I18n();
@@ -50,7 +57,7 @@ function fill(s: string, p?: Record<string, string | number>) { return p ? s.rep
  *  dev). */
 export function t(key: string, params?: Record<string, string | number>): string {
   const s = DICTS[i18n.lang][key] ?? DICTS.en[key];
-  if (s === undefined) { if (import.meta.env.DEV) console.warn(`i18n: нет ключа ${key}`); return key; }
+  if (s === undefined) { if (import.meta.env.DEV) console.warn(`i18n: no key ${key}`); return key; }
   return fill(s, params);
 }
 
@@ -73,7 +80,7 @@ export const fmt = {
   time: (d: DateLike, opts?: Intl.DateTimeFormatOptions) => new Date(d).toLocaleTimeString(i18n.locale, opts ?? { hour: '2-digit', minute: '2-digit' }),
   dateTime: (d: DateLike, opts?: Intl.DateTimeFormatOptions) => new Date(d).toLocaleString(i18n.locale, opts),
   number: (n: number, opts?: Intl.NumberFormatOptions) => n.toLocaleString(i18n.locale, opts),
-  /** Size: 1024-based units with a localized suffix (B/KB/MB/GB/TB → Б/КБ/МБ/ГБ/ТБ). */
+  /** Size: 1024-based units with a localized suffix (B/KB/MB/GB/TB, in Cyrillic for Russian). */
   bytes(n: number, digits = 1): string {
     if (!Number.isFinite(n)) return '';
     if (n < 1024) return `${Math.round(n)} ${t('unit.B')}`;

@@ -1,0 +1,3 @@
+# the tests read the texts in one language, whatever the machine speaks
+[env]
+AGENTVERSE_LANG = "en"

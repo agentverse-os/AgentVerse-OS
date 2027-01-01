@@ -38,37 +38,37 @@ route:
 schema: 1
 settings:
 - env: NB_MANAGEMENT_URL
-  hint: 'по умолчанию: https://api.netbird.io:443'
+  hint: 'default: https://api.netbird.io:443'
   label: nb management url
   options: null
   required: false
   type: text
 - env: NB_ENABLE_ROSENPASS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: nb enable rosenpass
   options: null
   required: false
   type: text
 - env: NB_LAZY_CONN
-  hint: 'по умолчанию: off'
+  hint: 'default: off'
   label: nb lazy conn
   options: null
   required: false
   type: text
 - env: NB_LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: nb log level
   options: null
   required: false
   type: text
 - env: NB_DISABLE_DNS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: nb disable dns
   options: null
   required: false
   type: text
 - env: NB_ALLOW_SERVER_SSH
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: nb allow server ssh
   options: null
   required: false

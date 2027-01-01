@@ -32,7 +32,7 @@ login:
   user: null
 name: sftpgo-coolify
 notes:
-- 'порт 2222:2222 (sftpgo) не публикуется: доступ только через edge/gate'
+- 'port 2222:2222 (sftpgo) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -43,19 +43,19 @@ route:
 schema: 1
 settings:
 - env: POSTGRES_DATABASE
-  hint: 'по умолчанию: sftpgo-db'
+  hint: 'default: sftpgo-db'
   label: postgres database
   options: null
   required: false
   type: text
 - env: PORT_SFTPGO
-  hint: 'по умолчанию: 2222'
+  hint: 'default: 2222'
   label: port sftpgo
   options: null
   required: false
   type: text
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false

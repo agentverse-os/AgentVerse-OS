@@ -1,5 +1,4 @@
-<!-- Session mark (§4.8): 14 px, color via --mark-h; the lightness is set in app.css separately for the dark and light
-     themes -->
+<!-- Session mark: 14 px, color via --mark-h; the lightness is set in app.css separately for the dark and light themes -->
 <script lang="ts">
   import { markOf } from './mark';
   let { id, size = 14 }: { id: string; size?: number } = $props();

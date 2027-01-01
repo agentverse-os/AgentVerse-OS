@@ -6,10 +6,13 @@ description = "Cloud OS core: projects, workspaces (Coder → Incus), apps (App 
 license = "Apache-2.0"
 
 [dependencies]
+cloudos-shared = { path = "../shared", features = ["i18n"] }
+# `t!`, `said!`, `text!`: a text in the language of whoever reads it (shared/src/i18n.rs)
+cloudos-i18n-macros = { path = "../shared/macros" }
 tokio = { version = "1", features = ["full"] }
 axum = { version = "0.8", features = ["macros", "ws"] }
 tower-http = { version = "0.6", features = ["trace", "cors"] }
-hyper = { version = "1", features = ["client", "http1"] }
+hyper = { version = "1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1", features = ["client", "client-legacy", "http1", "tokio"] }
 hyperlocal = "0.9"
 http-body-util = "0.1"
@@ -42,7 +45,12 @@ sha2 = "0.10"
 feed-rs = "2"
 urlencoding = "2"
 sysinfo = "0.33"
-libc = "0.2"   # pidfd_open / pidfd_send_signal and openat for the memory pressure watch (ADR-009)
+libc = "0.2"   # pidfd_open / pidfd_send_signal and openat for the memory pressure watch
+ring = "0.17.14"   # the panel login's passkey signatures (ES256, EdDSA, RS256) and its random tokens — already here through rustls
+base64 = "0.22.1"   # base64url of the WebAuthn ceremonies and of the session token — already here through other crates
 
 [dev-dependencies]
 tempfile = "3"
+# the paused clock of the timing tests (`start_paused`: a stranger's body that never finishes) — a feature of the tokio above
+tokio = { version = "1", features = ["full", "test-util"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }   # `ServiceExt::oneshot` on the real router (the login gate's tests); axum's own

@@ -42,19 +42,19 @@ route:
 schema: 1
 settings:
 - env: IMMICH_VERSION
-  hint: 'по умолчанию: v3.4.1'
+  hint: 'default: v3.4.1'
   label: immich version
   options: null
   required: false
   type: text
 - env: DB_DATABASE_NAME
-  hint: 'по умолчанию: immich'
+  hint: 'default: immich'
   label: db database name
   options: null
   required: false
   type: text
 - env: DB_STORAGE_TYPE
-  hint: 'по умолчанию: SSD'
+  hint: 'default: SSD'
   label: db storage type
   options: null
   required: false

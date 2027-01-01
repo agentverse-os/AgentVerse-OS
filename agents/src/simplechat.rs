@@ -1,10 +1,10 @@
-//! Simple chat (docs/agents-ux.md §6.1–6.3): conversations directly over an OpenAI-compatible API through the core's routes
-//! (`/api/llm/routes/{id}/chat` — the project gate, OpenRouter and other keys; the keys stay in the core), without a
-//! container. A minimum of tools: images and text files as input, `web_search` (SearXNG / Brave / Tavily from the settings)
-//! and `fetch_url` (a page as text). History — the `chats`/`chat_messages` tables in the service SQLite, attachments — as
-//! files in the data directory; incognito chats live only in memory (TTL 2 h, up to 200 messages) and are never written to
-//! disk, only a row with the money goes to the core's expense ledger. The answer is served as an SSE stream: delta · tool ·
-//! done · error.
+//! Simple chat: conversations directly over an OpenAI-compatible API through the core's routes (`/api/llm/routes/{id}/chat`
+//! — the project gate, OpenRouter and other keys; the keys stay in the core), without a container. A minimum of tools:
+//! images and text files as input, `web_search` (SearXNG / Brave / Tavily from the settings) and `fetch_url` (a page as
+//! text). History — the `chats`/`chat_messages` tables in the service SQLite, attachments — as files in the data directory;
+//! incognito chats live only in memory (TTL 2 h, up to 200 messages) and are never written to disk, only a row with the
+//! money goes to the core's expense ledger. The answer is served as an SSE stream: delta · tool · done · error.
+use crate::i18n::Lang;
 use crate::{App, ApiError};
 use anyhow::{anyhow, bail, Result};
 use axum::extract::{Path, State};
@@ -30,25 +30,39 @@ const ATTACH_MAX: usize = 8 * 1024 * 1024;
 /// route needs this limit set explicitly — the framework default is 2 MiB, and a phone photo did not get through.
 pub const SEND_BODY_MAX: usize = ATTACH_MAX / 3 * 4 + 512 * 1024;
 const TEXT_ATTACH_MAX: usize = 200 * 1024;
+/// So much of a file tells whether it is a text.
+const TEXT_PROBE: usize = 64 * 1024;
+/// Whether a file is a text a model can read: no NUL in its beginning and no more than a few broken characters there. A voice note, an archive, a table of the
+/// office, a text in another encoding than UTF-8 are none: they would go as 200 KB of rubbish, with every message of the chat. The field of the page refuses by the
+/// same rule (agents/ui images.ts `modelReads`).
+fn is_text(bytes: &[u8]) -> bool {
+    let head = &bytes[..bytes.len().min(TEXT_PROBE)];
+    if head.contains(&0) { return false }
+    let (mut chars, mut broken, mut last) = (0, 0, 0);
+    for c in head.utf8_chunks() { chars += c.valid().chars().count(); last = c.invalid().len(); broken += usize::from(last > 0); }
+    // (a letter the end of the look falls into is not a broken one)
+    if head.len() < bytes.len() && last > 0 { broken -= 1; }
+    broken <= 5 || broken * 20 <= chars
+}
+/// … and a picture and a PDF go their own ways.
+fn is_pdf(name: &str, mime: &str) -> bool { mime == "application/pdf" || name.to_lowercase().ends_with(".pdf") }
 /// Marks in `Message.error` that are states rather than provider errors: the owner stopped the answer; the answer was cut
 /// by a service restart (the text written so far is kept). The interface shows them in its own words.
 pub const STOPPED: &str = "stopped";
 pub const INTERRUPTED: &str = "interrupted";
-/// Text from a PDF (slice 37): up to 60 thousand
-/// characters per attachment
+/// Text from a PDF: up to 60 thousand characters per attachment
 const PDF_TEXT_MAX: usize = 60_000;
 
 /// PDF text layer at upload (`pdf-extract`); scans without text give an empty string.
 fn pdf_text(name: &str, mime: &str, bytes: &[u8]) -> String {
-    if mime != "application/pdf" && !name.to_lowercase().ends_with(".pdf") { return String::new() }
+    if !is_pdf(name, mime) { return String::new() }
     match pdf_extract::extract_text_from_mem(bytes) {
         Ok(t) => { let t = t.split_whitespace().collect::<Vec<_>>().join(" "); if t.chars().count() > PDF_TEXT_MAX { t.chars().take(PDF_TEXT_MAX).collect() } else { t } }
         Err(e) => { tracing::debug!("pdf {name}: {e}"); String::new() }
     }
 }
 
-/// `/img description` — an image instead of the model's
-/// answer (slice 37).
+/// `/img description` — an image instead of the model's answer.
 pub fn img_prompt(text: &str) -> Option<String> {
     let t = text.trim();
     for p in ["/img ", "/картинка "] { if let Some(rest) = t.strip_prefix(p) { let r = rest.trim(); if !r.is_empty() { return Some(r.to_string()) } } }
@@ -82,7 +96,7 @@ pub struct Chat {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
-pub struct Attachment { pub file: String, pub name: String, pub mime: String, pub size: u64, // / the PDF text layer (slice 37), empty for the others
+pub struct Attachment { pub file: String, pub name: String, pub mime: String, pub size: u64, // / the PDF text layer, empty for the others
     #[serde(default)] pub text: String }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -134,7 +148,7 @@ impl Busy {
         Some(Busy { app: app.clone(), id: id.to_string(), live })
     }
 }
-impl Drop for Busy { fn drop(&mut self) { self.app.chat.busy.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.id); } }
+impl Drop for Busy { fn drop(&mut self) { self.app.chat.busy.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.id); crate::readmarks::simple(&self.app, &self.id); } }
 
 /// Resolves when the turn is stopped: a wait for the provider's headers, for the next chunk or for a pause before a retry
 /// ends at once instead of with the next byte from the provider.
@@ -150,7 +164,7 @@ fn incog_get(app: &App, id: &str) -> Option<(Chat, Vec<Message>)> {
 
 pub fn load(app: &App, id: &str) -> Result<(Chat, Vec<Message>)> {
     if let Some(x) = incog_get(app, id) { return Ok(x); }
-    let chat = app.store.chat_get(id)?.ok_or_else(|| anyhow!("чат не найден: {id}"))?;
+    let chat = app.store.chat_get(id)?.ok_or_else(|| anyhow!(said!("chat not found: {id}")))?;
     Ok((chat, app.store.chat_msgs(id)?))
 }
 
@@ -167,7 +181,7 @@ fn push_msg(app: &App, chat: &Chat, msg: &Message) -> Result<()> {
     app.hub.chats_changed();
     if chat.incognito {
         let mut m = app.chat.incog.lock().unwrap();
-        let e = m.get_mut(&chat.id).ok_or_else(|| anyhow!("инкогнито-чат исчез: {}", chat.id))?;
+        let e = m.get_mut(&chat.id).ok_or_else(|| anyhow!(said!("the incognito chat is gone: {}", chat.id)))?;
         e.msgs.push(msg.clone()); e.touched = now();
         if e.msgs.len() > INCOG_MAX_MSGS { let cut = e.msgs.len() - INCOG_MAX_MSGS; e.msgs.drain(..cut); }
         Ok(())
@@ -180,7 +194,7 @@ fn cut_tail(app: &App, chat: &Chat, msgs: &mut Vec<Message>, from_seq: u64, keep
     let files: Vec<String> = msgs.iter().filter(|m| m.seq >= from_seq).flat_map(|m| m.attachments.iter().map(|a| a.file.clone())).filter(|f| !keep.contains(f)).collect();
     if chat.incognito {
         let mut m = app.chat.incog.lock().unwrap();
-        let e = m.get_mut(&chat.id).ok_or_else(|| anyhow!("инкогнито-чат исчез: {}", chat.id))?;
+        let e = m.get_mut(&chat.id).ok_or_else(|| anyhow!(said!("the incognito chat is gone: {}", chat.id)))?;
         e.msgs.retain(|x| x.seq < from_seq);
         for f in &files { e.files.remove(f); }
         e.touched = now();
@@ -189,6 +203,7 @@ fn cut_tail(app: &App, chat: &Chat, msgs: &mut Vec<Message>, from_seq: u64, keep
         for f in &files { let _ = std::fs::remove_file(files_dir(app, &chat.id).join(f)); }
     }
     msgs.retain(|m| m.seq < from_seq);
+    crate::readmarks::cut(app, &chat.id, from_seq as i64);
     app.hub.chats_changed();
     Ok(())
 }
@@ -198,7 +213,7 @@ fn files_dir(app: &App, chat: &str) -> std::path::PathBuf { app.data.join("chat-
 fn file_put(app: &App, chat: &Chat, file: &str, mime: &str, bytes: &[u8]) -> Result<()> {
     if chat.incognito {
         let mut m = app.chat.incog.lock().unwrap();
-        let e = m.get_mut(&chat.id).ok_or_else(|| anyhow!("инкогнито-чат исчез"))?;
+        let e = m.get_mut(&chat.id).ok_or_else(|| anyhow!(said!("the incognito chat is gone")))?;
         e.files.insert(file.to_string(), (mime.to_string(), bytes.to_vec()));
         Ok(())
     } else {
@@ -221,7 +236,9 @@ pub fn sweep(app: &App) {
     let mut m = app.chat.incog.lock().unwrap();
     let cutoff = now() - INCOG_TTL;
     let dead: Vec<String> = m.iter().filter(|(_, e)| e.touched < cutoff).map(|(k, _)| k.clone()).collect();
-    for k in dead { m.remove(&k); tracing::info!("инкогнито-чат {k} истёк"); }
+    for k in &dead { m.remove(k); tracing::info!("incognito chat {k} has expired"); }
+    drop(m);
+    for k in &dead { crate::readmarks::simple(app, k); }
 }
 
 // ---------- settings and routes ----------
@@ -281,6 +298,9 @@ pub fn public_ip(ip: std::net::IpAddr) -> bool {
             let embedded = |hi: u16, lo: u16| public_ip(IpAddr::V4(std::net::Ipv4Addr::new((hi >> 8) as u8, hi as u8, (lo >> 8) as u8, lo as u8)));
             if s[..6] == [0, 0, 0, 0, 0, 0] { return !(a.is_loopback() || a.is_unspecified()) && embedded(s[6], s[7]); }   // ::a.b.c.d
             if s[0] == 0x64 && s[1] == 0xff9b && s[2..6] == [0, 0, 0, 0] { return embedded(s[6], s[7]); }                    // NAT64 64:ff9b::/96
+            // tunnels and old or local ranges that can carry an inside address: 6to4 2002::/16 (an IPv4 address in bits 16–48),
+            // Teredo 2001::/32, site-local fec0::/10, local-use NAT64 64:ff9b:1::/48
+            if s[0] == 0x2002 || (s[0] == 0x2001 && s[1] == 0) || (s[0] & 0xffc0) == 0xfec0 || (s[0] == 0x64 && s[1] == 0xff9b && s[2] == 1) { return false; }
             !(a.is_multicast() || (s[0] & 0xfe00) == 0xfc00 || (s[0] & 0xffc0) == 0xfe80 || (s[0] == 0x2001 && s[1] == 0x0db8))
         }
     }
@@ -295,20 +315,34 @@ fn literal_ip(u: &reqwest::Url) -> Option<std::net::IpAddr> { u.host_str()?.trim
 /// DNS answer cannot lead elsewhere. (The old check compared strings and let through 127.0.0.1 written as a number, IPv6
 /// literals, tailnet addresses and any name that resolves inside the network.)
 pub(crate) async fn public_target(url: &str) -> Result<(reqwest::Url, Vec<std::net::SocketAddr>)> {
-    let u = reqwest::Url::parse(url.trim()).map_err(|_| anyhow!("адрес не разобран"))?;
-    if !matches!(u.scheme(), "http" | "https") { bail!("только http(s)-адреса"); }
+    let u = reqwest::Url::parse(url.trim()).map_err(|_| anyhow!(said!("the address is not understood")))?;
+    if !matches!(u.scheme(), "http" | "https") { bail!(said!("only http(s) addresses")); }
+    match public_addrs(&u).await {
+        Ok(addrs) => Ok((u, addrs)),
+        Err(Refused::Inside) => Err(anyhow!(said!("an address inside the network cannot be reached from a chat"))),
+        Err(Refused::NotFound(e)) => Err(anyhow!(said!("address not found{}", if e.is_empty() { String::new() } else { format!(": {e}") }))),
+    }
+}
+
+/// Why a URL's host is not a public destination: it is (or resolves to) an address inside the network, or the name
+/// service does not know it. Callers word the refusal themselves (the chat's page tool, the MCP identity, webhooks).
+#[derive(Debug, PartialEq)]
+pub(crate) enum Refused { Inside, NotFound(String) }
+
+/// The addresses to connect to for an already parsed URL, when every one of them is public — for a name, every address
+/// it resolves to; names that only make sense inside (localhost, *.gate, *.internal, *.local) are refused without asking
+/// the name service. The scheme is the caller's business.
+pub(crate) async fn public_addrs(u: &reqwest::Url) -> std::result::Result<Vec<std::net::SocketAddr>, Refused> {
     let port = u.port_or_known_default().unwrap_or(80);
-    let inside = || anyhow!("адрес внутри сети недоступен из чата");
-    if let Some(ip) = literal_ip(&u) {
-        if !public_ip(ip) { return Err(inside()); }
-        return Ok((u, vec![std::net::SocketAddr::new(ip, port)]));
+    if let Some(ip) = literal_ip(u) {
+        return if public_ip(ip) { Ok(vec![std::net::SocketAddr::new(ip, port)]) } else { Err(Refused::Inside) };
     }
     let host = u.host_str().unwrap_or("").trim_end_matches('.').to_lowercase();
-    if host.is_empty() || host == "localhost" || [".localhost", ".gate", ".internal", ".local"].iter().any(|z| host.ends_with(z)) { return Err(inside()); }
-    let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host.as_str(), port)).await.map_err(|e| anyhow!("адрес не найден: {e}"))?.collect();
-    if addrs.is_empty() { bail!("адрес не найден"); }
-    if addrs.iter().any(|a| !public_ip(a.ip())) { return Err(inside()); }
-    Ok((u, addrs))
+    if host.is_empty() || host == "localhost" || [".localhost", ".gate", ".internal", ".local"].iter().any(|z| host.ends_with(z)) { return Err(Refused::Inside); }
+    let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host.as_str(), port)).await.map_err(|e| Refused::NotFound(e.to_string()))?.collect();
+    if addrs.is_empty() { return Err(Refused::NotFound(String::new())); }
+    if addrs.iter().any(|a| !public_ip(a.ip())) { return Err(Refused::Inside); }
+    Ok(addrs)
 }
 
 /// Page text: without script/style/tags, collapsed whitespace, the title from
@@ -353,11 +387,11 @@ async fn fetch_page(mut target: (reqwest::Url, Vec<std::net::SocketAddr>)) -> Re
         let (u, addrs) = &target;
         let mut b = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(15));
         if literal_ip(u).is_none() { b = b.resolve_to_addrs(u.host_str().unwrap_or(""), addrs); }
-        let resp = b.build()?.get(u.clone()).header("User-Agent", "Mozilla/5.0 (compatible; AgentVerse chat)").header("Accept", "text/html, text/plain, application/json;q=0.9, */*;q=0.5").send().await.map_err(|e| anyhow!("не загрузилось: {e}"))?;
+        let resp = b.build()?.get(u.clone()).header("User-Agent", "Mozilla/5.0 (compatible; AgentVerse chat)").header("Accept", "text/html, text/plain, application/json;q=0.9, */*;q=0.5").send().await.map_err(|e| anyhow!(said!("it did not load: {e}")))?;
         if !resp.status().is_redirection() { break resp; }
-        let next = resp.headers().get("location").and_then(|v| v.to_str().ok()).and_then(|l| u.join(l).ok()).ok_or_else(|| anyhow!("перенаправление без адреса"))?;
+        let next = resp.headers().get("location").and_then(|v| v.to_str().ok()).and_then(|l| u.join(l).ok()).ok_or_else(|| anyhow!(said!("a redirect without an address")))?;
         hops += 1;
-        if hops > 5 { bail!("слишком много перенаправлений"); }
+        if hops > 5 { bail!(said!("too many redirects")); }
         target = public_target(next.as_str()).await?;
     };
     let url = resp.url().to_string();
@@ -376,27 +410,27 @@ async fn fetch_page(mut target: (reqwest::Url, Vec<std::net::SocketAddr>)) -> Re
 async fn web_search(app: &App, query: &str) -> Result<String> {
     let cfg = search_cfg(app);
     let q = query.trim();
-    if q.is_empty() { bail!("пустой запрос"); }
+    if q.is_empty() { bail!(said!("the request is empty")); }
     let items: Vec<(String, String, String)> = match cfg.kind.as_str() {
         "searxng" => {
             let base = cfg.url.trim().trim_end_matches('/');
-            if base.is_empty() { bail!("адрес SearXNG не задан в настройках чата"); }
+            if base.is_empty() { bail!(said!("the SearXNG address is not set in the chat settings")); }
             let v: Value = app.http.get(format!("{base}/search")).query(&[("q", q), ("format", "json"), ("language", "auto")]).timeout(std::time::Duration::from_secs(20)).send().await.map_err(|e| anyhow!("SearXNG: {e}"))?.error_for_status().map_err(|e| anyhow!("SearXNG: {e}"))?.json().await?;
             v.get("results").and_then(|r| r.as_array()).cloned().unwrap_or_default().iter().take(8).map(|r| (s(r, "title"), s(r, "url"), s(r, "content"))).collect()
         }
         "brave" => {
-            if cfg.key.trim().is_empty() { bail!("ключ Brave не задан"); }
+            if cfg.key.trim().is_empty() { bail!(said!("the Brave key is not set")); }
             let v: Value = app.http.get("https://api.search.brave.com/res/v1/web/search").query(&[("q", q), ("count", "8")]).header("X-Subscription-Token", cfg.key.trim()).header("Accept", "application/json").timeout(std::time::Duration::from_secs(20)).send().await.map_err(|e| anyhow!("Brave: {e}"))?.error_for_status().map_err(|e| anyhow!("Brave: {e}"))?.json().await?;
             v.pointer("/web/results").and_then(|r| r.as_array()).cloned().unwrap_or_default().iter().take(8).map(|r| (s(r, "title"), s(r, "url"), s(r, "description"))).collect()
         }
         "tavily" => {
-            if cfg.key.trim().is_empty() { bail!("ключ Tavily не задан"); }
+            if cfg.key.trim().is_empty() { bail!(said!("the Tavily key is not set")); }
             let v: Value = app.http.post("https://api.tavily.com/search").json(&json!({ "api_key": cfg.key.trim(), "query": q, "max_results": 8 })).timeout(std::time::Duration::from_secs(25)).send().await.map_err(|e| anyhow!("Tavily: {e}"))?.error_for_status().map_err(|e| anyhow!("Tavily: {e}"))?.json().await?;
             v.get("results").and_then(|r| r.as_array()).cloned().unwrap_or_default().iter().take(8).map(|r| (s(r, "title"), s(r, "url"), s(r, "content"))).collect()
         }
-        _ => bail!("поиск не настроен: укажите SearXNG, Brave или Tavily в настройках чата"),
+        _ => bail!(said!("search is not configured: set SearXNG, Brave or Tavily in the chat settings")),
     };
-    if items.is_empty() { return Ok("Ничего не найдено.".into()); }
+    if items.is_empty() { return Ok("Nothing found.".into()); }
     Ok(items.iter().enumerate().map(|(i, (t, u, c))| format!("{}. {} — {}\n   {}", i + 1, t, u, short(&c.replace('\n', " "), 300))).collect::<Vec<_>>().join("\n"))
 }
 fn s(v: &Value, k: &str) -> String { v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string() }
@@ -405,7 +439,7 @@ async fn run_tool(app: &App, name: &str, args: &Value) -> Result<String> {
     match name {
         "web_search" => web_search(app, args.get("query").and_then(|q| q.as_str()).unwrap_or("")).await,
         "fetch_url" => fetch_url(args.get("url").and_then(|q| q.as_str()).unwrap_or("")).await,
-        other => bail!("неизвестный инструмент {other}"),
+        other => bail!(said!("unknown tool {other}")),
     }
 }
 
@@ -413,8 +447,8 @@ async fn run_tool(app: &App, name: &str, args: &Value) -> Result<String> {
 // ----------
 
 fn system_prompt(chat: &Chat) -> String {
-    let base = if chat.system.trim().is_empty() { "Ты полезный ассистент. Отвечай на языке собеседника, по делу, с markdown там, где он помогает (списки, таблицы, код). Если пользовался поиском или страницами, в конце дай короткий список источников с адресами.".to_string() } else { chat.system.trim().to_string() };
-    format!("{base}\nСегодня {}.", chrono::Local::now().format("%Y-%m-%d"))
+    let base = if chat.system.trim().is_empty() { "You are a helpful assistant. Answer in the language of the person you are talking with, to the point, with markdown where it helps (lists, tables, code). If you used search or web pages, end with a short list of the sources and their addresses.".to_string() } else { chat.system.trim().to_string() };
+    format!("{base}\nToday is {}.", chrono::Local::now().format("%Y-%m-%d"))
 }
 
 fn provider_messages(app: &App, chat: &Chat, msgs: &[Message]) -> Vec<Value> {
@@ -427,16 +461,18 @@ fn provider_messages(app: &App, chat: &Chat, msgs: &[Message]) -> Vec<Value> {
             if a.mime.starts_with("image/") {
                 if let Some((mime, bytes)) = file_get(app, &chat.id, &a.file) { parts.push(json!({ "type": "image_url", "image_url": { "url": format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)) } })); }
             } else if !a.text.is_empty() {
-                text.push_str(&format!("\n\nФайл «{}» (PDF, текстовый слой):\n```\n{}\n```", a.name, a.text));
-            } else if a.mime == "application/pdf" || a.name.to_lowercase().ends_with(".pdf") {
-                text.push_str(&format!("\n\nФайл «{}»: PDF без текстового слоя (скан) — текст не извлечён.", a.name));
+                text.push_str(&format!("\n\nFile “{}” (PDF, text layer):\n```\n{}\n```", a.name, a.text));
+            } else if is_pdf(&a.name, &a.mime) {
+                text.push_str(&format!("\n\nFile “{}”: a PDF without a text layer (a scan) — no text was extracted.", a.name));
             } else if let Some((_, bytes)) = file_get(app, &chat.id, &a.file) {
+                // (one taken before such files were refused)
+                if !is_text(&bytes) { text.push_str(&format!("\n\nFile \"{}\": not a text, its contents are not given.", a.name)); continue }
                 let body: String = String::from_utf8_lossy(&bytes[..bytes.len().min(TEXT_ATTACH_MAX)]).to_string();
-                text.push_str(&format!("\n\nФайл «{}»:\n```\n{}\n```", a.name, body));
+                text.push_str(&format!("\n\nFile “{}”:\n```\n{}\n```", a.name, body));
             }
         }
         if parts.is_empty() { out.push(json!({ "role": "user", "content": text })); }
-        else { parts.insert(0, json!({ "type": "text", "text": if text.is_empty() { "Смотри вложение.".to_string() } else { text } })); out.push(json!({ "role": "user", "content": parts })); }
+        else { parts.insert(0, json!({ "type": "text", "text": if text.is_empty() { "See the attachment.".to_string() } else { text } })); out.push(json!({ "role": "user", "content": parts })); }
     }
     out
 }
@@ -456,7 +492,7 @@ async fn call_provider(app: &App, chat: &Chat, messages: &[Value], tools: &[Valu
     let halted = || Turn { finish: "stop".into(), ..Default::default() };
     let mut body = json!({ "model": chat.model, "messages": messages, "stream": true, "stream_options": { "include_usage": true } });
     if !tools.is_empty() { body["tools"] = json!(tools); body["tool_choice"] = json!(choice); }
-    let url = format!("{}/api/llm/routes/{}/chat", app.cloudd, chat.route);
+    let path = format!("/llm/routes/{}/chat", chat.route);
     // Transient failures — retry with a pause (3, 8, 15 s): the core restarts on an update (the connection drops), the provider
     // behind the gate temporarily has no capacity (503) or quota (429); the answer headers are awaited for at most 3 minutes so a
     // hung provider does not hold the turn for ten minutes. Retries — only while nothing has been sent into the stream and the turn
@@ -464,14 +500,15 @@ async fn call_provider(app: &App, chat: &Chat, messages: &[Value], tools: &[Valu
     const WAITS: [u64; 3] = [3, 8, 15];
     let mut attempt = 0usize;
     let resp = loop {
+        let req = app.core_request(reqwest::Method::POST, &path)?.json(&body).timeout(std::time::Duration::from_secs(600));
         let sent = tokio::select! {
-            r = tokio::time::timeout(std::time::Duration::from_secs(180), app.http.post(&url).json(&body).timeout(std::time::Duration::from_secs(600)).send()) => r,
+            r = tokio::time::timeout(std::time::Duration::from_secs(180), app.core_send(req)) => r,
             _ = stopped(stop) => return Ok(halted()),
         };
         let (why, retry) = match sent {
-            Err(_) => bail!("провайдер не ответил за 3 минуты — попробуйте ещё раз или выберите другую модель"),
-            Ok(Err(e)) if e.is_connect() || e.is_request() => (format!("ядро недоступно: {e}"), true),
-            Ok(Err(e)) => bail!("ядро: {e}"),
+            Err(_) => bail!(said!("the provider did not answer in 3 minutes — try again or choose another model")),
+            Ok(Err(e)) if e.is_connect() || e.is_request() => (t!("the core is unavailable: {e}"), true),
+            Ok(Err(e)) => bail!(said!("core: {e}")),
             Ok(Ok(r)) => {
                 let st = r.status().as_u16();
                 if matches!(st, 429 | 502 | 503 | 504) && attempt < WAITS.len() && !stop.load(Ordering::Relaxed) {
@@ -480,10 +517,10 @@ async fn call_provider(app: &App, chat: &Chat, messages: &[Value], tools: &[Valu
                 } else { break r; }
             }
         };
-        if !retry || attempt >= WAITS.len() || stop.load(Ordering::Relaxed) { bail!("{why} — повторите через минуту (возможно, идёт обновление)"); }
+        if !retry || attempt >= WAITS.len() || stop.load(Ordering::Relaxed) { bail!(said!("{why} — try again in a minute (an update may be going on)")); }
         let wait = WAITS[attempt]; attempt += 1;
-        tracing::warn!("чат {}: {why}; повтор {attempt} через {wait} с", chat.id);
-        let _ = tx.send(json!({ "kind": "tool_start", "name": format!("повтор {attempt} через {wait} с: {}", short(&why, 80)) })).await;
+        tracing::warn!("chat {}: {why}; retry {attempt} in {wait} s", chat.id);
+        let _ = tx.send(json!({ "kind": "tool_start", "name": t!("retry {attempt} in {wait} s: {}", short(&why, 80)) })).await;
         tokio::select! { _ = tokio::time::sleep(std::time::Duration::from_secs(wait)) => {}, _ = stopped(stop) => return Ok(halted()) }
     };
     let status = resp.status();
@@ -491,7 +528,7 @@ async fn call_provider(app: &App, chat: &Chat, messages: &[Value], tools: &[Valu
     if !status.is_success() {
         let text = resp.text().await.unwrap_or_default();
         let msg = serde_json::from_str::<Value>(&text).ok().and_then(|v| v.pointer("/error/message").or_else(|| v.get("error")).and_then(|e| e.as_str().map(str::to_string).or_else(|| Some(e.to_string())))).unwrap_or_else(|| short(&text, 300));
-        let hint = match status.as_u16() { 503 => " — у провайдера нет мощностей для этой модели: попробуйте позже или выберите другую модель в меню", 429 => " — лимит или квота провайдера: подождите или выберите другой маршрут", _ => "" };
+        let hint = match status.as_u16() { 503 => t!(" — the provider has no capacity for this model: try again later or choose another model in the menu"), 429 => t!(" — the provider's limit or quota: wait or choose another route"), _ => "" };
         bail!("{} {}{}", status.as_u16(), msg, hint);
     }
     let mut turn = Turn::default();
@@ -527,7 +564,7 @@ async fn call_provider(app: &App, chat: &Chat, messages: &[Value], tools: &[Valu
         'outer: loop {
             let chunk = tokio::select! { c = stream.next() => c, _ = stopped(stop) => { turn.finish = "stop".into(); break; } };
             let Some(chunk) = chunk else { break };
-            let chunk = match chunk { Ok(c) => c, Err(e) => { turn.error = Some(format!("поток оборвался: {e}")); break; } };
+            let chunk = match chunk { Ok(c) => c, Err(e) => { turn.error = Some(t!("the stream broke off: {e}")); break; } };
             buf.extend_from_slice(&chunk);
             while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
                 let line = String::from_utf8_lossy(&buf[..pos]).trim_end_matches('\r').to_string();
@@ -542,7 +579,7 @@ async fn call_provider(app: &App, chat: &Chat, messages: &[Value], tools: &[Valu
         }
         // a connection closed without the end mark and without a finish reason is a cut answer, even when the transport
         // reports a clean end (a proxy on the way closes it that way)
-        if !complete && turn.finish.is_empty() && turn.error.is_none() { turn.error = Some("поток оборвался: соединение закрылось до конца ответа".into()); }
+        if !complete && turn.finish.is_empty() && turn.error.is_none() { turn.error = Some(t!("the stream broke off: the connection closed before the end of the answer").into()); }
     }
     turn.tool_calls = calls.into_iter().filter(|(_, n, _)| !n.is_empty()).collect();
     // a failure before anything arrived is an error of the whole call (the caller may retry it without tools); after the
@@ -571,7 +608,7 @@ async fn generate(app: Arc<App>, mut chat: Chat, mut msgs: Vec<Message>, tx: tok
             if text.len() == saved { continue }
             saved = text.len();
             let part = Message { text, tools: live.tools.lock().unwrap().clone(), error: Some(INTERRUPTED.into()), ..base.clone() };
-            if let Err(e) = app.store.chat_msg_put(&part) { tracing::debug!("чат {}: черновик ответа: {e:#}", part.chat); }
+            if let Err(e) = app.store.chat_msg_put(&part) { tracing::debug!("chat {}: draft of the answer: {e:#}", part.chat); }
         }
     }) });
     let mut text = String::new();
@@ -582,7 +619,7 @@ async fn generate(app: Arc<App>, mut chat: Chat, mut msgs: Vec<Message>, tx: tok
         // The tool rounds are used up: one more call for the answer itself, with tools forbidden. Without it the loop simply
         // ended after the fifth round of tools and the owner got an empty answer.
         let last = round == MAX_ROUNDS;
-        if last { messages.push(json!({ "role": "user", "content": "Лимит обращений к инструментам исчерпан. Дай итоговый ответ по уже полученным данным, без новых вызовов." })); }
+        if last { messages.push(json!({ "role": "user", "content": "The limit of tool calls is used up. Give the final answer from the data you already have, without new calls." })); }
         let mut res = call_provider(&app, &chat, &messages, &tools, if last { "none" } else { "auto" }, &tx, &live).await;
         // not every provider knows `tool_choice: none` — then the same request with the usual choice
         if last && res.is_err() && !stop.load(Ordering::Relaxed) { res = call_provider(&app, &chat, &messages, &tools, "auto", &tx, &live).await; }
@@ -591,7 +628,7 @@ async fn generate(app: Arc<App>, mut chat: Chat, mut msgs: Vec<Message>, tx: tok
             Err(e) => {
                 let es = e.to_string();
                 // a model or route without tool calling: retry without tools
-                if !tools.is_empty() && round == 0 && (es.contains("tool") || es.contains("function") || es.starts_with("400")) { tracing::info!("чат {}: без инструментов после ошибки: {es}", chat.id); tools.clear(); match call_provider(&app, &chat, &messages, &tools, "auto", &tx, &live).await { Ok(t) => t, Err(e2) => { error = Some(e2.to_string()); break; } } }
+                if !tools.is_empty() && round == 0 && (es.contains("tool") || es.contains("function") || es.starts_with("400")) { tracing::info!("chat {}: without tools after an error: {es}", chat.id); tools.clear(); match call_provider(&app, &chat, &messages, &tools, "auto", &tx, &live).await { Ok(t) => t, Err(e2) => { error = Some(e2.to_string()); break; } } }
                 else { error = Some(es); break; }
             }
         };
@@ -599,7 +636,7 @@ async fn generate(app: Arc<App>, mut chat: Chat, mut msgs: Vec<Message>, tx: tok
         text.push_str(&turn.text);
         if let Some(e) = turn.error { error = Some(e); break; }
         if turn.tool_calls.is_empty() || stop.load(Ordering::Relaxed) { break; }
-        if last { error = Some(format!("модель {MAX_ROUNDS} раз подряд обратилась к инструментам и не дала ответа — уточните вопрос или повторите")); break; }
+        if last { error = Some(t!("the model turned to its tools {MAX_ROUNDS} times in a row and gave no answer — make the question clearer or try again")); break; }
         // tool calls: the provider answer with tool_calls → results → the next round
         let calls_json: Vec<Value> = turn.tool_calls.iter().map(|(id, n, a)| json!({ "id": id, "type": "function", "function": { "name": n, "arguments": a } })).collect();
         messages.push(json!({ "role": "assistant", "content": if turn.text.is_empty() { Value::Null } else { json!(turn.text) }, "tool_calls": calls_json }));
@@ -609,7 +646,7 @@ async fn generate(app: Arc<App>, mut chat: Chat, mut msgs: Vec<Message>, tx: tok
             let _ = tx.send(json!({ "kind": "tool_start", "name": name, "args": args })).await;
             // a tool that panics is an error of this one call, not the end of the answer; a stop does not wait for the tool
             let run = tokio::select! { r = std::panic::AssertUnwindSafe(run_tool(&app, name, &args)).catch_unwind() => r, _ = stopped(stop) => break 'rounds };
-            let (result, ok) = match run { Ok(Ok(r)) => (r, true), Ok(Err(e)) => (format!("Ошибка: {e:#}"), false), Err(_) => { tracing::error!("чат {}: инструмент {name} упал", chat.id); ("Ошибка: внутренний сбой инструмента".to_string(), false) } };
+            let (result, ok) = match run { Ok(Ok(r)) => (r, true), Ok(Err(e)) => (format!("Error: {}", crate::i18n::en(&e)), false), Err(_) => { tracing::error!("chat {}: tool {name} crashed", chat.id); ("Error: an internal failure of the tool".to_string(), false) } };
             *live.running.lock().unwrap() = None;
             let _ = tx.send(json!({ "kind": "tool", "name": name, "args": args, "result": short(&result, 1500), "ok": ok })).await;
             messages.push(json!({ "role": "tool", "tool_call_id": id, "content": result }));
@@ -627,10 +664,10 @@ async fn generate(app: Arc<App>, mut chat: Chat, mut msgs: Vec<Message>, tx: tok
     let (pi, po, priced) = price_for(&app, &chat.route, &chat.model).await;
     let cost = (tin as f64) * pi / 1e6 + (tout as f64) * po / 1e6;
     msg.text = text; msg.tools = uses; msg.tokens_in = tin; msg.tokens_out = tout; msg.cost_usd = cost; msg.error = error.clone();
-    if let Err(e) = push_msg(&app, &chat, &msg) { tracing::warn!("чат {}: сообщение не записалось: {e:#}", chat.id); }
+    if let Err(e) = push_msg(&app, &chat, &msg) { tracing::warn!("chat {}: the message was not recorded: {e:#}", chat.id); }
     msgs.push(msg.clone());
     chat.cost_usd += cost; chat.tokens_in += tin; chat.tokens_out += tout; chat.updated_at = now(); chat.messages = msgs.len() as u64;
-    if chat.title.trim().is_empty() { if let Some(u) = msgs.iter().find(|m| m.role == "user") { let t: String = u.text.split_whitespace().collect::<Vec<_>>().join(" "); chat.title = short(if t.is_empty() { "Вложение" } else { &t }, TITLE_MAX); } }
+    if chat.title.trim().is_empty() { if let Some(u) = msgs.iter().find(|m| m.role == "user") { let t: String = u.text.split_whitespace().collect::<Vec<_>>().join(" "); chat.title = short(if t.is_empty() { t!("Attachment") } else { &t }, TITLE_MAX); } }
     let _ = save_chat(&app, &chat);
     // the core's expense ledger: numbers only, no text there even for
     // incognito
@@ -667,19 +704,20 @@ pub async fn create(State(app): State<Arc<App>>, Json(b): Json<NewChat>) -> R {
     let (route, model) = if route.is_empty() || model.is_empty() {
         // no defaults: the first route and its first model
         let routes = app.core_get("/llm/routes").await?;
-        let first = routes.get("routes").and_then(|r| r.as_array()).and_then(|a| a.first()).and_then(|r| r.get("id").and_then(|i| i.as_str())).map(str::to_string).ok_or_else(|| anyhow!("нет ни одного маршрута к моделям: подключите gate или добавьте ключ в «Настройках → Аккаунты»"))?;
+        let first = routes.get("routes").and_then(|r| r.as_array()).and_then(|a| a.first()).and_then(|r| r.get("id").and_then(|i| i.as_str())).map(str::to_string).ok_or_else(|| anyhow!(said!("there is no route to models: connect a gate or add a key in “Settings → Accounts”")))?;
         let r = if route.is_empty() { first } else { route };
-        let m = if model.is_empty() { route_models(&app, &r).await?.get("models").and_then(|m| m.as_array()).and_then(|a| a.first()).and_then(|m| m.get("id").and_then(|i| i.as_str())).map(str::to_string).ok_or_else(|| anyhow!("у маршрута {r} нет моделей"))? } else { model };
+        let m = if model.is_empty() { route_models(&app, &r).await?.get("models").and_then(|m| m.as_array()).and_then(|a| a.first()).and_then(|m| m.get("id").and_then(|i| i.as_str())).map(str::to_string).ok_or_else(|| anyhow!(said!("route {r} has no models")))? } else { model };
         (r, m)
     } else { (route, model) };
     let tools = b.tools.unwrap_or_else(|| Tools { search: search_ready(&app), fetch: true });
     let chat = Chat { id: new_id("ch"), title: b.title.trim().to_string(), route, model, system: b.system.trim().to_string(), tools, incognito: b.incognito, created_at: now(), updated_at: now(), ..Default::default() };
     save_chat(&app, &chat)?;
+    crate::readmarks::simple(&app, &chat.id);
     Ok(Json(with_count(&app, &chat)))
 }
 
 pub async fn get(State(app): State<Arc<App>>, Path(id): Path<String>) -> R {
-    let (chat, mut msgs) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, e.to_string()))?;
+    let (chat, mut msgs) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, crate::i18n::said(&e)))?;
     let live = app.chat.busy.lock().unwrap().get(&id).cloned();
     let mut out = json!({ "chat": with_count(&app, &chat), "busy": live.is_some() });
     if let Some(l) = &live {
@@ -693,7 +731,7 @@ pub async fn get(State(app): State<Arc<App>>, Path(id): Path<String>) -> R {
 }
 
 pub async fn update(State(app): State<Arc<App>>, Path(id): Path<String>, Json(patch): Json<Value>) -> R {
-    let (mut chat, _) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, e.to_string()))?;
+    let (mut chat, _) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, crate::i18n::said(&e)))?;
     if let Some(t) = patch.get("title").and_then(|v| v.as_str()) { chat.title = short(t.trim(), 120); }
     if let Some(m) = patch.get("model").and_then(|v| v.as_str()) { if !m.trim().is_empty() { chat.model = m.trim().to_string(); } }
     if let Some(r) = patch.get("route").and_then(|v| v.as_str()) { if !r.trim().is_empty() { chat.route = r.trim().to_string(); } }
@@ -707,8 +745,10 @@ pub async fn update(State(app): State<Arc<App>>, Path(id): Path<String>, Json(pa
 pub async fn delete(State(app): State<Arc<App>>, Path(id): Path<String>) -> Result<StatusCode, ApiError> {
     // an answer still being written is stopped and told not to save anything: its final write used to bring the chat back
     if let Some(l) = app.chat.busy.lock().unwrap().get(&id) { l.gone.store(true, Ordering::Relaxed); l.stop.store(true, Ordering::Relaxed); }
-    if app.chat.incog.lock().unwrap().remove(&id).is_some() { app.hub.chats_changed(); return Ok(StatusCode::NO_CONTENT); }
-    if !app.store.chat_delete(&id)? { return Err(ApiError(StatusCode::NOT_FOUND, "чат не найден".into())); }
+    let was = app.chat.incog.lock().unwrap().remove(&id);
+    if was.is_some() { crate::readmarks::simple(&app, &id); app.hub.chats_changed(); return Ok(StatusCode::NO_CONTENT); }
+    if !app.store.chat_delete(&id)? { return Err(ApiError(StatusCode::NOT_FOUND, said!("chat not found").into())); }
+    crate::readmarks::simple(&app, &id);
     let _ = std::fs::remove_dir_all(files_dir(&app, &id));
     app.hub.chats_changed();
     Ok(StatusCode::NO_CONTENT)
@@ -731,24 +771,24 @@ pub struct SendBody { #[serde(default)] pub text: String, #[serde(default)] pub 
 async fn budget_block(app: &App) -> Option<String> {
     let st = app.core_get("/agents/budgets/state").await.ok()?;
     let b = st.as_array()?.iter().find(|b| b.get("blocked").and_then(|x| x.as_bool()) == Some(true) && matches!(b.get("scope").and_then(|x| x.as_str()), Some(sc) if sc == "total" || sc == PROJECT))?;
-    let who = if b.get("scope").and_then(|x| x.as_str()) == Some("total") { "всего".to_string() } else { format!("для {PROJECT}") };
-    Some(format!("дневной лимит ${:.2} {who} исчерпан (${:.2} за 24 ч): новые ходы остановлены, пока расход не снизится; лимит — в «Моделях»", b.get("per_day").and_then(|x| x.as_f64()).unwrap_or(0.0), b.get("spent").and_then(|x| x.as_f64()).unwrap_or(0.0)))
+    let who = if b.get("scope").and_then(|x| x.as_str()) == Some("total") { t!("in total").to_string() } else { t!("for {PROJECT}") };
+    Some(t!("the daily limit of ${:.2} {who} is used up (${:.2} in 24 h): new turns are stopped until the spending drops; the limit is in “Models”", b.get("per_day").and_then(|x| x.as_f64()).unwrap_or(0.0), b.get("spent").and_then(|x| x.as_f64()).unwrap_or(0.0)))
 }
 pub async fn send(State(app): State<Arc<App>>, Path(id): Path<String>, Json(b): Json<SendBody>) -> Result<Sse<impl futures_util::Stream<Item = Result<Event, std::convert::Infallible>>>, ApiError> {
-    let (mut chat, mut msgs) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, e.to_string()))?;
+    let (mut chat, mut msgs) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, crate::i18n::said(&e)))?;
     let regen = b.regenerate;
     let edited = if regen { None } else { b.replace_from.as_deref().filter(|m| !m.is_empty()) };
-    if !regen && b.text.trim().is_empty() && b.attachments.is_empty() && (edited.is_none() || b.keep_files.is_empty()) { return Err(ApiError(StatusCode::BAD_REQUEST, "пустое сообщение".into())); }
+    if !regen && b.text.trim().is_empty() && b.attachments.is_empty() && (edited.is_none() || b.keep_files.is_empty()) { return Err(ApiError(StatusCode::BAD_REQUEST, said!("the message is empty").into())); }
     // where the tail of the chat is cut: after the last question (regenerate) or from the edited message on
     let cut_from: Option<u64> = if regen {
-        Some(msgs.iter().rev().find(|m| m.role == "user").ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, "нечего повторять: в чате нет вопроса".into()))?.seq + 1)
+        Some(msgs.iter().rev().find(|m| m.role == "user").ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, said!("nothing to repeat: there is no question in the chat").into()))?.seq + 1)
     } else if let Some(mid) = edited {
-        Some(msgs.iter().find(|m| m.id == mid && m.role == "user").ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "сообщение для правки не найдено".into()))?.seq)
+        Some(msgs.iter().find(|m| m.id == mid && m.role == "user").ok_or_else(|| ApiError(StatusCode::NOT_FOUND, said!("message to edit not found").into()))?.seq)
     } else { None };
-    // core spending limits (§8.3): the simple chat goes to the provider itself, so it checks the limit state here
-    if let Some(m) = budget_block(&app).await { return Err(ApiError(StatusCode::PAYMENT_REQUIRED, m)); }
+    // core spending limits: the simple chat goes to the provider itself, so it checks the limit state here
+    if let Some(m) = budget_block(&app).await { return Err(ApiError(StatusCode::PAYMENT_REQUIRED, m.into())); }
     // from here on every way out — an error below, the end of the answer, a panic of its task — takes the mark off
-    let busy = Busy::take(&app, &id, new_id("m")).ok_or_else(|| ApiError(StatusCode::CONFLICT, "ответ ещё пишется — дождитесь или остановите".into()))?;
+    let busy = Busy::take(&app, &id, new_id("m")).ok_or_else(|| ApiError(StatusCode::CONFLICT, said!("the answer is still being written — wait for it or stop it").into()))?;
     if let Some(m) = b.model.as_deref().map(str::trim).filter(|m| !m.is_empty()) { chat.model = m.to_string(); }
     if let Some(t) = b.tools { chat.tools = t; }
     // an edited message keeps the attachments the owner left on it
@@ -758,10 +798,11 @@ pub async fn send(State(app): State<Arc<App>>, Path(id): Path<String>, Json(b): 
     let mut fresh: Vec<(Attachment, Vec<u8>)> = Vec::new();
     if !regen {
         for a in &b.attachments {
-            let bytes = base64::engine::general_purpose::STANDARD.decode(a.data.trim()).map_err(|_| ApiError(StatusCode::BAD_REQUEST, format!("вложение {} не в base64", a.name)))?;
+            let bytes = base64::engine::general_purpose::STANDARD.decode(a.data.trim()).map_err(|_| ApiError(StatusCode::BAD_REQUEST, said!("attachment {} is not in base64", a.name).into()))?;
             total += bytes.len();
-            if total > ATTACH_MAX { return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE, "вложения больше 8 МБ".into())); }
+            if total > ATTACH_MAX { return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE, said!("the attachments are larger than 8 MB").into())); }
             let mime = if a.mime.trim().is_empty() { mime_guess::from_path(&a.name).first_or_octet_stream().to_string() } else { a.mime.trim().to_string() };
+            if !mime.starts_with("image/") && !is_pdf(&a.name, &mime) && !is_text(&bytes) { return Err(ApiError(StatusCode::BAD_REQUEST, said!("The model cannot read the file “{}”: a picture, a PDF or a UTF-8 text will do", short(&a.name, 120)).into())) }
             let ext = std::path::Path::new(&a.name).extension().and_then(|e| e.to_str()).unwrap_or("bin").to_lowercase();
             let file = format!("{}.{}", new_id("f"), ext.chars().filter(|c| c.is_ascii_alphanumeric()).take(8).collect::<String>());
             let text = pdf_text(&a.name, &mime, &bytes);
@@ -773,11 +814,12 @@ pub async fn send(State(app): State<Arc<App>>, Path(id): Path<String>, Json(b): 
     let (tx, rx) = tokio::sync::mpsc::channel::<Value>(64);
     let user = if regen {
         // the question stays as it is — the cut above left it the last message
-        msgs.last().cloned().filter(|m| m.role == "user").ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, "нечего повторять: в чате нет вопроса".into()))?
+        msgs.last().cloned().filter(|m| m.role == "user").ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, said!("nothing to repeat: there is no question in the chat").into()))?
     } else {
         let seq = msgs.last().map(|m| m.seq + 1).unwrap_or(1);
         let user = Message { id: new_id("m"), chat: chat.id.clone(), seq, role: "user".into(), text: b.text.trim().to_string(), attachments, created_at: now(), ..Default::default() };
         push_msg(&app, &chat, &user)?;
+        crate::readmarks::wrote_simple(&app, &chat.id);
         msgs.push(user.clone());
         let _ = tx.send(json!({ "kind": "user", "message": user.clone() })).await;
         user
@@ -806,51 +848,53 @@ async fn pick_image_model(app: &App, route: &str) -> Option<String> {
 async fn generate_image(app: Arc<App>, mut chat: Chat, msgs: Vec<Message>, prompt: String, tx: tokio::sync::mpsc::Sender<Value>, busy: Busy) {
     let fail = |m: String| json!({ "kind": "error", "error": m, "message": Value::Null, "chat": Value::Null });
     let Some(model) = pick_image_model(&app, &chat.route).await else {
-        let _ = tx.send(fail("на маршруте нет моделей для картинок (gpt-image-*) — задайте image_model в настройках чата".into())).await;
+        let _ = tx.send(fail(t!("the route has no models for images (gpt-image-*) — set image_model in the chat settings").into())).await;
         return;
     };
     let _ = tx.send(json!({ "kind": "tool_start", "name": "image", "args": { "prompt": prompt, "model": model } })).await;
     let res = app.core_post(&format!("/llm/routes/{}/images", chat.route), &json!({ "model": model, "prompt": prompt, "n": 1, "size": "1024x1024" })).await;
-    let v = match res { Ok(v) => v, Err(e) => { let _ = tx.send(fail(format!("картинка: {e:#}"))).await; return; } };
+    let v = match res { Ok(v) => v, Err(e) => { let _ = tx.send(fail(t!("image: {e:#}"))).await; return; } };
     let item = v.pointer("/data/0").cloned().unwrap_or(Value::Null);
     let bytes: Option<Vec<u8>> = if let Some(b) = item.get("b64_json").and_then(|x| x.as_str()) { base64::engine::general_purpose::STANDARD.decode(b.trim()).ok() }
         else if let Some(u) = item.get("url").and_then(|x| x.as_str()) {
             match app.http.get(u).timeout(std::time::Duration::from_secs(120)).send().await { Ok(r) if r.status().is_success() => r.bytes().await.ok().map(|b| b.to_vec()), _ => None }
         } else { None };
-    let Some(bytes) = bytes else { let _ = tx.send(fail(format!("картинка: провайдер не вернул данных ({})", short(&v.to_string(), 200)))).await; return; };
+    let Some(bytes) = bytes else { let _ = tx.send(fail(t!("image: the provider returned no data ({})", short(&v.to_string(), 200)))).await; return; };
     if busy.live.gone.load(Ordering::Relaxed) { return }
     let mime = if bytes.starts_with(b"\x89PNG") { "image/png" } else if bytes.starts_with(&[0xFF, 0xD8]) { "image/jpeg" } else if bytes.starts_with(b"RIFF") { "image/webp" } else { "image/png" };
     let file = format!("{}.{}", new_id("f"), if mime == "image/jpeg" { "jpg" } else if mime == "image/webp" { "webp" } else { "png" });
-    if let Err(e) = file_put(&app, &chat, &file, mime, &bytes) { let _ = tx.send(fail(format!("картинка: {e:#}"))).await; return; }
-    let _ = tx.send(json!({ "kind": "tool", "name": "image", "args": { "prompt": prompt, "model": model }, "result": format!("{} байт, {mime}", bytes.len()), "ok": true })).await;
+    if let Err(e) = file_put(&app, &chat, &file, mime, &bytes) { let _ = tx.send(fail(t!("image: {e:#}"))).await; return; }
+    let _ = tx.send(json!({ "kind": "tool", "name": "image", "args": { "prompt": prompt, "model": model }, "result": t!("{} bytes, {mime}", bytes.len()), "ok": true })).await;
     let seq = msgs.last().map(|m| m.seq + 1).unwrap_or(1);
-    let msg = Message { id: busy.live.msg.clone(), chat: chat.id.clone(), seq, role: "assistant".into(), text: format!("Картинка: {prompt} · {model}"), attachments: vec![Attachment { file, name: "image.png".into(), mime: mime.into(), size: bytes.len() as u64, text: String::new() }], created_at: now(), ..Default::default() };
-    if let Err(e) = push_msg(&app, &chat, &msg) { let _ = tx.send(fail(format!("картинка: {e:#}"))).await; return; }
+    let msg = Message { id: busy.live.msg.clone(), chat: chat.id.clone(), seq, role: "assistant".into(), text: t!("Image: {prompt} · {model}"), attachments: vec![Attachment { file, name: "image.png".into(), mime: mime.into(), size: bytes.len() as u64, text: String::new() }], created_at: now(), ..Default::default() };
+    if let Err(e) = push_msg(&app, &chat, &msg) { let _ = tx.send(fail(t!("image: {e:#}"))).await; return; }
     chat.updated_at = now(); chat.messages = (msgs.len() + 1) as u64;
-    if chat.title.trim().is_empty() { chat.title = short(&format!("Картинка: {prompt}"), 60); }
+    if chat.title.trim().is_empty() { chat.title = short(&t!("Image: {prompt}"), 60); }
     let _ = save_chat(&app, &chat);
     drop(busy);
     let _ = tx.send(json!({ "kind": "done", "message": msg, "chat": with_count(&app, &chat) })).await;
 }
 
-/// System prompt presets (slice 37): kv `chat.presets`, three templates by default.
-fn presets(app: &App) -> Vec<Value> {
-    if let Some(v) = app.store.get_kv("chat.presets").ok().flatten().and_then(|v| v.as_array().cloned()) { return v }
-    vec![
-        json!({ "id": "p-brief", "name": "Кратко и по делу", "text": "Отвечай коротко и по делу, без вступлений и повторов вопроса. Если нужен список — маркированный, не больше семи пунктов." }),
-        json!({ "id": "p-review", "name": "Код-ревьюер", "text": "Ты строгий код-ревьюер. Ищи ошибки, риски безопасности и неочевидные последствия. Сначала критичное, затем мелочи; к каждому замечанию — как исправить." }),
-        json!({ "id": "p-translate", "name": "Переводчик", "text": "Переводи присланный текст между русским и английским, сохраняя смысл, тон и форматирование. Ничего не добавляй и не комментируй." }),
-    ]
+/// System prompt presets: kv `chat.presets`, three templates by default.
+fn presets(app: &App) -> Result<Vec<Value>> {
+    if let Some(v) = app.store.read_kv("chat.presets")? { return Ok(v) }
+    Ok(vec![
+        json!({ "id": "p-brief", "name": t!("Short and to the point"), "text": "Answer briefly and to the point, without introductions and without repeating the question. If a list is needed, make it a bulleted one, seven items at most." }),
+        json!({ "id": "p-review", "name": t!("Code reviewer"), "text": "You are a strict code reviewer. Look for bugs, security risks and consequences that are not obvious. What is critical first, then the small things; with every remark, say how to fix it." }),
+        json!({ "id": "p-translate", "name": t!("Translator"), "text": format!("Translate the text you are sent {}, keeping its meaning, tone and formatting. Add nothing and make no comments.", match crate::i18n::lang() { Lang::En => "into English", Lang::Ru => "between Russian and English", Lang::Uk => "between Ukrainian and English", Lang::Es => "between Spanish and English" }) }),
+    ])
 }
-pub async fn presets_get(State(app): State<Arc<App>>) -> R { Ok(Json(json!({ "presets": presets(&app) }))) }
+pub async fn presets_get(State(app): State<Arc<App>>) -> R { Ok(Json(json!({ "presets": presets(&app)? }))) }
 pub async fn presets_put(State(app): State<Arc<App>>, Json(b): Json<Value>) -> R {
-    let list = b.get("presets").and_then(|p| p.as_array()).cloned().ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, "нужен presets: [{name, text}]".into()))?;
-    if list.len() > 30 { return Err(ApiError(StatusCode::BAD_REQUEST, "не больше 30 пресетов".into())) }
+    let list = b.get("presets").and_then(|p| p.as_array()).cloned().ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, said!("presets: [{{name, text}}] is needed").into()))?;
+    // the app sends the whole list, and one it could not read it takes for an empty one: what is stored must read before it is written over
+    presets(&app)?;
+    if list.len() > 30 { return Err(ApiError(StatusCode::BAD_REQUEST, said!("30 presets at most").into())) }
     let mut out = Vec::new();
     for p in list {
         let name = p.get("name").and_then(|v| v.as_str()).map(str::trim).unwrap_or("");
         let text = p.get("text").and_then(|v| v.as_str()).map(str::trim).unwrap_or("");
-        if name.is_empty() || text.is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, "у пресета нужны имя и текст".into())) }
+        if name.is_empty() || text.is_empty() { return Err(ApiError(StatusCode::BAD_REQUEST, said!("a preset needs a name and a text").into())) }
         let id = p.get("id").and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty()).map(str::to_string).unwrap_or_else(|| new_id("p"));
         out.push(json!({ "id": id, "name": short(name, 60), "text": short(text, 4000) }));
     }
@@ -866,35 +910,48 @@ pub async fn stop(State(app): State<Arc<App>>, Path(id): Path<String>) -> R {
 /// Incognito → history: the chat, messages and attachments move to
 /// disk.
 pub async fn keep(State(app): State<Arc<App>>, Path(id): Path<String>) -> R {
-    let e = app.chat.incog.lock().unwrap().remove(&id).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "инкогнито-чат не найден".into()))?;
+    let e = app.chat.incog.lock().unwrap().remove(&id).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, said!("incognito chat not found").into()))?;
     let mut chat = e.chat.clone(); chat.incognito = false; chat.updated_at = now();
     app.store.chat_put(&chat)?;
     for m in &e.msgs { app.store.chat_msg_put(m)?; }
     for (file, (mime, bytes)) in &e.files { file_put(&app, &chat, file, mime, bytes)?; }
+    crate::readmarks::simple(&app, &chat.id);
     Ok(Json(with_count(&app, &chat)))
 }
 
 pub async fn file(State(app): State<Arc<App>>, Path((id, file)): Path<(String, String)>) -> Result<axum::response::Response, ApiError> {
-    let (mime, bytes) = file_get(&app, &id, &file).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "файл не найден".into()))?;
-    Ok(axum::response::Response::builder().header("content-type", mime).header("cache-control", "private, max-age=86400").body(axum::body::Body::from(bytes)).unwrap())
+    let (mime, bytes) = file_get(&app, &id, &file).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, said!("file not found").into()))?;
+    let (kind, inline) = shown_as(&mime, &bytes);
+    Ok(axum::response::Response::builder().header("content-type", kind).header("x-content-type-options", "nosniff").header("content-disposition", if inline { "inline" } else { "attachment" })
+        .header("content-security-policy", if kind == "application/pdf" { "default-src 'none'" } else { "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox" }).header("cache-control", "private, max-age=86400").body(axum::body::Body::from(bytes)).unwrap())
+}
+/// What a file of a chat is served as, and whether the browser may open it at our address. An attachment comes from anybody: a page (.html) or a drawing with a script in it (.svg) opened here would run as the panel itself, with the
+/// owner's session. So only what cannot run is opened — a picture and a PDF by their first bytes, plain text as text; the rest is a download of no kind.
+fn shown_as(mime: &str, bytes: &[u8]) -> (&'static str, bool) {
+    let has = |m: &[u8]| bytes.starts_with(m);
+    if has(b"\x89PNG\r\n\x1a\n") { ("image/png", true) } else if has(&[0xFF, 0xD8, 0xFF]) { ("image/jpeg", true) } else if has(b"GIF87a") || has(b"GIF89a") { ("image/gif", true) }
+    else if has(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") { ("image/webp", true) } else if has(b"%PDF-") { ("application/pdf", true) }
+    // (a drawing keeps its kind: in the feed it is a picture, where nothing of it runs; pressed, it is a download)
+    else { match mime.split(';').next().unwrap_or("").trim().to_ascii_lowercase().as_str() { "text/plain" => ("text/plain; charset=utf-8", true), "image/svg+xml" => ("image/svg+xml", false), _ => ("application/octet-stream", false) } }
 }
 
 #[derive(Deserialize)]
 pub struct HandoffBody { #[serde(default = "d_claude")] pub agent: String }
 fn d_claude() -> String { "claude".into() }
 
-/// Open in the advanced chat: a Claude Code / Codex session in scratch with the history as the
-/// first message.
+/// Open in the advanced chat: a Claude Code / Codex / pi / Oh My Pi / Antigravity / DeepSeek Harness session in scratch
+/// with the history as the first message.
 pub async fn handoff(State(app): State<Arc<App>>, Path(id): Path<String>, Json(b): Json<HandoffBody>) -> R {
-    let (chat, msgs) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, e.to_string()))?;
-    if !matches!(b.agent.as_str(), "claude" | "codex" | "gemini" | "pi") { return Err(ApiError(StatusCode::BAD_REQUEST, "agent: claude | codex | gemini | pi".into())); }
+    let (chat, msgs) = load(&app, &id).map_err(|e| ApiError(StatusCode::NOT_FOUND, crate::i18n::said(&e)))?;
+    if !matches!(b.agent.as_str(), "claude" | "codex" | "pi" | "omp" | "antigravity" | "dsh") { return Err(ApiError(StatusCode::BAD_REQUEST, "agent: claude | codex | pi | omp | antigravity | dsh".into())); }
     let id8 = &uuid::Uuid::new_v4().simple().to_string()[..8];
-    let body = json!({ "agent": b.agent, "cwd": format!("{}/{id8}", crate::chat::CHATS_DIR), "title": if chat.title.is_empty() { "из простого чата".to_string() } else { chat.title.clone() } });
-    let s = app.core_post(&format!("/projects/{}/sessions", crate::chat::SCRATCH), &body).await.map_err(|e| anyhow!("scratch: {e:#} — запустите служебный workspace в разделе «Чат»"))?;
-    let sid = s.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string();
-    let mut transcript = String::from("Это продолжение беседы из простого чата (без инструментов контейнера). История:\n\n");
-    for m in &msgs { transcript.push_str(&format!("**{}:** {}\n\n", if m.role == "user" { "Пользователь" } else { "Ассистент" }, short(&m.text, 6000))); }
-    transcript.push_str("Продолжай с этого места; теперь тебе доступны файлы и команды. Если следующего вопроса нет, кратко подтверди, что контекст получен.");
+    let body = json!({ "agent": b.agent, "cwd": format!("{}/{id8}", crate::chat::CHATS_DIR), "title": if chat.title.is_empty() { t!("from a simple chat").to_string() } else { chat.title.clone() } });
+    let s = app.core_post(&format!("/projects/{}/sessions", crate::chat::SCRATCH), &body).await.map_err(|e| anyhow!(said!("scratch: {e:#} — start the service workspace in “Chat”")))?;
+    // the id is the scratch adapter's word: one that is not plain gets no history and goes to no app
+    let sid = crate::ids::session_id(&s).map_err(|e| ApiError(StatusCode::BAD_GATEWAY, crate::i18n::said(&e)))?;
+    let mut transcript =String::from("This is the continuation of a conversation from the simple chat (without the tools of the container). The history:\n\n");
+    for m in &msgs { transcript.push_str(&format!("**{}:** {}\n\n", if m.role == "user" { "User" } else { "Assistant" }, short(&m.text, 6000))); }
+    transcript.push_str("Go on from here; files and commands are now available to you. If there is no next question, confirm briefly that you have the context.");
     app.core_post(&format!("/projects/{}/sessions/{sid}/prompt", crate::chat::SCRATCH), &json!({ "content": transcript })).await?;
     Ok(Json(json!({ "session": s, "project": crate::chat::SCRATCH })))
 }
@@ -917,6 +974,25 @@ pub async fn routes(State(app): State<Arc<App>>) -> R {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// "Open in the advanced chat": a scratch adapter that answers with an id that is not plain gets no history.
+    #[tokio::test]
+    async fn handoff_to_an_id_that_is_not_plain_sends_nothing() {
+        let (app, rec, dir) = crate::ids::tests::app_over_a_recorder().await;
+        save_chat(&app, &Chat { id: "ch_1".into(), title: "Test".into(), route: "gate".into(), model: "m".into(), created_at: now(), updated_at: now(), ..Default::default() }).unwrap();
+        // `%41bc` passes the check of paths (it is `Abc` decoded), not the check of ids
+        for evil in ["../../victim?", "%41bc"] {
+            rec.answer("POST /api/projects/scratch/sessions", json!({ "id": evil }));
+            let e = handoff(State(app.clone()), Path("ch_1".into()), Json(HandoffBody { agent: "claude".into() })).await.unwrap_err();
+            assert_eq!((e.0, e.1.now()), (StatusCode::BAD_GATEWAY, crate::ids::BAD_SESSION_ID.now()));
+        }
+        assert!(rec.seen().iter().all(|h| h == "POST /api/projects/scratch/sessions"), "{:?}", rec.seen());
+        rec.answer("POST /api/projects/scratch/sessions", json!({ "id": "5e550001" }));
+        assert!(handoff(State(app.clone()), Path("ch_1".into()), Json(HandoffBody { agent: "claude".into() })).await.is_ok());
+        assert_eq!(rec.seen().last().map(String::as_str), Some("POST /api/projects/scratch/sessions/5e550001/prompt"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn html_and_tools() {
         let (t, x) = html_to_text("<html><head><title>Hi &amp; bye</title><style>p{}</style></head><body><script>var a=1;</script><p>One <b>two</b></p><div>three</div><!-- c --></body></html>");
@@ -924,22 +1000,22 @@ mod tests {
         let d = tool_defs(&Tools { search: true, fetch: true }, false);
         assert_eq!(d.len(), 1); assert_eq!(d[0].pointer("/function/name").and_then(|n| n.as_str()), Some("fetch_url"));
         let c = Chat { system: String::new(), ..Default::default() };
-        assert!(system_prompt(&c).contains("Сегодня"));
+        assert!(system_prompt(&c).contains("Today is"));
     }
     /// Characters whose lowercase form has another byte length used to shift the positions and crash the parser (and the
     /// answer with it): the Turkish İ, the kelvin and ohm signs.
     #[test]
     fn html_with_length_changing_lowercase() {
-        let (t, x) = html_to_text("<html><head><meta content=\"İİİİİİİİ\"><TITLE>300 \u{212A} в Стамбуле</TITLE></head><body><P>İstanbul \u{212A}\u{2126}</P><SCRIPT>var a=1;</SCRIPT><p>текст</p></body></html>");
-        assert_eq!(t, "300 \u{212A} в Стамбуле");
-        assert_eq!(x, "İstanbul \u{212A}\u{2126}\nтекст\n");
+        let (t, x) = html_to_text("<html><head><meta content=\"İİİİİİİİ\"><TITLE>300 \u{212a} in Istanbul</TITLE></head><body><P>İstanbul \u{212a}\u{2126}</P><SCRIPT>var a=1;</SCRIPT><p>text</p></body></html>");
+        assert_eq!(t, "300 \u{212a} in Istanbul");
+        assert_eq!(x, "İstanbul \u{212a}\u{2126}\ntext\n");
     }
     #[test]
     fn only_public_addresses() {
         let ip = |s: &str| public_ip(s.parse().unwrap());
         for a in ["8.8.8.8", "1.1.1.1", "172.40.0.1", "100.63.255.255", "100.128.0.1", "2606:4700:4700::1111", "64:ff9b::808:808"] { assert!(ip(a), "{a} is public"); }
         for a in ["127.0.0.1", "127.8.9.1", "10.77.1.2", "172.20.0.1", "192.168.1.1", "169.254.169.254", "0.0.0.0", "0.1.2.3", "100.64.0.1", "100.90.1.2", "100.127.255.255", "224.0.0.1", "255.255.255.255", "240.0.0.1", "198.18.0.1", "192.0.0.8",
-                  "::1", "::", "::ffff:127.0.0.1", "::ffff:10.0.0.1", "::7f00:1", "64:ff9b::7f00:1", "64:ff9b::a00:1", "fc00::1", "fd7a:115c:a1e0::1", "fe80::1", "ff02::1", "2001:db8::1"] { assert!(!ip(a), "{a} is not public"); }
+                  "::1", "::", "::ffff:127.0.0.1", "::ffff:10.0.0.1", "::7f00:1", "64:ff9b::7f00:1", "64:ff9b::a00:1", "fc00::1", "fd7a:115c:a1e0::1", "fe80::1", "ff02::1", "2001:db8::1", "2002:7f00:1::1", "2002:a00:1::", "2001:0:4136:e378:8000:63bf:3fff:fdd2", "fec0::1", "64:ff9b:1::a00:1"] { assert!(!ip(a), "{a} is not public"); }
     }
     /// Every spelling of an inside address is refused, whatever it looks like as a string; nothing is resolved for these.
     #[tokio::test]
@@ -948,7 +1024,7 @@ mod tests {
                   "http://100.90.1.2:9120/", "http://10.77.1.2/", "http://172.20.0.1/", "http://user@10.0.0.1/", "http://169.254.169.254/latest/meta-data/", "http://localhost:7100/", "http://LOCALHOST./", "http://llm.gate/v1", "http://db.internal/", "http://printer.local/"] {
             let r = public_target(u).await;
             assert!(r.is_err(), "{u} must be refused");
-            assert!(r.unwrap_err().to_string().contains("внутри сети"), "{u}: the refusal names the reason");
+            assert!(r.unwrap_err().to_string().contains("inside the network"), "{u}: the refusal names the reason");
         }
         for u in ["ftp://example.com/x", "file:///etc/passwd", "javascript:alert(1)", "not a url"] { assert!(public_target(u).await.is_err(), "{u} must be refused"); }
         let (u, addrs) = public_target(" https://8.8.8.8/x ").await.unwrap();
@@ -979,9 +1055,21 @@ mod tests {
         tokio::spawn(async move { axum::serve(l, router).await.unwrap(); });
         let start = reqwest::Url::parse(&format!("http://127.0.0.1:{}/start", addr.port())).unwrap();
         let r = fetch_page((start, vec![addr])).await;
-        assert!(r.as_ref().is_err_and(|e| e.to_string().contains("внутри сети")), "{r:?}");
+        assert!(r.as_ref().is_err_and(|e| e.to_string().contains("inside the network")), "{r:?}");
         assert_eq!(hits.load(Ordering::Relaxed), 0, "the address the redirect points to was never requested");
     }
+    /// An attachment is opened at our address only when it cannot run there: a page and a drawing are downloads, whatever they are called and whatever their first bytes pretend.
+    #[test]
+    fn what_can_run_is_never_opened_here() {
+        let page = b"<!doctype html><script>fetch('/agents/api/projects')</script>".as_slice();
+        for mime in ["text/html", "application/xhtml+xml", "text/xml", "image/png", "application/pdf", "TEXT/HTML; charset=utf-8", ""] { assert_eq!(shown_as(mime, page), ("application/octet-stream", false), "{mime}"); }
+        assert_eq!(shown_as("image/svg+xml", b"<svg onload=alert(1)>"), ("image/svg+xml", false));
+        assert_eq!(shown_as("text/plain", page), ("text/plain; charset=utf-8", true));
+        assert_eq!(shown_as("text/html", b"\x89PNG\r\n\x1a\n...."), ("image/png", true));
+        assert_eq!((shown_as("", &[0xFF, 0xD8, 0xFF, 0xE0]).0, shown_as("", b"GIF89a..").0, shown_as("", b"RIFF....WEBPVP8 ").0, shown_as("", b"%PDF-1.7").0), ("image/jpeg", "image/gif", "image/webp", "application/pdf"));
+        assert_eq!(shown_as("", b"RIFF....WAVEfmt "), ("application/octet-stream", false));
+    }
+
     #[test]
     fn body_limit_covers_the_attachments() {
         // 8 MB of attachments in base64 with the JSON around them must fit into the limit of the route
@@ -1030,8 +1118,8 @@ mod tests {
         let addr = l.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(l, router).await.unwrap(); });
         let dir = std::env::temp_dir().join(format!("agents-chat-{}-{}", std::process::id(), uuid::Uuid::new_v4()));
-        let app = Arc::new(App { http: reqwest::Client::new(), cloudd: format!("http://{addr}"), store: crate::store::Store::open(&dir).unwrap(), data: dir.clone(), chat: Default::default(), runs: Default::default(), scratch_busy: Default::default(), scratch_error: Default::default(),
-            hub: Default::default(), voice_streams: Arc::new(tokio::sync::Semaphore::new(1)), push: Default::default(), share: Default::default(), channels: Default::default() });
+        let app = Arc::new(App { http: reqwest::Client::new(), core_http: crate::core_client().unwrap(), cloudd: format!("http://{addr}"), store: crate::store::Store::open(&dir).unwrap(), data: dir.clone(), chat: Default::default(), runs: Default::default(), scratch_busy: Default::default(), scratch_error: Default::default(),
+            hub: Default::default(), voice_streams: Arc::new(tokio::sync::Semaphore::new(1)), push: Default::default(), share: Default::default(), channels: Default::default(), bots: Default::default(), csp: Default::default(), mcp_id: Default::default(), loopback: Default::default(), talk: Default::default(), read: Default::default() });
         let chat = Chat { id: "ch_t".into(), route: "r".into(), model: "m".into(), tools: Tools { search: false, fetch: true }, created_at: now(), updated_at: now(), ..Default::default() };
         app.store.chat_put(&chat).unwrap();
         let mut msgs = Vec::new();
@@ -1054,30 +1142,30 @@ mod tests {
     /// A stream that breaks after the answer has started keeps the text the owner has already seen.
     #[tokio::test]
     async fn broken_stream_keeps_the_text_received() {
-        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![delta("Привет, "), delta("это начало"), Act::Sleep(120), Act::Break])], &[("user", "Вопрос")]).await;   // the pause lets the headers and the first words leave before the cut
+        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![delta("Hello, "), delta("this is the beginning"), Act::Sleep(120), Act::Break])], &[("user", "Question")]).await;   // the pause lets the headers and the first words leave before the cut
         let ev = turn(&app, &chat, &msgs).await;
         assert_eq!(last_kind(&ev), "error");
         let a = stored(&app).pop().unwrap();
-        assert_eq!((a.role.as_str(), a.text.as_str()), ("assistant", "Привет, это начало"));
-        assert!(a.error.as_deref().unwrap_or("").contains("поток оборвался"), "{:?}", a.error);
+        assert_eq!((a.role.as_str(), a.text.as_str()), ("assistant", "Hello, this is the beginning"));
+        assert!(a.error.as_deref().unwrap_or("").contains("the stream broke off"), "{:?}", a.error);
         assert!(app.chat.busy.lock().unwrap().is_empty(), "the chat is free after the turn");
         // an error object in the stream after some text behaves the same way
-        let (app, _m, chat, msgs, dir2) = rig(vec![ok(vec![delta("Часть"), sse(json!({ "error": { "message": "overloaded" } })), delta("не должно попасть")])], &[("user", "Вопрос")]).await;
+        let (app, _m, chat, msgs, dir2) = rig(vec![ok(vec![delta("A part"), sse(json!({ "error": { "message": "overloaded" } })), delta("must not get in")])], &[("user", "Question")]).await;
         turn(&app, &chat, &msgs).await;
         let a = stored(&app).pop().unwrap();
-        assert_eq!((a.text.as_str(), a.error.as_deref()), ("Часть", Some("overloaded")));
+        assert_eq!((a.text.as_str(), a.error.as_deref()), ("A part", Some("overloaded")));
         let _ = (std::fs::remove_dir_all(dir), std::fs::remove_dir_all(dir2));
     }
 
     /// A character cut in two by a chunk boundary arrives whole.
     #[tokio::test]
     async fn characters_split_between_chunks() {
-        let line = format!("data: {}\n\n", json!({ "choices": [{ "delta": { "content": "Привет, мир" } }] })).into_bytes();
-        let cut = line.iter().position(|b| *b == 0xD0).unwrap() + 1;   // inside the first Cyrillic letter
-        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![Act::Bytes(line[..cut].to_vec()), Act::Sleep(40), Act::Bytes(line[cut..].to_vec()), done()])], &[("user", "Вопрос")]).await;
+        let line = format!("data: {}\n\n", json!({ "choices": [{ "delta": { "content": "Héllo, wörld" } }] })).into_bytes();
+        let cut = line.iter().position(|b| *b == 0xC3).unwrap() + 1;   // inside the first letter of two bytes
+        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![Act::Bytes(line[..cut].to_vec()), Act::Sleep(40), Act::Bytes(line[cut..].to_vec()), done()])], &[("user", "Question")]).await;
         let ev = turn(&app, &chat, &msgs).await;
         assert_eq!(last_kind(&ev), "done");
-        assert_eq!(stored(&app).pop().unwrap().text, "Привет, мир");
+        assert_eq!(stored(&app).pop().unwrap().text, "Héllo, wörld");
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1086,7 +1174,7 @@ mod tests {
     #[tokio::test]
     async fn stop_is_immediate_and_the_draft_is_saved() {
         // silent provider: no headers for a minute
-        let (app, _m, chat, msgs, dir) = rig(vec![Script { status: 200, wait: 60_000, acts: vec![] }], &[("user", "Вопрос")]).await;
+        let (app, _m, chat, msgs, dir) = rig(vec![Script { status: 200, wait: 60_000, acts: vec![] }], &[("user", "Question")]).await;
         let (app2, chat2, msgs2) = (app.clone(), chat.clone(), msgs.clone());
         let h = tokio::spawn(async move { turn(&app2, &chat2, &msgs2).await });
         tokio::time::sleep(Duration::from_millis(300)).await;
@@ -1100,16 +1188,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
 
         // a stream that goes quiet after the first words
-        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![delta("Начало ответа"), Act::Sleep(60_000), delta("конец")])], &[("user", "Вопрос")]).await;
+        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![delta("The beginning of the answer"), Act::Sleep(60_000), delta("the end")])], &[("user", "Question")]).await;
         let (app2, chat2, msgs2) = (app.clone(), chat.clone(), msgs.clone());
         let h = tokio::spawn(async move { turn(&app2, &chat2, &msgs2).await });
         tokio::time::sleep(Duration::from_millis(3400)).await;
         // the draft: on disk with the "interrupted" mark, hidden from the chat while the answer is being written
         let draft = stored(&app).pop().unwrap();
-        assert_eq!((draft.role.as_str(), draft.text.as_str(), draft.error.as_deref()), ("assistant", "Начало ответа", Some(INTERRUPTED)));
+        assert_eq!((draft.role.as_str(), draft.text.as_str(), draft.error.as_deref()), ("assistant", "The beginning of the answer", Some(INTERRUPTED)));
         let Ok(Json(view)) = get(State(app.clone()), Path("ch_t".to_string())).await else { panic!("the chat opens") };
         assert_eq!(view["busy"], json!(true));
-        assert_eq!(view["partial"]["text"], json!("Начало ответа"));
+        assert_eq!(view["partial"]["text"], json!("The beginning of the answer"));
         assert_eq!(view["messages"].as_array().unwrap().len(), 1, "only the question is a message so far");
         let t0 = Instant::now();
         assert!(matches!(stop(State(app.clone()), Path("ch_t".to_string())).await, Ok(Json(v)) if v["stopped"] == json!(true)));
@@ -1117,7 +1205,7 @@ mod tests {
         assert!(t0.elapsed() < Duration::from_secs(2), "stopped in {:?}", t0.elapsed());
         let all = stored(&app);
         assert_eq!(all.len(), 2, "the draft became the message, not a second row");
-        assert_eq!((all[1].id.as_str(), all[1].text.as_str(), all[1].error.as_deref()), (draft.id.as_str(), "Начало ответа", Some(STOPPED)));
+        assert_eq!((all[1].id.as_str(), all[1].text.as_str(), all[1].error.as_deref()), (draft.id.as_str(), "The beginning of the answer", Some(STOPPED)));
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1125,32 +1213,32 @@ mod tests {
     #[tokio::test]
     async fn tool_rounds_end_with_an_answer() {
         let rounds = || (0..MAX_ROUNDS).map(|i| ok(vec![call(&format!("c{i}"), "http://127.0.0.1/inside"), done()])).collect::<Vec<_>>();
-        let mut scripts = rounds(); scripts.push(ok(vec![delta("Итог по собранному"), done()]));
-        let (app, mock, chat, msgs, dir) = rig(scripts, &[("user", "Исследуй")]).await;
+        let mut scripts = rounds(); scripts.push(ok(vec![delta("The outcome of what was gathered"), done()]));
+        let (app, mock, chat, msgs, dir) = rig(scripts, &[("user", "Look into it")]).await;
         let ev = turn(&app, &chat, &msgs).await;
         assert_eq!(last_kind(&ev), "done");
         let a = stored(&app).pop().unwrap();
-        assert_eq!((a.text.as_str(), a.error.as_deref(), a.tools.len()), ("Итог по собранному", None, MAX_ROUNDS));
-        assert!(a.tools.iter().all(|t| !t.ok && t.result.contains("внутри сети")), "an inside address is refused by the page tool");
+        assert_eq!((a.text.as_str(), a.error.as_deref(), a.tools.len()), ("The outcome of what was gathered", None, MAX_ROUNDS));
+        assert!(a.tools.iter().all(|t| !t.ok && t.result.contains("inside the network")), "an inside address is refused by the page tool");
         let seen = mock.seen.lock().unwrap().clone();
         assert_eq!(seen.len(), MAX_ROUNDS + 1);
         assert_eq!(seen[0]["tool_choice"], json!("auto"));
         assert_eq!(seen[MAX_ROUNDS]["tool_choice"], json!("none"));
-        assert!(seen[MAX_ROUNDS]["messages"].as_array().unwrap().last().unwrap()["content"].as_str().unwrap().contains("Лимит обращений"));
+        assert!(seen[MAX_ROUNDS]["messages"].as_array().unwrap().last().unwrap()["content"].as_str().unwrap().contains("The limit of tool calls"));
         let _ = std::fs::remove_dir_all(dir);
         // a model that asks for tools even then: the owner gets a clear error, not an empty answer
         let mut scripts = rounds(); scripts.push(ok(vec![call("c9", "http://127.0.0.1/again"), done()]));
-        let (app, _m, chat, msgs, dir) = rig(scripts, &[("user", "Исследуй")]).await;
+        let (app, _m, chat, msgs, dir) = rig(scripts, &[("user", "Look into it")]).await;
         let ev = turn(&app, &chat, &msgs).await;
         assert_eq!(last_kind(&ev), "error");
-        assert!(stored(&app).pop().unwrap().error.unwrap().contains("не дала ответа"));
+        assert!(stored(&app).pop().unwrap().error.unwrap().contains("gave no answer"));
         let _ = std::fs::remove_dir_all(dir);
     }
 
     /// Read the answer stream of the `send` handler to the end; an error of the handler — its status and text.
     async fn post(app: &Arc<App>, body: Value) -> Result<Vec<Value>, (StatusCode, String)> {
         match send(State(app.clone()), Path("ch_t".to_string()), Json(serde_json::from_value(body).unwrap())).await {
-            Err(e) => Err((e.0, e.1)),
+            Err(e) => Err((e.0, e.1.into())),
             Ok(sse) => {
                 let bytes = axum::body::to_bytes(sse.into_response().into_body(), usize::MAX).await.unwrap();
                 Ok(String::from_utf8_lossy(&bytes).lines().filter_map(|l| l.strip_prefix("data:")).filter_map(|d| serde_json::from_str(d.trim()).ok()).collect())
@@ -1163,53 +1251,135 @@ mod tests {
     /// "Retry" answers the last question again without repeating it; an edit replaces the message and everything after it.
     #[tokio::test]
     async fn regenerate_and_edit_cut_the_tail() {
-        let (app, mock, _chat, _msgs, dir) = rig(vec![ok(vec![delta("Новый ответ"), done()]), ok(vec![delta("Ответ на правку"), done()]), ok(vec![delta("Ещё раз"), done()])], &[("user", "Вопрос один"), ("assistant", "Ответ один"), ("user", "Вопрос два"), ("assistant", "")]).await;
+        let (app, mock, _chat, _msgs, dir) = rig(vec![ok(vec![delta("The new answer"), done()]), ok(vec![delta("The answer to the edit"), done()]), ok(vec![delta("Once more"), done()])], &[("user", "Question one"), ("assistant", "Answer one"), ("user", "Question two"), ("assistant", "")]).await;
         // regenerate: the failed answer goes, the question stays where it was
         let ev = post(&app, json!({ "regenerate": true, "model": "m2" })).await.unwrap();
         assert!(ev.iter().all(|e| e["kind"] != json!("user")), "no new message of the owner");
         assert_eq!(last_kind(&ev), "done");
-        assert_eq!(texts(&app), vec![pair("user", "Вопрос один"), pair("assistant", "Ответ один"), pair("user", "Вопрос два"), pair("assistant", "Новый ответ")]);
+        assert_eq!(texts(&app), vec![pair("user", "Question one"), pair("assistant", "Answer one"), pair("user", "Question two"), pair("assistant", "The new answer")]);
         assert_eq!(stored(&app)[2].id, "m3", "the question is the same message");
         assert_eq!(app.store.chat_get("ch_t").unwrap().unwrap().model, "m2", "retry with another model keeps that model");
         assert_eq!(mock.seen.lock().unwrap()[0]["messages"].as_array().unwrap().len(), 4, "system + three messages, the dropped answer is not sent");
         // edit of the first question: it and the whole tail are replaced
-        let ev = post(&app, json!({ "text": "Вопрос один, точнее", "replace_from": "m1" })).await.unwrap();
+        let ev = post(&app, json!({ "text": "Question one, more exactly", "replace_from": "m1" })).await.unwrap();
         assert_eq!(ev[0]["kind"], json!("user"));
-        assert_eq!(texts(&app), vec![pair("user", "Вопрос один, точнее"), pair("assistant", "Ответ на правку")]);
+        assert_eq!(texts(&app), vec![pair("user", "Question one, more exactly"), pair("assistant", "The answer to the edit")]);
         // nothing to regenerate / nothing to edit
         assert_eq!(post(&app, json!({ "text": "x", "replace_from": "nope" })).await.unwrap_err().0, StatusCode::NOT_FOUND);
         assert_eq!(post(&app, json!({ "text": "" })).await.unwrap_err().0, StatusCode::BAD_REQUEST);
         // a bad attachment leaves the chat as it was and free for the next message
-        assert_eq!(post(&app, json!({ "text": "с файлом", "replace_from": stored(&app)[0].id, "attachments": [{ "name": "a.txt", "data": "%%% not base64 %%%" }] })).await.unwrap_err().0, StatusCode::BAD_REQUEST);
+        assert_eq!(post(&app, json!({ "text": "with a file", "replace_from": stored(&app)[0].id, "attachments": [{ "name": "a.txt", "data": "%%% not base64 %%%" }] })).await.unwrap_err().0, StatusCode::BAD_REQUEST);
         assert_eq!(texts(&app).len(), 2, "nothing was cut");
         assert!(app.chat.busy.lock().unwrap().is_empty(), "the chat is not left busy");
         assert_eq!(last_kind(&post(&app, json!({ "regenerate": true })).await.unwrap()), "done");
-        assert_eq!(texts(&app), vec![pair("user", "Вопрос один, точнее"), pair("assistant", "Ещё раз")]);
+        assert_eq!(texts(&app), vec![pair("user", "Question one, more exactly"), pair("assistant", "Once more")]);
         let _ = std::fs::remove_dir_all(dir);
     }
 
     /// An edited message keeps the attachments left on it; the files of everything that was cut are removed.
     #[tokio::test]
     async fn edit_carries_attachments_over() {
-        let (app, _mock, chat, _msgs, dir) = rig(vec![ok(vec![delta("Первый"), done()]), ok(vec![delta("Второй"), done()])], &[]).await;
+        let (app, _mock, chat, _msgs, dir) = rig(vec![ok(vec![delta("The first"), done()]), ok(vec![delta("The second"), done()])], &[]).await;
         let b64 = |s: &str| base64::engine::general_purpose::STANDARD.encode(s);
-        post(&app, json!({ "text": "смотри", "attachments": [{ "name": "a.txt", "data": b64("alpha") }, { "name": "b.txt", "data": b64("beta") }] })).await.unwrap();
+        post(&app, json!({ "text": "look", "attachments": [{ "name": "a.txt", "data": b64("alpha") }, { "name": "b.txt", "data": b64("beta") }] })).await.unwrap();
         let first = stored(&app)[0].clone();
         let (keep, gone) = (first.attachments[0].file.clone(), first.attachments[1].file.clone());
         assert!(files_dir(&app, &chat.id).join(&keep).exists() && files_dir(&app, &chat.id).join(&gone).exists());
-        post(&app, json!({ "text": "смотри только первый", "replace_from": first.id, "keep_files": [keep], "attachments": [{ "name": "c.txt", "data": b64("gamma") }] })).await.unwrap();
+        post(&app, json!({ "text": "look at the first only", "replace_from": first.id, "keep_files": [keep], "attachments": [{ "name": "c.txt", "data": b64("gamma") }] })).await.unwrap();
         let now_first = stored(&app)[0].clone();
         assert_eq!(now_first.attachments.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), vec!["a.txt", "c.txt"]);
         assert!(files_dir(&app, &chat.id).join(&keep).exists(), "the kept file stays");
         assert!(!files_dir(&app, &chat.id).join(&gone).exists(), "the dropped file is removed");
-        assert_eq!(texts(&app), vec![pair("user", "смотри только первый"), pair("assistant", "Второй")]);
+        assert_eq!(texts(&app), vec![pair("user", "look at the first only"), pair("assistant", "The second")]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A file that is no text — a voice note, an archive, a table of the office, a text in another encoding than UTF-8 — is refused in words, and the chat is as it was. One
+    /// that stands in an old chat goes to the model as a line with its name, not as rubbish with every message; a log with a broken byte or two is a text still.
+    #[tokio::test]
+    async fn a_file_that_is_no_text_does_not_go_to_the_model() {
+        let (app, mock, chat, _msgs, dir) = rig(vec![ok(vec![delta("I have read it"), done()]), ok(vec![delta("It cannot be read"), done()])], &[("user", "Question"), ("assistant", "The answer")]).await;
+        let b64 = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
+        let voice: Vec<u8> = b"OggS\0\x02".iter().copied().chain((0..40_000u32).map(|i| (i * 7 % 251) as u8)).collect();
+        let cp1251: Vec<u8> = b"\xcf\xf0\xe8\xe2\xe5\xf2, \xec\xe8\xf0! \xc8\xf2\xee\xe3\xee: 5".to_vec();
+        for (name, mime, bytes) in [("voice.ogg", "audio/ogg", &voice), ("archive.zip", "", &b"PK\x03\x04\x14\0\0\0".to_vec()), ("1c.csv", "text/csv", &cp1251), ("notes", "", &b"\xff\xfeH\0i\0".to_vec())] {
+            let e = post(&app, json!({ "text": "What is here?", "attachments": [{ "name": "a.txt", "data": b64(b"alpha") }, { "name": name, "mime": mime, "data": b64(bytes) }] })).await.unwrap_err();
+            assert_eq!(e, (StatusCode::BAD_REQUEST, format!("The model cannot read the file “{name}”: a picture, a PDF or a UTF-8 text will do")));
+        }
+        assert!(texts(&app).len() == 2 && mock.seen.lock().unwrap().is_empty() && app.chat.busy.lock().unwrap().is_empty() && !files_dir(&app, &chat.id).exists(), "nothing was kept, nothing was asked");
+        // texts: a log with a broken byte, a file whose cut at 64 KB falls into a letter, an empty one
+        let log = [b"12:00 start\n".repeat(40).as_slice(), b"12:01 \xff\n"].concat();
+        let long = "ü".repeat(40_000);
+        post(&app, json!({ "text": "What is here?", "attachments": [{ "name": "a.log", "data": b64(&log) }, { "name": "b.txt", "data": b64(format!("x{long}").as_bytes()) }, { "name": "c.txt", "data": b64(b"") }] })).await.unwrap();
+        let asked = mock.seen.lock().unwrap()[0]["messages"].as_array().unwrap().last().unwrap()["content"].as_str().unwrap().to_string();
+        assert!(asked.contains("File “a.log”:\n```\n12:00 start") && asked.contains(&long[..1000]), "{:.300}", asked);
+        // one that stands in the chat from before
+        file_put(&app, &chat, "f_old.ogg", "audio/ogg", &voice).unwrap();
+        let old = vec![Attachment { file: "f_old.ogg".into(), name: "voice.ogg".into(), mime: "audio/ogg".into(), size: voice.len() as u64, text: String::new() }];
+        app.store.chat_msg_put(&Message { id: "m0".into(), seq: 0, attachments: old, ..stored(&app)[0].clone() }).unwrap();
+        post(&app, json!({ "text": "And still?" })).await.unwrap();
+        let first = mock.seen.lock().unwrap()[1]["messages"][1]["content"].as_str().unwrap().to_string();
+        assert_eq!(first, "Question\n\nFile \"voice.ogg\": not a text, its contents are not given.");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// What is new in a simple chat (readmarks.rs): an answer, one that broke too — not one that is being written, nor one he has stopped. He writes: what stood there
+    /// is read. An answer asked for anew has the number of the one it takes the place of, and is new all the same. An incognito chat has its mark in the memory alone,
+    /// and takes it along when it is kept; a chat deleted has none.
+    #[tokio::test]
+    async fn what_is_new_in_a_simple_chat() {
+        use crate::readmarks as rm;
+        let marks = |app: &App| rm::greeting(app)["marks"].clone();
+        let kept = |app: &App| app.store.read(|c| Ok(c.query_row("SELECT COUNT(*) FROM read_simple", [], |r| r.get::<_, i64>(0))?)).unwrap();
+        let (app, _m, _chat, _msgs, dir) = rig(vec![ok(vec![delta("Two"), done()]), ok(vec![delta("Two again"), done()]), ok(vec![delta("Beg"), sse(json!({ "error": { "message": "overloaded" } }))]), ok(vec![delta("Writing"), Act::Sleep(60_000)])], &[("user", "One?"), ("assistant", "One")]).await;
+        rm::serve(&app);
+        assert_eq!(marks(&app), json!({}), "the day of the update");
+        let read = async |v: Value| rm::post(State(app.clone()), Json(json!({ "marks": [v] }))).await.0["marks"].clone();
+        post(&app, json!({ "text": "Two?" })).await.unwrap();
+        assert_eq!(marks(&app), json!({ "s:ch_t": { "new": 1, "of": 4, "from": 2 } }));
+        assert_eq!(read(json!({ "key": "s:ch_t", "n": 4 })).await, json!({ "s:ch_t": null }));
+        post(&app, json!({ "regenerate": true })).await.unwrap();
+        assert_eq!(marks(&app), json!({ "s:ch_t": { "new": 1, "of": 4, "from": 3 } }), "he has not seen this one");
+        read(json!({ "key": "s:ch_t", "n": 4 })).await;
+        assert_eq!(read(json!({ "key": "s:ch_t", "unread": true })).await, json!({ "s:ch_t": { "new": 1, "of": 4, "from": 3, "hand": 1 } }));
+        // he writes, and what comes is no answer but its trouble: it is for him all the same
+        post(&app, json!({ "text": "Three?" })).await.unwrap();
+        assert_eq!(marks(&app), json!({ "s:ch_t": { "new": 1, "of": 6, "from": 4 } }));
+        // one that is being written, then stopped
+        let a2 = app.clone();
+        let writes = tokio::spawn(async move { post(&a2, json!({ "text": "Four?" })).await });
+        while !app.chat.busy.lock().unwrap().get("ch_t").is_some_and(|l| l.text.lock().unwrap().contains("Writing")) { tokio::time::sleep(Duration::from_millis(10)).await; }
+        // (its draft is on the disk every few seconds, as one that broke)
+        let draft = Message { id: app.chat.busy.lock().unwrap()["ch_t"].msg.clone(), chat: "ch_t".into(), seq: 8, role: "assistant".into(), text: "Writing".into(), error: Some(INTERRUPTED.into()), created_at: now(), ..Default::default() };
+        app.store.chat_msg_put(&draft).unwrap();
+        rm::simple(&app, "ch_t");
+        assert_eq!(marks(&app), json!({}));
+        let _ = stop(State(app.clone()), Path("ch_t".to_string())).await;
+        writes.await.unwrap().unwrap();
+        assert_eq!((stored(&app).pop().unwrap().error.as_deref(), marks(&app)), (Some(STOPPED), json!({})));
+        // the service has gone in the middle of one: that is news
+        app.store.chat_msg_put(&Message { id: "m9".into(), seq: 9, ..draft }).unwrap();
+        rm::serve(&app);
+        assert_eq!(marks(&app)["s:ch_t"]["new"], 1);
+        // incognito
+        let made = create(State(app.clone()), Json(serde_json::from_value(json!({ "route": "r", "model": "m", "incognito": true })).unwrap())).await.unwrap_or_else(|e| panic!("{}", e.1)).0["id"].as_str().unwrap().to_string();
+        let say = |seq: u64, role: &str| { let c = app.chat.incog.lock().unwrap()[&made].chat.clone(); push_msg(&app, &c, &Message { id: format!("i{seq}"), chat: made.clone(), seq, role: role.into(), text: "x".into(), created_at: now(), ..Default::default() }).unwrap(); rm::simple(&app, &made); };
+        let key = format!("s:{made}");
+        for (n, role) in [(1, "user"), (2, "assistant"), (3, "assistant")] { say(n, role); }
+        assert_eq!(marks(&app)[&key], json!({ "new": 2, "of": 3, "from": 0 }));
+        read(json!({ "key": key, "n": 2 })).await;
+        assert_eq!((marks(&app)[&key]["new"].clone(), kept(&app)), (json!(1), 1), "nothing of it is written down");
+        assert!(keep(State(app.clone()), Path(made.clone())).await.is_ok());
+        assert_eq!((marks(&app)[&key].clone(), kept(&app)), (json!({ "new": 1, "of": 3, "from": 2 }), 2));
+        for id in ["ch_t", &made] { assert!(delete(State(app.clone()), Path(id.to_string())).await.is_ok()); }
+        assert_eq!((marks(&app), kept(&app)), (json!({}), 0));
         let _ = std::fs::remove_dir_all(dir);
     }
 
     /// A chat deleted while its answer is being written stays deleted.
     #[tokio::test]
     async fn deleted_chat_does_not_come_back() {
-        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![delta("Пишу"), Act::Sleep(60_000)])], &[("user", "Вопрос")]).await;
+        let (app, _m, chat, msgs, dir) = rig(vec![ok(vec![delta("Writing"), Act::Sleep(60_000)])], &[("user", "Question")]).await;
         let (app2, chat2, msgs2) = (app.clone(), chat.clone(), msgs.clone());
         let h = tokio::spawn(async move { turn(&app2, &chat2, &msgs2).await });
         tokio::time::sleep(Duration::from_millis(300)).await;
@@ -1218,6 +1388,31 @@ mod tests {
         assert!(ev.iter().all(|e| e["kind"] != json!("done")), "nothing is reported as done");
         assert!(app.store.chat_get("ch_t").unwrap().is_none() && stored(&app).is_empty(), "the chat and its messages are gone");
         assert!(app.chat.busy.lock().unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The provider is called through the core with the install key; a route named to leave its place is not asked for
+    /// at all.
+    #[tokio::test]
+    async fn the_provider_is_called_through_the_core_with_the_key() {
+        let answer = format!("data: {}\n\ndata: [DONE]\n\n", json!({ "choices": [{ "delta": { "content": "ok" } }] }));
+        let core = axum::Router::new()
+            .route("/api/llm/routes/{id}/chat", axum::routing::post(move || { let a = answer.clone(); async move { axum::response::Response::builder().header("content-type", "text/event-stream").body(axum::body::Body::from(a)).unwrap() } }))
+            .fallback(crate::ids::tests::answer_any);
+        let (app, log, dir) = crate::ids::tests::app_over_keyed(core).await;
+        let chat = Chat { id: "ch_t".into(), route: "r".into(), model: "m".into(), created_at: now(), updated_at: now(), ..Default::default() };
+        app.store.chat_put(&chat).unwrap();
+        let m = Message { id: "m1".into(), chat: chat.id.clone(), seq: 1, role: "user".into(), text: "Question".into(), created_at: now(), ..Default::default() };
+        app.store.chat_msg_put(&m).unwrap();
+        let ev = turn(&app, &chat, std::slice::from_ref(&m)).await;
+        assert_eq!(last_kind(&ev), "done", "{ev:?}");
+        assert!(log.paths().iter().any(|p| p == "POST /api/llm/routes/r/chat"), "{:?}", log.paths());
+        assert!(log.unkeyed().is_empty(), "{:?}", log.unkeyed());
+        let n = log.seen().len();
+        let evil = Chat { route: "../../internal/secrets/notify:ch_1".into(), ..chat.clone() };
+        let ev = turn(&app, &evil, &[m]).await;
+        assert_eq!(last_kind(&ev), "error");
+        assert!(log.paths()[n..].iter().all(|p| !p.contains("/chat") && !p.contains("internal")), "{:?}", log.paths());
         let _ = std::fs::remove_dir_all(dir);
     }
 }

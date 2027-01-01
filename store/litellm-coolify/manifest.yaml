@@ -58,31 +58,31 @@ route:
 schema: 1
 settings:
 - env: LITELLM_LOG
-  hint: 'по умолчанию: ERROR'
+  hint: 'default: ERROR'
   label: litellm log
   options: null
   required: false
   type: text
 - env: LITELLM_MODE
-  hint: 'по умолчанию: PRODUCTION'
+  hint: 'default: PRODUCTION'
   label: litellm mode
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: litellm'
+  hint: 'default: litellm'
   label: postgres db
   options: null
   required: false
   type: text
 - env: REDIS_HOST
-  hint: 'по умолчанию: redis'
+  hint: 'default: redis'
   label: redis host
   options: null
   required: false
   type: text
 - env: REDIS_PORT
-  hint: 'по умолчанию: 6379'
+  hint: 'default: 6379'
   label: redis port
   options: null
   required: false
@@ -124,7 +124,7 @@ settings:
   required: false
   type: text
 - env: STORE_MODEL_IN_DB
-  hint: 'по умолчанию: True'
+  hint: 'default: True'
   label: store model in db
   options: null
   required: false

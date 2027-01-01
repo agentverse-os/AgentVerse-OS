@@ -23,7 +23,7 @@ login:
   user: null
 name: mailpit-coolify
 notes:
-- 'порт 1025:1025 (mailpit) не публикуется: доступ только через edge/gate'
+- 'port 1025:1025 (mailpit) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null

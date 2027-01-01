@@ -6,7 +6,7 @@
   import AppIcon, { refOf } from './AppIcon.svelte';
   import Mark from './Mark.svelte';
   import { widgets } from './widgets.svelte';
-  let { look = 'default' }: { look?: 'default' | 'umbrel' } = $props();
+  let { look = 'default' }: { look?: 'default' | 'umbrel' | 'retro' | 'crt' } = $props();
   let apps = $state<AppView[]>([]);
   let projects = $state<ProjectView[]>([]);
   async function load() { try { [apps, projects] = await Promise.all([api.apps(), api.projects()]); } catch {} }

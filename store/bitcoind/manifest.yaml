@@ -31,9 +31,9 @@ login:
   user: null
 name: bitcoind
 notes:
-- 'порт 8332:8332/tcp (bitcoind) не публикуется: доступ только через edge/gate'
-- 'порт 28332:28332/tcp (bitcoind) не публикуется: доступ только через edge/gate'
-- 'порт 28333:28333/tcp (bitcoind) не публикуется: доступ только через edge/gate'
+- 'port 8332:8332/tcp (bitcoind) is not published: access only through edge/gate'
+- 'port 28332:28332/tcp (bitcoind) is not published: access only through edge/gate'
+- 'port 28333:28333/tcp (bitcoind) is not published: access only through edge/gate'
 origin: runtipi
 provides: []
 readme: ./description.md

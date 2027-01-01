@@ -1,7 +1,6 @@
 import { defineMessages } from '../define';
 
-// Voice commands from dictation (docs/agents-ux.md §4.7, slice 69): confirmation
-// toasts
+// Voice commands from dictation: confirmation toasts
 export default defineMessages({
   en: { 'vc.sent': 'Sent', 'vc.nothingToSend': 'Nothing to send: the draft is empty', 'vc.stopped': 'Turn interrupted', 'vc.notRunning': 'Nothing is running', 'vc.allowed': 'Allowed', 'vc.denied': 'Denied', 'vc.noRequest': 'No request is waiting in this conversation', 'vc.cleared': 'Draft cleared', 'vc.noReply': 'No reply to read yet', 'vc.noWorkspace': 'No running workspace matches «{name}»', 'vc.creating': 'Creating a conversation in {ws}…', 'vc.unsupportedHere': 'That command is not available in the simple chat' },
   ru: { 'vc.sent': 'Отправлено', 'vc.nothingToSend': 'Нечего отправлять: черновик пуст', 'vc.stopped': 'Ход прерван', 'vc.notRunning': 'Сейчас ничего не идёт', 'vc.allowed': 'Разрешено', 'vc.denied': 'Отклонено', 'vc.noRequest': 'В этой беседе нет ожидающего запроса', 'vc.cleared': 'Черновик очищен', 'vc.noReply': 'Пока нечего читать', 'vc.noWorkspace': 'Нет запущенного workspace’а, похожего на «{name}»', 'vc.creating': 'Создаю беседу в {ws}…', 'vc.unsupportedHere': 'В простом чате этой команды нет' },

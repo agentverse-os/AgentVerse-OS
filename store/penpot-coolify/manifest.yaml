@@ -53,73 +53,73 @@ route:
 schema: 1
 settings:
 - env: PENPOT_FRONTEND_FLAGS
-  hint: 'по умолчанию: enable-login-with-password'
+  hint: 'default: enable-login-with-password'
   label: penpot frontend flags
   options: null
   required: false
   type: text
 - env: PENPOT_BACKEND_FLAGS
-  hint: 'по умолчанию: enable-login-with-password enable-smtp'
+  hint: 'default: enable-login-with-password enable-smtp'
   label: penpot backend flags
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: penpot'
+  hint: 'default: penpot'
   label: postgres db
   options: null
   required: false
   type: text
 - env: PENPOT_TELEMETRY_ENABLED
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: penpot telemetry enabled
   options: null
   required: false
   type: text
 - env: PENPOT_SMTP_DEFAULT_FROM
-  hint: 'по умолчанию: no-reply@example.com'
+  hint: 'default: no-reply@example.com'
   label: penpot smtp default from
   options: null
   required: false
   type: text
 - env: PENPOT_SMTP_DEFAULT_REPLY_TO
-  hint: 'по умолчанию: no-reply@example.com'
+  hint: 'default: no-reply@example.com'
   label: penpot smtp default reply to
   options: null
   required: false
   type: text
 - env: PENPOT_SMTP_HOST
-  hint: 'по умолчанию: mailpit'
+  hint: 'default: mailpit'
   label: penpot smtp host
   options: null
   required: false
   type: text
 - env: PENPOT_SMTP_PORT
-  hint: 'по умолчанию: 1025'
+  hint: 'default: 1025'
   label: penpot smtp port
   options: null
   required: false
   type: text
 - env: PENPOT_SMTP_USERNAME
-  hint: 'по умолчанию: penpot'
+  hint: 'default: penpot'
   label: penpot smtp username
   options: null
   required: false
   type: text
 - env: PENPOT_SMTP_PASSWORD
-  hint: 'по умолчанию: penpot'
+  hint: 'default: penpot'
   label: penpot smtp password
   options: null
   required: false
   type: password
 - env: PENPOT_SMTP_TLS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: penpot smtp tls
   options: null
   required: false
   type: text
 - env: PENPOT_SMTP_SSL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: penpot smtp ssl
   options: null
   required: false

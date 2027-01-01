@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Workspace git (ADR-006, the Git rendering of the card; read-only in this slice): branch and upstream, index,
-  // working tree and untracked changes with a diff on click, the latest commits. Refreshes every 15 s.
+  // Workspace git (the Git rendering of the card; read-only): branch and upstream, index, working tree and
+  // untracked changes with a diff on click, the latest commits. Refreshes every 15 s.
   import { api, type GitStatus, type GitEntry, type GitCommit } from './api';
   import { t, tn } from './i18n.svelte';
   let { project, cwd }: { project: string; cwd: string } = $props();

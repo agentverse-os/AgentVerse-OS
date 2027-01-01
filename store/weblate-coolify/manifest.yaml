@@ -54,37 +54,37 @@ route:
 schema: 1
 settings:
 - env: WEBLATE_ADMIN_NAME
-  hint: 'по умолчанию: Admin'
+  hint: 'default: Admin'
   label: weblate admin name
   options: null
   required: false
   type: text
 - env: WEBLATE_ADMIN_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: weblate admin email
   options: null
   required: false
   type: text
 - env: WEBLATE_SERVER_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: weblate server email
   options: null
   required: false
   type: text
 - env: WEBLATE_DEFAULT_FROM_EMAIL
-  hint: 'по умолчанию: admin@example.com'
+  hint: 'default: admin@example.com'
   label: weblate default from email
   options: null
   required: false
   type: text
 - env: WEBLATE_EMAIL_HOST
-  hint: 'по умолчанию: localhost'
+  hint: 'default: localhost'
   label: weblate email host
   options: null
   required: false
   type: text
 - env: WEBLATE_EMAIL_PORT
-  hint: 'по умолчанию: 587'
+  hint: 'default: 587'
   label: weblate email port
   options: null
   required: false
@@ -102,19 +102,19 @@ settings:
   required: false
   type: password
 - env: WEBLATE_EMAIL_USE_TLS
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: weblate email use tls
   options: null
   required: false
   type: text
 - env: WEBLATE_EMAIL_USE_SSL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: weblate email use ssl
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: weblate'
+  hint: 'default: weblate'
   label: postgres db
   options: null
   required: false

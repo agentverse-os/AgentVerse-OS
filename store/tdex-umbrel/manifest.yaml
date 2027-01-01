@@ -28,7 +28,7 @@ login:
   user: null
 name: tdex-umbrel
 notes:
-- 'порт ${APP_TDEX_PORT}:${APP_TDEX_PORT} (tdexd) не публикуется: доступ только через edge/gate'
+- 'port ${APP_TDEX_PORT}:${APP_TDEX_PORT} (tdexd) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
@@ -39,13 +39,13 @@ route:
 schema: 1
 settings:
 - env: APP_TDEX_DAEMON_HIDDEN_SERVICE
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: app tdex daemon hidden service
   options: null
   required: false
   type: text
 - env: TOR_DATA_DIR
-  hint: переменная каталога Umbrel без значения по умолчанию
+  hint: a variable of the Umbrel catalog with no default value
   label: tor data dir
   options: null
   required: false

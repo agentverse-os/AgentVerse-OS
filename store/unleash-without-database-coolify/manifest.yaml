@@ -44,7 +44,7 @@ settings:
   required: false
   type: text
 - env: DATABASE_SSL
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: database ssl
   options: null
   required: false

@@ -58,13 +58,13 @@ settings:
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: calendso'
+  hint: 'default: calendso'
   label: postgres db
   options: null
   required: false
   type: text
 - env: DATABASE_HOST
-  hint: 'по умолчанию: postgresql'
+  hint: 'default: postgresql'
   label: database host
   options: null
   required: false

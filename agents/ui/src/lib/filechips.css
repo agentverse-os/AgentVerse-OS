@@ -1,0 +1,35 @@
+/* A file as it stands in a message, in a room of the bots and in a chat of a workspace: `.rc-file` — in the field, `.rl-file` — in the feed (FileChips.svelte).
+   Behind app.css, tokens of the app alone. How they stand among the other things there is for the rooms to say (rooms/files.css), and for the chats — below. */
+.rl-files { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 7px; }
+.rl-file { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 9px; align-items: center; min-height: 44px; max-width: 100%; padding: 5px 10px 5px 7px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-3); color: var(--fg-1); line-height: 1.3; text-align: left; }
+:is(.rl-file, .rc-file) > i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--bg-4); color: var(--fg-2); }
+/* (`> span >`: the small words of a message of a room have a rule of their own, which comes later) */
+:is(.rl-file, .rc-file) > span > b { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; } :is(.rl-file, .rc-file) > span > small { display: block; margin: 0; text-align: left; font-size: 12px; line-height: 1.3; color: var(--fg-3); } .rl-file > svg { color: var(--fg-3); }
+a.rl-file { text-decoration: none !important; } @media (hover: hover) { a.rl-file:hover { border-color: var(--line-3); } a.rl-file:hover > svg { color: var(--fg-1); } }
+.rl-file.gone { border-style: dashed; background: transparent; color: var(--fg-3); }
+.rc-file { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 9px; align-items: center; flex: 1 1 100%; min-height: 44px; padding: 5px 4px 5px 7px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-3); line-height: 1.3; }
+.rc-file.no { border-color: var(--bad); background: var(--bad-soft); } .rc-file.no > span > small { color: var(--bad-text); }
+.rc-file > .x { width: 44px; height: 44px; min-width: 44px !important; min-height: 44px !important; margin: -5px -4px -5px 0; padding: 0; border: 0; background: transparent; font-size: 17px; line-height: 1; color: var(--fg-2); }
+
+/* ---------- the field of a chat (ChatFiles.svelte) */
+.cf-field { display: flex; flex-wrap: wrap; flex: none; gap: 6px; padding: 2px; max-height: 190px; overflow: hidden auto; overscroll-behavior: contain; } .cf-field small { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; } .cf-field b { unicode-bidi: isolate; }
+/* (what does not fit stands before everything: it is what he is to find, and the message waits for it) */
+.cf-field > .rc-file { min-width: 0; overflow: hidden; } .cf-field > .rc-file.no { order: -1; }
+/* how much of it is on the host: a line along its lower edge */
+.cf-far { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line-2); } .cf-far > i { display: block; height: 100%; background: var(--accent); } .cf-far.still > i { background: var(--fg-3); }
+/* while he types on a phone, on a low screen, in a card of the canvas: two of them, and of the third as much as says that there are more; the smallest phone has room for one between its bars and the words */
+:root:is([data-kbd], [data-short]) .cf-field, .card .cf-field { max-height: clamp(50px, calc(var(--app-h, 100dvh) - 340px), 122px); } /* (pictures stand beside them, or the message that waits) */ :root:is([data-kbd], [data-short]) .cf-field.tight { max-height: clamp(50px, calc(var(--app-h, 100dvh) - 404px), 122px); } :root[data-kbd][data-short] .cf-field, .chat[data-side-lower] .cf-field { max-height: 74px; }
+@container composer (min-width: 560px) { .cf-field > .rc-file { flex: 1 1 240px; max-width: calc(50% - 3px); } }
+/* the message waits for them: its words, for the field is free for the next */
+.cf-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: 1px; font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; unicode-bidi: isolate; } :root:is([data-kbd], [data-short]) .cf-said, .card .cf-said { -webkit-line-clamp: 1; } @container composer (max-width: 345px) { :root[data-kbd] .cf-said { display: none; } }
+.composer-notice.cf-wait { flex-wrap: wrap; color: var(--fg-1); background: var(--accent-soft); line-height: 1.4; } .composer-notice.cf-wait > span { flex: 1 1 200px; font-variant-numeric: tabular-nums; } /* (one button stands beside the words on the narrowest phone too: it is what he may be looking for) */ .composer-notice.cf-wait:not(.stands) > span:not(.cf-acts) { flex-basis: 120px; } .composer-notice.cf-wait > .cf-acts { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; margin-left: auto; }
+.composer-notice.cf-wait > svg { flex: none; color: var(--accent-text); } .composer-notice.cf-wait.stands { background: var(--warn-soft); } .composer-notice.cf-wait.stands > svg { color: var(--warn-text); }
+.composer-error.cf-no { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .composer-error.cf-no > span { flex: 1 1 200px; min-width: 0; } .composer-error.cf-no > button { flex: none; margin-left: auto; }
+
+/* ---------- the feed of a chat, its queue, a card of a bot's inbox (SentFiles.svelte) */
+.cf-sent { min-width: min(220px, 100%); } .cf-sent > .rl-files { margin: 0; } .txt + .cf-sent { margin-top: 7px; } .cf-sent b { unicode-bidi: isolate; }
+.rl-file > .cf-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cf-spin .8s linear infinite; } @keyframes cf-spin { to { transform: rotate(360deg); } }
+/* (…where a message has one line: the names alone, in a line of their own) */
+.cf-names { display: flex; flex-wrap: wrap; flex: none; gap: 2px 10px; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--fg-2); } .cf-names > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.cf-names svg { flex: none; color: var(--fg-3); } .cf-names b { font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; } /* (under the line of a queued message, whose buttons stay in it) */
+.qcard:has(> .cf-names) { flex-wrap: wrap; } .qcard > .cf-names { flex: 1 1 100%; order: 1; }

@@ -31,7 +31,7 @@ login:
   user: jvb
 name: jitsi-coolify
 notes:
-- 'порт 10000:10000/udp (jvb) не публикуется: доступ только через edge/gate'
+- 'port 10000:10000/udp (jvb) is not published: access only through edge/gate'
 origin: coolify
 provides: []
 readme: null
@@ -42,7 +42,7 @@ route:
 schema: 1
 settings:
 - env: LOG_LEVEL
-  hint: 'по умолчанию: info'
+  hint: 'default: info'
   label: log level
   options: null
   required: false
@@ -54,7 +54,7 @@ settings:
   required: false
   type: text
 - env: JVB_STUN_SERVERS
-  hint: 'по умолчанию: stun.l.google.com:19302'
+  hint: 'default: stun.l.google.com:19302'
   label: jvb stun servers
   options: null
   required: false

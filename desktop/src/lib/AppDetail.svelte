@@ -1,9 +1,9 @@
 <script lang="ts">
   import { api, type AppView } from './api';
   import { wm } from './windows.svelte';
-  import { sourceOf, iconOf, isImg, titleOf, openUrl, descOf, reasonOf } from './store-utils';
+  import { sourceOf, iconOf, isImg, titleOf, openUrl, descOf, reasonOf, said } from './store-utils';
   import { marked } from 'marked';
-  import DOMPurify from 'dompurify';
+  import { foreignHtml } from './foreign-html';
   import Dropdown from './Dropdown.svelte';
   let { name, initialTab }: { name: string; initialTab?: string } = $props();
   import AccessPanel from './AccessPanel.svelte';
@@ -13,6 +13,12 @@
   import { needsOf } from './access';
   import { toast } from './toast.svelte';
   import { t, fmt } from './i18n.svelte';
+  import HostAccessPanel from './HostAccessPanel.svelte';
+  import HostAccessDialog from './HostAccessDialog.svelte';
+  import { Consent } from './consent.svelte';
+  import { knowsPassport, badgeOf, blockingOf, consentItems, itemsOf } from './hostAccess';
+  // host access: asked before an install, and again when the core refuses a change that would deploy
+  const consent = new Consent();
   let removing = $state(false);
   let app = $state<AppView | null>(null);
   let error = $state('');
@@ -20,6 +26,18 @@
   let busy = $state('');
   let logs = $state('');
   let readme = $state('');
+  // The README box scrolls sideways only while something in it (a wide table, a long line) is wider than the box: a scroll
+  // container keeps its children's margins inside itself, so an ordinary README, with nothing wide, keeps the spacing it
+  // always had (its first heading's and last paragraph's margins merge with the tab bar's and the facts').
+  let readmeBox = $state<HTMLElement | null>(null);
+  let readmeWide = $state(false);
+  $effect(() => {
+    const el = readmeBox; void readme;
+    if (!el) return;
+    const fit = () => { readmeWide = el.scrollWidth > el.clientWidth + 1; };
+    const ro = new ResizeObserver(fit); ro.observe(el); fit();
+    return () => ro.disconnect();
+  });
   let form = $state<Record<string, string>>({});
   let shot = $state<number | null>(null);
   let tab = $state<'about' | 'settings' | 'config' | 'tech' | 'links' | 'snapshots'>('about');
@@ -35,14 +53,23 @@
   async function load() {
     try {
       const all = await api.apps(); app = all.find(a => a.name === name) ?? null; others = all.filter(a => a.installed && a.name !== name);
-      if (app) { form = { ...app.settings_values }; if (app.manifest.readme && !readme) readme = DOMPurify.sanitize(await marked.parse(await api.readme(name), { async: false }) as string); }
+      if (app) { form = { ...app.settings_values }; if (app.manifest.readme && !readme) readme = foreignHtml(await marked.parse(await api.readme(name), { async: false }) as string); }
       else error = t('app.notFound', { name });
     } catch (e) { error = e instanceof Error ? e.message : String(e); }
   }
   $effect(() => { load(); });
   // the request result (AppView) is applied at once — a full load() re-reads the whole catalog and arrives seconds
   // later
-  async function run(label: string, f: () => Promise<unknown>) { busy = label; try { const r = await f(); if (r && typeof r === 'object' && 'manifest' in r) { app = r as AppView; form = { ...app.settings_values }; } error = ''; } catch (e) { error = e instanceof Error ? e.message : String(e); } finally { busy = ''; await load(); } }
+  // a change the core refuses with 409 host_access_required asks the owner and runs once more (consent.guard); cancelled — nothing changed
+  async function run(label: string, f: () => Promise<unknown>) { busy = label; try { const r = app ? await consent.guard(app, titleOf(app), f) : await f(); if (r && typeof r === 'object' && 'manifest' in r) { app = r as AppView; form = { ...app.settings_values }; } error = ''; } catch (e) { error = e instanceof Error ? e.message : String(e); } finally { busy = ''; await load(); } }
+  /** Install from the window: what still needs the owner's consent is asked first (before the settings wizard too). */
+  async function install() {
+    if (!app) return;
+    const block = blockingOf(app);
+    if (block.length) { const v = await consent.ask(app, titleOf(app), consentItems(app, block), 'install'); if (!v) return; app = v; }
+    if (app.manifest.settings.some(s => s.required)) { installing = true; return; }
+    run(t('app.busyInstall'), () => toast.track(t('app.installingTitle', { title: titleOf(app!) }), progress => api.installWait(name, s => { busy = s; progress(s); }), v => { wm.openSys('appready', { name }, `${t('sys.appready')} · ${titleOf(v)}`); return { text: t('app.installedBadge'), action: { label: t('common.open'), run: () => open(v) } }; }));
+  }
   function open(a: AppView) { if (!a.url) return; if (a.manifest.route.open === 'iframe') wm.open(`app:${a.name}`, titleOf(a), openUrl(a), iconOf(a)); else window.open(openUrl(a), '_blank', 'noopener'); }
   function key(e: KeyboardEvent) {
     const cur = shot; if (cur === null || !app) return;
@@ -65,7 +92,8 @@
   </div>
 {/if}
 {#if removing && app}<RemoveDialog {app} onclose={() => removing = false} onstart={(_, label) => busy = label} ondone={() => { removing = false; busy = ''; load(); }} />{/if}
-{#if installing && app}<InstallDialog {app} onclose={() => installing = false} ondone={(v) => { installing = false; app = v; wm.openSys('appready', { name }, `${t('sys.appready')} · ${titleOf(v)}`); load(); }} />{/if}
+{#if installing && app}<InstallDialog {app} guard={(f) => consent.guard(app!, titleOf(app!), f, 'install')} onclose={() => installing = false} ondone={(v) => { installing = false; app = v; wm.openSys('appready', { name }, `${t('sys.appready')} · ${titleOf(v)}`); load(); }} />{/if}
+{#if consent.req}<HostAccessDialog req={consent.req} />{/if}
 {#if app}
   {@const src = sourceOf(app)}
   {@const ic = iconOf(app)}
@@ -84,7 +112,9 @@
         {#if app.manifest.type === 'external'}<span class="badge" title={t('app.externalHint')}>{t('app.external')}</span>{/if}
         {#if app.manifest.provides.length}<span class="badge ok">provides {app.manifest.provides.join(', ')}</span>{/if}
         {#if app.manifest.requires.length}<span class="badge warn">requires {app.manifest.requires.join(', ')}</span>{/if}
-        {#if app.manifest.host_docker_socket}<span class="badge warn" title={t('app.dockerSock')}>docker.sock</span>{/if}
+        {#if knowsPassport(app)}{@const hb = badgeOf(app)}{#if hb}<span class="badge {hb.cls} hacc-badge" title={hb.title}>{hb.label}</span>{/if}
+        {:else if app.manifest.host_docker_socket}<span class="badge warn" title={t('app.dockerSock')}>docker.sock</span>{/if}
+        {#if app.catalog_broken}<span class="badge warn" title={t('hostAccess.catalogBrokenHint')}>{t('hostAccess.catalogBroken')}</span>{/if}
       </div>
       {#if app.installed}
         <div class="accessbox"><AccessPanel {app} compact manage onchange={(v) => { app = v; form = { ...v.settings_values }; }} /></div>
@@ -101,7 +131,7 @@
           {/if}
           <button class="danger" disabled={!!busy} onclick={() => removing = true}>{#if busy}<span class="spin"></span> {busy}{:else}{t('app.remove')}{/if}</button>
         {:else}
-          <button class="primary" disabled={!!busy} onclick={() => { if (app!.manifest.settings.some(s => s.required)) { installing = true; } else { run(t('app.busyInstall'), () => toast.track(t('app.installingTitle', { title: titleOf(app!) }), progress => api.installWait(name, s => { busy = s; progress(s); }), v => { wm.openSys('appready', { name }, `${t('sys.appready')} · ${titleOf(v)}`); return { text: t('app.installedBadge'), action: { label: t('common.open'), run: () => open(v) } }; })); } }}>{busy || t('common.install')}</button>
+          <button class="primary" disabled={!!busy} onclick={install}>{busy || t('common.install')}</button>
           {#if app.manifest.settings.length}<button onclick={() => tab = 'settings'}>{t('app.configureFirst')}</button>{/if}
         {/if}
       </div>
@@ -132,7 +162,8 @@
   </nav>
 
   {#if tab === 'about'}
-    {#if readme}<div class="readme">{@html readme}</div>{:else}<div class="muted">{t('app.noReadme')}</div>{/if}
+    {#if itemsOf(app).length || app.docker_access?.mode === 'read'}<HostAccessPanel {app} {busy} {run} {consent} onchange={(v) => { app = v; form = { ...v.settings_values }; }} />{/if}
+    {#if readme}<div class="readme" class:wide={readmeWide} bind:this={readmeBox}>{@html readme}</div>{:else}<div class="muted">{t('app.noReadme')}</div>{/if}
     <dl class="facts">
       {#if app.manifest.upstream?.author}<dt>{t('app.author')}</dt><dd>{app.manifest.upstream.author}</dd>{/if}
       {#if app.manifest.website}<dt>{t('app.website')}</dt><dd><a href={app.manifest.website} target="_blank" rel="noopener">{app.manifest.website}</a></dd>{/if}
@@ -145,9 +176,9 @@
     <div class="settings">
       {#each app.manifest.settings as f}
         <label class="setting">
-          <span>{f.label ?? f.env} <span class="muted">{f.env}{f.required ? ' *' : ''}</span></span>
+          <span>{said(app, f.label) || f.env} <span class="muted">{f.env}{f.required ? ' *' : ''}</span></span>
           {#if f.type === 'boolean'}<Dropdown bind:value={form[f.env]} options={[{ value: 'true', label: t('app.optYes') }, { value: 'false', label: t('app.optNo') }]} />
-          {:else if f.options?.length}<Dropdown bind:value={form[f.env]} options={f.options.map(o => ({ value: o.value, label: o.label }))} />
+          {:else if f.options?.length}<Dropdown bind:value={form[f.env]} options={f.options.map(o => ({ value: o.value, label: said(app!, o.label) }))} />
           {:else}
             <span class="row" style="gap:4px">
               <input style="flex:1" type={(f.type === 'password' || f.type === 'random') && !revealed[f.env] ? 'password' : f.type === 'number' ? 'number' : 'text'} bind:value={form[f.env]} placeholder={f.type} />
@@ -156,7 +187,7 @@
                 <button type="button" title={t('app.copyTitle')} onclick={async () => { let v = form[f.env]; if (v === '••••••') { v = (await api.reveal(name, f.env)).value; } navigator.clipboard?.writeText(v); }}>⧉</button>
               {/if}
             </span>{/if}
-          {#if f.hint}<span class="muted hint">{f.hint}</span>{/if}
+          {#if f.hint}<span class="muted hint">{said(app, f.hint)}</span>{/if}
         </label>
       {/each}
     </div>
@@ -221,7 +252,7 @@
       {#if app.granted_to.length}<dt>{t('app.grantedTo')}</dt><dd>{app.granted_to.join(', ')}</dd>{/if}
       <dt>{t('app.manifest')}</dt><dd><code>store/{app.name}/manifest.yaml</code> · origin {app.manifest.origin}</dd>
     </dl>
-    {#each app.manifest.notes as n}<div class="muted">· {n}</div>{/each}
+    {#each app.manifest.notes as n}<div class="muted">· {said(app, n)}</div>{/each}
     {#if logs}<h3 style="margin-top: 12px;">{t('app.logs')}</h3><pre>{logs}</pre>{/if}
   {/if}
 {:else if !error}
@@ -246,8 +277,11 @@
   .tabs { display: flex; gap: 4px; margin: 14px 0 10px; border-bottom: 1px solid var(--line); }
   .tabs button { background: transparent; border-color: transparent; border-radius: var(--r-sm) var(--r-sm) 0 0; color: var(--muted); }
   .tabs button.active { color: var(--ink); border-color: var(--line); border-bottom-color: var(--panel); background: var(--panel-2); }
-  .readme { font-size: .95rem; line-height: 1.55; overflow-wrap: anywhere; }
-  .readme :global(img) { max-width: 100%; border-radius: var(--r-sm); }
+  /* the README is foreign HTML (foreign-html.ts): what is wider than the box (a table, a long line) scrolls inside it, the
+     window never scrolls sideways (`.wide` — see readmeWide) */
+  .readme { font-size: .95rem; line-height: 1.55; overflow-wrap: anywhere; min-width: 0; }
+  .readme.wide { overflow-x: auto; }
+  .readme :global(img) { max-width: 100%; height: auto; border-radius: var(--r-sm); }
   .readme :global(h1), .readme :global(h2), .readme :global(h3) { font-size: 1.05rem; margin: 12px 0 6px; }
   .readme :global(pre) { white-space: pre-wrap; }
   .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 12px 0 0; font-size: .9rem; }

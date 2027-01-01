@@ -39,13 +39,13 @@ route:
 schema: 1
 settings:
 - env: TAG
-  hint: 'по умолчанию: 1.46.0'
+  hint: 'default: 1.46.0'
   label: tag
   options: null
   required: false
   type: text
 - env: POSTGRES_DB
-  hint: 'по умолчанию: logto'
+  hint: 'default: logto'
   label: postgres db
   options: null
   required: false

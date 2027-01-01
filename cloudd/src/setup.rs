@@ -1,7 +1,6 @@
-//! First-run wizard (docs/first-run.md): Tailscale state on the host, the Entry Point address and its
-//! certificate, switching the core to the node's MagicDNS name, the "setup done" mark. The source of truth about
-//! Tailscale is the CLI `tailscale status --json` (cloudd runs as root, so it starts the `tailscale login`
-//! sign-in itself too).
+//! First-run wizard: Tailscale state on the host, the Entry Point address and its certificate, switching the
+//! core to the node's MagicDNS name, the "setup done" mark. The source of truth about Tailscale is the CLI
+//! `tailscale status --json` (cloudd runs as root, so it starts the `tailscale login` sign-in itself too).
 
 use crate::service::Service;
 use crate::store;
@@ -122,7 +121,7 @@ pub fn parse_status(json: &str) -> TailscaleInfo {
 /// External command with a time limit.
 pub(crate) async fn run(cmd: &str, args: &[&str], timeout: Duration) -> Result<std::process::Output> {
     let fut = tokio::process::Command::new(cmd).args(args).stdin(std::process::Stdio::null()).kill_on_drop(true).output();
-    tokio::time::timeout(timeout, fut).await.map_err(|_| anyhow::anyhow!("{cmd} {}: не ответил за {} с", args.join(" "), timeout.as_secs()))?.with_context(|| format!("{cmd} {}", args.join(" ")))
+    tokio::time::timeout(timeout, fut).await.map_err(|_| anyhow::anyhow!(said!("{cmd} {}: did not answer in {} s", args.join(" "), timeout.as_secs())))?.with_context(|| format!("{cmd} {}", args.join(" ")))
 }
 
 pub async fn tailscale_status() -> TailscaleInfo {
@@ -146,28 +145,87 @@ pub async fn tailscale_status() -> TailscaleInfo {
     }
 }
 
-/// `KEY=value` in an env file: replace the first line with the key or append at the end; comments and order are
-/// preserved.
+/// `KEY=value` in an env file: the first line with the key is replaced and any later one dropped, or a line is added at the
+/// end; every other line — comments, order, line ends — stays byte for byte. Exactly one line is left for the key — a later
+/// duplicate would win (systemd's `EnvironmentFile`, `config::load_env_file`) over the value written here.
 pub fn env_file_set(text: &str, pairs: &[(&str, &str)]) -> String {
-    let mut lines: Vec<String> = text.lines().map(String::from).collect();
+    let mut lines: Vec<String> = text.split_inclusive('\n').map(String::from).collect();
     for (k, v) in pairs {
-        let line = format!("{k}={v}");
-        match lines.iter().position(|l| l.trim_start().starts_with(&format!("{k}="))) {
-            Some(i) => lines[i] = line,
-            None => lines.push(line),
+        // `KEY = value` is the same key to both readers
+        let has = |l: &String| l.split_once('=').is_some_and(|(key, _)| key.trim() == *k);
+        match lines.iter().position(has) {
+            Some(i) => {
+                let end = &lines[i][lines[i].trim_end_matches(['\r', '\n']).len()..];
+                lines[i] = format!("{k}={v}{end}");
+                let mut n = 0;
+                lines.retain(|l| { n += 1; n <= i + 1 || !has(l) });
+            }
+            None => {
+                if let Some(last) = lines.last_mut().filter(|l| !l.ends_with('\n')) { last.push('\n'); }
+                lines.push(format!("{k}={v}\n"));
+            }
         }
     }
-    let mut out = lines.join("\n");
-    out.push('\n');
-    out
+    lines.concat()
+}
+
+/// `text` in the place of the file `path`: written beside it and renamed over it, so that whoever reads it — or a power cut —
+/// finds the old file or the new one, never half of one. `like` — whose rights and owner it gets; without it a new file
+/// that everybody may read.
+pub(crate) fn replace_file(path: &Path, text: &str, like: Option<&std::fs::Metadata>) -> Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+    let name = path.file_name().with_context(|| said!("{}: not a file", path.display()))?.to_string_lossy().into_owned();
+    let beside = path.with_file_name(format!(".{name}.{}", uuid::Uuid::new_v4().simple()));
+    let put = || -> std::io::Result<()> {
+        // nobody else reads it while its rights are not set yet: it may hold keys
+        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&beside)?;
+        f.write_all(text.as_bytes())?;
+        let mode = match like {
+            Some(m) => {
+                let own = f.metadata()?;
+                if (own.uid(), own.gid()) != (m.uid(), m.gid()) { std::os::unix::fs::chown(&beside, Some(m.uid()), Some(m.gid()))?; }
+                m.mode() & 0o7777
+            }
+            None => 0o644,
+        };
+        f.set_permissions(std::fs::Permissions::from_mode(mode))?;
+        f.sync_all()?;
+        std::fs::rename(&beside, path)
+    };
+    put().map_err(|e| { let _ = std::fs::remove_file(&beside); e }).with_context(|| said!("writing {}", path.display()))
+}
+
+/// One change of the file of the environment at a time: whoever comes next waits here until what is returned is gone. The lock
+/// is that of the file's directory — the file itself is another one after every change.
+pub(crate) fn env_file_hold(path: &Path) -> Result<std::fs::File> {
+    let path = std::fs::canonicalize(path).with_context(|| said!("environment file {}", path.display()))?;
+    let dir = path.parent().unwrap_or(Path::new("/"));
+    let held = std::fs::File::open(dir).with_context(|| said!("directory {}", dir.display()))?;
+    held.lock().with_context(|| said!("directory {}", dir.display()))?;
+    Ok(held)
+}
+
+/// `KEY=value` written into the file of the environment for good (`cloudd ws-net keep`): the other lines and the rights of
+/// the file stay as they are, a copy of the file as it was stays beside it, with the same rights (it holds the same keys) —
+/// one copy, of the last time. Returns its path. On any error the file is as it was.
+pub fn env_file_keep(path: &Path, key: &str, value: &str, copy: &str) -> Result<std::path::PathBuf> {
+    // a link stays a link: what it points to is replaced
+    let path = std::fs::canonicalize(path).with_context(|| said!("environment file {}", path.display()))?;
+    let text = std::fs::read_to_string(&path).with_context(|| said!("reading {}", path.display()))?;
+    let like = std::fs::metadata(&path).with_context(|| said!("reading {}", path.display()))?;
+    let copy = path.with_file_name(format!("{}.{copy}", path.file_name().unwrap_or_default().to_string_lossy()));
+    replace_file(&copy, &text, Some(&like)).context(said!("the copy of the environment file was not made"))?;
+    replace_file(&path, &env_file_set(&text, &[(key, value)]), Some(&like))?;
+    Ok(copy)
 }
 
 fn write_env_file(path: &Path, text: &str) -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let tmp = path.with_extension("env.tmp");
-    std::fs::write(&tmp, text).with_context(|| format!("запись {}", tmp.display()))?;
+    std::fs::write(&tmp, text).with_context(|| said!("writing {}", tmp.display()))?;
     std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("замена {}", path.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| said!("replacing {}", path.display()))?;
     Ok(())
 }
 
@@ -248,7 +306,7 @@ impl Service {
 
     pub fn setup_set_done(&self, done: bool) -> Result<()> {
         self.store.put_kv(DONE_KEY, &serde_json::json!(done))?;
-        self.store.event("setup", "wizard", if done { "первый запуск завершён" } else { "мастер первого запуска открыт заново" })?;
+        self.store.event("setup", "wizard", if done { t!("the first run is complete") } else { t!("the first-run wizard was opened again") })?;
         Ok(())
     }
 
@@ -257,12 +315,12 @@ impl Service {
     pub async fn tailscale_login(&self) -> Result<TailscaleInfo> {
         let ts = tailscale_status().await;
         match ts.state.as_str() {
-            "Missing" => bail!("tailscale не установлен на хосте: sudo bootstrap/install.sh tailscale"),
+            "Missing" => bail!(said!("there is no tailscale on the host: sudo bootstrap/install.sh tailscale")),
             "Running" => return Ok(ts),
             "Stopped" => {
                 let out = run("tailscale", &["up", "--timeout", "30s"], Duration::from_secs(40)).await?;
                 if !out.status.success() { bail!("tailscale up: {}", String::from_utf8_lossy(&out.stderr).trim()); }
-                self.store.event("setup", "tailscale", "узел включён (tailscale up)")?;
+                self.store.event("setup", "tailscale", t!("the node is switched on (tailscale up)"))?;
                 return Ok(tailscale_status().await);
             }
             _ => {}
@@ -274,7 +332,7 @@ impl Service {
             let log = std::fs::File::create(self.cfg.state_dir.join("tailscale-login.log"))?;
             let err = log.try_clone()?;
             tokio::process::Command::new("tailscale").args(["login", "--timeout", "30m"]).stdin(std::process::Stdio::null()).stdout(log).stderr(err).spawn().context("tailscale login")?;
-            self.store.event("setup", "tailscale", "запрошена ссылка для входа в Tailscale")?;
+            self.store.event("setup", "tailscale", t!("a link to sign in to Tailscale was requested"))?;
         }
         for _ in 0..20 {
             tokio::time::sleep(Duration::from_millis(500)).await;
@@ -290,11 +348,11 @@ impl Service {
     pub async fn setup_switch_host(&self, host: &str) -> Result<SwitchResult> {
         let ts = tailscale_status().await;
         let host = host.trim().trim_end_matches('.').to_lowercase();
-        let Some(dns) = ts.dns_name.clone() else { bail!("Tailscale ещё не выдал имя узла: авторизуйте узел и повторите") };
-        if host != dns { bail!("имя {host} не совпадает с MagicDNS-именем узла {dns}") }
-        if !ts.https_certs { bail!("в tailnet выключены HTTPS Certificates: включите их в админке Tailscale (DNS → HTTPS Certificates) и повторите") }
+        let Some(dns) = ts.dns_name.clone() else { bail!(said!("Tailscale has not given a name to the node yet: authorize the node and try again")) };
+        if host != dns { bail!(said!("the name {host} does not match the MagicDNS name of the node {dns}")) }
+        if !ts.https_certs { bail!(said!("HTTPS Certificates are off in the tailnet: turn them on in the Tailscale admin console (DNS → HTTPS Certificates) and try again")) }
         let path = crate::config::env_file_path();
-        let text = std::fs::read_to_string(&path).with_context(|| format!("чтение {}", path.display()))?;
+        let text = std::fs::read_to_string(&path).with_context(|| said!("reading {}", path.display()))?;
         let old = self.cfg.edge_host.clone();
         let mut alt: Vec<String> = self.cfg.edge_alt_hosts.clone();
         if old != host && !alt.contains(&old) { alt.push(old.clone()); }
@@ -302,8 +360,8 @@ impl Service {
         let alt_s = alt.join(",");
         let new_text = env_file_set(&text, &[("CLOUDD_EDGE_HOST", host.as_str()), ("CLOUDD_TLS_INTERNAL", "false"), ("CLOUDD_EDGE_ALT_HOSTS", alt_s.as_str())]);
         write_env_file(&path, &new_text)?;
-        self.store.event("setup", "edge", &format!("адрес ядра {old} → {host}, запасные входы {alt_s}; перезапуск cloudd"))?;
-        self.schedule_restart(false)?;
+        self.store.event("setup", "edge", &t!("core address {old} → {host}, fallback addresses {alt_s}; restarting cloudd"))?;
+        self.schedule_restart(None)?;
         Ok(SwitchResult { url: format!("https://{host}/"), host, alt_hosts: alt, restart_in_s: 3 })
     }
 }

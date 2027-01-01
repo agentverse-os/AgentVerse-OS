@@ -59,7 +59,7 @@ settings:
   required: false
   type: password
 - env: TELEMETRY_OPTIN
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: telemetry optin
   options: null
   required: false

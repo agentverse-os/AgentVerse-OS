@@ -1,5 +1,4 @@
-# The network is created by cloudd and marked external (ADR-005, decision 3); ports are not
-# published outside.
+# The network is created by cloudd and marked external; ports are not published outside.
 services:
   whoami:
     image: traefik/whoami:v1.12.0

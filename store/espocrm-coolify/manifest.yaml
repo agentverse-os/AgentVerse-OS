@@ -43,13 +43,13 @@ route:
 schema: 1
 settings:
 - env: ESPOCRM_ADMIN_USERNAME
-  hint: 'по умолчанию: admin'
+  hint: 'default: admin'
   label: espocrm admin username
   options: null
   required: false
   type: text
 - env: MARIADB_DATABASE
-  hint: 'по умолчанию: espocrm'
+  hint: 'default: espocrm'
   label: mariadb database
   options: null
   required: false

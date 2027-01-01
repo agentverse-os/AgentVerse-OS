@@ -72,7 +72,7 @@ case "$cmd" in
     esac
     if [[ -n "$auth_key" ]]; then set_state Running; echo "Success."; exit 0; fi
     echo "To authenticate, visit: $AUTH_URL"
-    (( qr )) && printf '\n[QR-код ссылки — заглушка шима]\n\n'
+    (( qr )) && printf '\n[the QR code of the link — a stand-in of the shim]\n\n'
     if [[ -f "$TS_FAKE_DIR/auth_after" ]]; then
       after="$(cat "$TS_FAKE_DIR/auth_after")"
       if [[ -z "$timeout_s" || "$timeout_s" == 0 ]] || (( after <= timeout_s )); then
@@ -94,7 +94,7 @@ case "$cmd" in
     ;;
 
   *)
-    echo "fake tailscale: команда «$cmd» не поддерживается шимом" >&2
+    echo "fake tailscale: the shim does not know the command '$cmd'" >&2
     exit 2
     ;;
 esac

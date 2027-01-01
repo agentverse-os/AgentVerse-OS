@@ -27,8 +27,8 @@ login:
   user: null
 name: bitmagnet-umbrel
 notes:
-- 'порт 3336:3334/tcp (bitmagnet) не публикуется: доступ только через edge/gate'
-- 'порт 3336:3334/udp (bitmagnet) не публикуется: доступ только через edge/gate'
+- 'port 3336:3334/tcp (bitmagnet) is not published: access only through edge/gate'
+- 'port 3336:3334/udp (bitmagnet) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md

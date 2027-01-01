@@ -19,7 +19,7 @@ host_docker_socket: false
 icon: https://getumbrel.github.io/umbrel-apps-gallery/mailarchiver/icon.svg
 login:
   mode: default
-  note: пароль по умолчанию из образа приложения — смените после первого входа
+  note: the default password of the app image — change it after the first sign-in
   password: secure123!
   path: null
   user: admin

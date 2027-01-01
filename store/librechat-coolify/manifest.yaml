@@ -62,61 +62,61 @@ route:
 schema: 1
 settings:
 - env: ALLOW_EMAIL_LOGIN
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: allow email login
   options: null
   required: false
   type: text
 - env: ALLOW_REGISTRATION
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: allow registration
   options: null
   required: false
   type: text
 - env: ALLOW_SOCIAL_LOGIN
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: allow social login
   options: null
   required: false
   type: text
 - env: ALLOW_SOCIAL_REGISTRATION
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: allow social registration
   options: null
   required: false
   type: text
 - env: ALLOW_PASSWORD_RESET
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: allow password reset
   options: null
   required: false
   type: password
 - env: ALLOW_UNVERIFIED_EMAIL_LOGIN
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: allow unverified email login
   options: null
   required: false
   type: text
 - env: DEBUG_LOGGING
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: debug logging
   options: null
   required: false
   type: text
 - env: DEBUG_OPENAI
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: debug openai
   options: null
   required: false
   type: text
 - env: NO_INDEX
-  hint: 'по умолчанию: true'
+  hint: 'default: true'
   label: no index
   options: null
   required: false
   type: text
 - env: MEILI_NO_ANALYTICS
-  hint: 'по умолчанию: false'
+  hint: 'default: false'
   label: meili no analytics
   options: null
   required: false

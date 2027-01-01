@@ -1,7 +1,7 @@
 import { defineMessages } from '../define';
 
-// Gate catalog grouping (2026-10-26): channels → families → models in the composer menu; speech, image and special-purpose
-// models are folded behind one item; kind words for hints
+// Gate catalog grouping: channels → families → models in the composer menu; speech, image and special-purpose models are
+// folded behind one item; kind words for hints
 export default defineMessages({
   en: {
     'cmp.gateSpecialShow': 'Special models · {n}', 'cmp.gateSpecialHide': 'Hide special models', 'cmp.gateSpecialHint': 'speech, images, video, embeddings, previews for robotics and computer use — not for coding agents',

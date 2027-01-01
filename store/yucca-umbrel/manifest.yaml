@@ -27,8 +27,8 @@ login:
   user: null
 name: yucca-umbrel
 notes:
-- 'порт 10925:10925 (yucca) не публикуется: доступ только через edge/gate'
-- 'порт 9912:9912 (yucca) не публикуется: доступ только через edge/gate'
+- 'port 10925:10925 (yucca) is not published: access only through edge/gate'
+- 'port 9912:9912 (yucca) is not published: access only through edge/gate'
 origin: umbrel
 provides: []
 readme: ./description.md
