@@ -4,7 +4,8 @@
 import { agents, type VoiceSettings, type VoicePatch, type VoiceResult } from './api';
 import { t as say } from './i18n';
 import { COMMANDS, LATIN, NEW_IN, PLEASE, TEXT_SAID } from './i18n/said';
-import { msg } from './state.svelte';
+import { msg, ui } from './state.svelte';
+import { toast } from './toast.svelte';
 import { audioWasm, audioWasmOutcome, vadOn } from './audioWasm';
 
 class Voice {
@@ -23,7 +24,12 @@ class Voice {
     this.loading = true;
     try { this.settings = await agents.voice(); this.error = ''; this.loaded = true; this.failedAt = 0; } catch (e) { this.error = msg(e); this.failedAt = Date.now(); } finally { this.loading = false; }
   }
-  async save(patch: VoicePatch) { this.settings = await agents.voicePut(patch); this.loaded = true; return this.settings; }
+  async save(patch: VoicePatch) { this.settings = await agents.voicePut(patch); this.loaded = true; this.quietTill = 0; return this.settings; }
+  /** Which voice of ElevenLabs reads while none is chosen is known once it has: the settings name it, and what is being filled in there stays as it is */
+  async named() {
+    if (this.settings?.provider !== 'elevenlabs' || this.settings.elevenlabs.tts_voice) return;
+    try { const d = (await agents.voice()).tts?.default_voice; if (d && this.settings?.tts) this.settings.tts.default_voice = d; } catch {}
+  }
   /** Read-aloud: which text is playing now (message key) and whether loading is in progress; one player per app */
   speaking = $state<string | null>(null);
   speakLoading = $state<string | null>(null);
@@ -64,13 +70,15 @@ class Voice {
       a.play().then(() => this.mediaSession(true)).catch(() => done());
     });
   }
+  /** Why nothing is heard, and the way to where the voice and the key are chosen */
+  tell(e: unknown) { toast(msg(e), 'bad', { label: say('voice.setup'), run: () => { ui.settingsTab = 'voice'; ui.section = 'settings'; ui.popen = false; } }); }
   /** A repeated call with the same key — stop; with another — replace (manual read-aloud interrupts the auto
    *  queue) */
   async speak(key: string, text: string): Promise<void> {
     if (this.speaking === key || this.speakLoading === key) { this.stop(); return; }
     this.clearQueue(); this.speakLoading = key;
     try {
-      const blob = await agents.voiceSpeak(text);
+      const blob = await agents.voiceSpeak(text); this.refused = this.quietTill = 0;
       if (this.speakLoading !== key) return;
       this.speakLoading = null;
       void this.playBlob(key, blob);   // the promise resolves when playback starts; the end — via `speaking`
@@ -81,7 +89,9 @@ class Voice {
   auto = $state<boolean>((() => { try { return localStorage.getItem('agents.autoSpeak') === '1'; } catch { return false; } })());
   setAuto(v: boolean) { this.auto = v; try { localStorage.setItem('agents.autoSpeak', v ? '1' : '0'); } catch {} if (!v) this.clearQueue(); }
   reading = $state(false);
-  lastError = $state('');
+  /** A sentence that is refused is left out, and it is said why. Two in a row — so will be the others: for a minute nothing more is asked for. */
+  private refused = 0;
+  private quietTill = 0;
   private queue: { key: string; text: string; blob?: Promise<Blob> }[] = [];
   private seen = new Set<string>();
   private pumping = false;
@@ -90,7 +100,7 @@ class Voice {
   /** How many dictation buttons are recording or recognizing now (Mic.svelte): what is said into them is about to come into a field */
   dictates = $state(0);
   enqueue(key: string, text: string) {
-    if (this.held) return;
+    if (this.held || Date.now() < this.quietTill) return;
     if (this.seen.has(key)) return; this.seen.add(key); if (this.seen.size > 1000) this.seen.clear();
     this.queue.push({ key, text }); void this.pump();
   }
@@ -103,7 +113,13 @@ class Voice {
         item.blob ??= agents.voiceSpeak(item.text);
         const next = this.queue[1]; if (next && !next.blob) { next.blob = agents.voiceSpeak(next.text); next.blob.catch(() => {}); }
         let blob: Blob;
-        try { blob = await item.blob; } catch (e) { this.lastError = msg(e); if (this.queue[0] === item) this.queue.shift(); if (!this.queue.length) break; continue; }
+        try { blob = await item.blob; this.refused = 0; } catch (e) {
+          if (this.queue[0] !== item) continue;
+          this.queue.shift();
+          if (!this.refused) this.tell(e);
+          if (++this.refused >= 2) { this.refused = 0; this.quietTill = Date.now() + 60_000; this.queue = []; }
+          continue;
+        }
         if (this.queue[0] !== item) continue;
         await this.playBlob(item.key, blob);
         if (this.queue[0] === item) this.queue.shift();
@@ -125,12 +141,12 @@ export function plainText(md: string): string {
 }
 
 /** Finished sentences of the answer text from position `from`: without code blocks, the end is . ! ? … or a line break;
- *  returns the sentences and
+ *  returns the sentences, where each one ends in the text, and
  * the position up to which the text was parsed (a tail without an end mark stays for the next call or the final
  * flush) */
-export function sentencesFrom(text: string, from: number): { chunks: string[]; end: number } {
-  const chunks: string[] = []; let i = from; let start = from; let fence = (text.slice(0, from).match(/```/g) || []).length % 2 === 1;
-  const push = (a: number, b: number) => { const t = text.slice(a, b).replace(/```[\s\S]*?```/g, ` ${say('own.code')} `).trim(); if (!fence && /[\p{L}\p{N}]{3,}/u.test(t)) chunks.push(t); };
+export function sentencesFrom(text: string, from: number): { chunks: string[]; ends: number[]; end: number } {
+  const chunks: string[] = [], ends: number[] = []; let i = from; let start = from; let fence = (text.slice(0, from).match(/```/g) || []).length % 2 === 1;
+  const push = (a: number, b: number) => { const t = text.slice(a, b).replace(/```[\s\S]*?```/g, ` ${say('own.code')} `).trim(); if (!fence && /[\p{L}\p{N}]{3,}/u.test(t)) { chunks.push(t); ends.push(b); } };
   while (i < text.length) {
     if (text.startsWith('```', i)) { if (!fence) push(start, i); fence = !fence; i += 3; start = i; continue; }
     const c = text[i];
@@ -141,7 +157,7 @@ export function sentencesFrom(text: string, from: number): { chunks: string[]; e
     }
     i++;
   }
-  return { chunks, end: start };
+  return { chunks, ends, end: start };
 }
 export const voice = new Voice();
 

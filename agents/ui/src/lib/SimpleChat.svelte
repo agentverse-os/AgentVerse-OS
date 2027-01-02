@@ -28,7 +28,7 @@
   async function speakMsg(key: string, text: string) {
     if (!voice.settings) { try { await voice.load(); } catch {} }
     if (!voice.ready) { toast(t('voice.speakNotReady'), 'bad'); ui.section = 'settings'; ui.settingsTab = 'voice'; return; }
-    try { await voice.speak(key, text); } catch (e) { toast(msg(e), 'bad'); }
+    try { await voice.speak(key, text); } catch (e) { voice.tell(e); }
   }
   let { id, onchange }: { id: string; onchange?: () => void } = $props();
   // A low screen (as the conversation of an agent — Chat.svelte): the feed on the left the whole height, the composer on the

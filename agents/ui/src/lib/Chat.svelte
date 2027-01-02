@@ -327,7 +327,7 @@
   async function speakMsg(key: string, text: string) {
     if (!voice.settings) { try { await voice.load(); } catch {} }
     if (!voice.ready) { toast(t('voice.speakNotReady'), 'bad'); ui.section = 'settings'; ui.settingsTab = 'voice'; return; }
-    try { await voice.speak(key, text); } catch (e) { toast(msg(e), 'bad'); }
+    try { await voice.speak(key, text); } catch (e) { voice.tell(e); }
   }
   async function unqueue(qid: string) { try { await api.sessionUnqueue(project, id, qid); await refresh(); return true; } catch (e) { draftState.error = msg(e); return false; } }
   /** a queued message: the owner's words, and the files that go with it — with what he has forwarded in a messenger behind them, as words too: taken back to the field it is not lost, and no fence is ever shown */
@@ -1430,10 +1430,11 @@
     if (readOnly) return;   // (what a bot says in its place in a room is not the owner's to hear here)
     if (gen !== spokenGen) { spokenGen = gen; spokenOffset = 0; spokenChars = 0; }
     if (spokenChars >= SPEAK_CAP) return;
-    const { chunks, end } = sentencesFrom(text, spokenOffset);
+    const { chunks, ends, end } = sentencesFrom(text, spokenOffset);
     const tail = final ? text.slice(end).replace(/```[\s\S]*?```/g, ` ${t('own.code')} `).trim() : '';
     const all = tail && /[\p{L}\p{N}]{3,}/u.test(tail) ? [...chunks, tail] : chunks;
-    for (const c of all) { if (spokenChars >= SPEAK_CAP) break; spokenChars += c.length; voice.enqueue(`${id}:${gen}:${spokenOffset}:${c.length}`, c); }
+    // (known by where it ends: two sentences as long as each other are not one sentence said twice)
+    for (const [i, c] of all.entries()) { if (spokenChars >= SPEAK_CAP) break; spokenChars += c.length; voice.enqueue(`${id}:${gen}:${ends[i] ?? text.length}`, c); }
     spokenOffset = final ? text.length : end;
   }
   // turn generation — the seq of the owner's last message: the same for the live text and for the final flush

@@ -50,11 +50,11 @@
   const vStreamModels = $derived(voice.settings?.stream_models?.[vProvider] ?? []);
   async function loadVoices() {
     if (vVoicesBusy) return; vVoicesBusy = true; vVoicesErr = '';
-    try { if (!(await saveVoice())) return; const r = await agents.voiceVoices(); vVoices = r.voices; } catch (e) { vVoicesErr = msg(e); } finally { vVoicesBusy = false; }
+    try { if (!(await saveVoice())) return; const r = await agents.voiceVoices(); vVoices = r.voices; if (!r.voices.length) vVoicesErr = t('voice.ttsNoVoices'); } catch (e) { vVoicesErr = msg(e); } finally { vVoicesBusy = false; }
   }
   async function trySpeak() {
-    if (vSpeakBusy) return; vSpeakBusy = true;
-    try { if (!(await saveVoice())) return; await voice.speak('settings-sample', t('voice.ttsSample')); } catch (e) { toast(msg(e), 'bad'); } finally { vSpeakBusy = false; }
+    if (vSpeakBusy) return; vSpeakBusy = true; vVoicesErr = '';
+    try { if (!(await saveVoice())) return; await voice.speak('settings-sample', t('voice.ttsSample')); void voice.named(); } catch (e) { if (vProvider === 'elevenlabs') vVoicesErr = msg(e); else toast(msg(e), 'bad'); } finally { vSpeakBusy = false; }
   }
   // the part that is chosen stands in the middle of the strip: on a phone and an unfolded Fold it shows five of the twelve, and the chosen one could be out of
   // sight
@@ -958,7 +958,7 @@
                     <select class="sm voice-tts-voice" aria-label={t('voice.ttsVoice')} bind:value={vTtsVoice.openai}><option value="">{t('voice.ttsDefault', { m: voice.settings.tts?.default_voice?.openai ?? 'nova' })}</option>{#each voice.settings.tts?.openai_voices ?? [] as v (v)}<option value={v}>{v}</option>{/each}</select>
                   {:else}
                     <select class="sm voice-tts-voice" aria-label={t('voice.ttsVoice')} bind:value={vTtsVoice.elevenlabs} disabled={!vVoices.length}>
-                      <option value="">{t('voice.ttsDefault', { m: voice.settings.tts?.default_voice?.elevenlabs ?? 'Sarah' })}</option>
+                      <option value="">{voice.settings.tts?.default_voice?.elevenlabs ? t('voice.ttsDefault', { m: voice.settings.tts.default_voice.elevenlabs }) : t('voice.ttsOwn')}</option>
                       {#if vTtsVoice.elevenlabs && !vVoices.some(v => v.id === vTtsVoice.elevenlabs)}<option value={vTtsVoice.elevenlabs}>{vTtsVoice.elevenlabs}</option>{/if}
                       {#each vVoices as v (v.id)}<option value={v.id}>{v.name}{v.desc ? ` — ${v.desc}` : ''}</option>{/each}
                     </select>
