@@ -226,6 +226,7 @@ pub fn summarize(list: &[Value]) -> AgentsSummary {
             bot: s.pointer("/bot/kind").and_then(|k| k.as_str()).is_some_and(|k| k == "chat" || k == "worker"),
             leaving: s.get("engine_next").is_some_and(|n| !n.is_null()),
             cut: s.get("cut_by").and_then(|c| c.as_str()) == Some("restart"),
+            answers: s.pointer("/answers/n").and_then(|n| n.as_u64()),
         })
         .collect();
     AgentsSummary {
@@ -314,13 +315,16 @@ impl Service {
         for s in &cur.sessions {
             // a session absent from the previous snapshot gets status `new`: "appeared already waiting" is a transition
             // too
-            let before = prev.sessions.iter().find(|x| x.id == s.id).map(|p| p.status.as_str()).unwrap_or("new");
+            let was = prev.sessions.iter().find(|x| x.id == s.id);
+            let before = was.map(|p| p.status.as_str()).unwrap_or("new");
             if before == s.status { continue }
             let told = !self.agents.silent.read().unwrap().contains_key(&format!("{project}:{}", s.id));
             match s.status.as_str() {
                 "waiting" => self.notify_agent(project, t!("the agent waits for a decision"), &t!("{project} · {}: a confirmation or an answer is needed", s.title), "hourglass").await,
                 // (cut by a restart of the adapter: what the chat said last is the answer to an earlier question)
                 "idle" if before == "working" && told && s.cut => self.notify_agent(project, t!("the turn was cut off"), &t!("{project} · {}: a restart interrupted the answer", s.title), "warning").await,
+                // (the turn was stopped, or had nothing to say: what the chat said last is the answer to an earlier question here too)
+                "idle" if before == "working" && told && matches!((s.answers, was.and_then(|p| p.answers)), (Some(n), Some(b)) if n == b) => {}
                 "idle" if before == "working" && told => {
                     let tail = s.last_text.as_deref().unwrap_or("").chars().take(140).collect::<String>();
                     self.notify_agent(project, t!("the agent has finished"), &format!("{project} · {}{}", s.title, if tail.is_empty() { String::new() } else { format!(": {tail}") }), "white_check_mark").await
@@ -644,6 +648,18 @@ mod tests {
         for (was, now, cut) in [("working", "idle", json!("restart")), ("working", "idle", json!("<b>x</b>")), ("exited", "idle", json!("restart"))] { s.agent_transitions("ws", Some(&list(was, Value::Null)), &list(now, cut)).await; }
         let mut said: Vec<String> = s.store.recent_events(100).unwrap().into_iter().filter(|e| e.kind == "agent").map(|e| e.message).collect(); said.reverse();
         assert_eq!(said, ["the turn was cut off: own: a restart interrupted the answer", "the agent has finished: own: Done: the former answer"]);
+    }
+
+    /// A turn the owner stopped stands at rest between two polls as one that has ended: the feed and the phone said "the agent has finished" with the words of the answer before it. The record
+    /// counts the answers, and it is none of them; an adapter of before does not count, and its end is told as before.
+    #[tokio::test]
+    async fn a_turn_that_was_stopped_is_not_told_as_an_end() {
+        let d = tempfile::tempdir().unwrap();
+        let s = crate::tests::test_service(d.path(), crate::tests::fake_incus(d.path(), Default::default()).await);
+        let list = |st: &str, answers: Value| summarize(&[json!({ "id": "own", "title": "own", "status": st, "alive": true, "last_text": "The answer before", "answers": answers })]);
+        let told = async |was: Value, now: Value| { let n = s.store.recent_events(100).unwrap().len(); s.agent_transitions("ws", Some(&list("working", was)), &list("idle", now)).await; s.store.recent_events(100).unwrap().len() - n };
+        let count = |n: u64| json!({ "n": n, "seq": 10 * n, "at": 1 });
+        assert_eq!((told(count(3), count(3)).await, told(count(3), count(4)).await, told(Value::Null, count(4)).await, told(Value::Null, Value::Null).await), (0, 1, 1, 1));
     }
 
     #[test]

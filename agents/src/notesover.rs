@@ -121,7 +121,8 @@ pub(crate) fn begin(app: &App, p: &mut Value) -> bool {
     p["note"] = json!(n.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |was| Some(now.max(was + 1))).map(|was| now.max(was + 1)).unwrap_or(now));
     true
 }
-/// Whether there is nothing to read behind notification `p` as it comes: a turn the owner has stopped himself, a room that waits for the limit of a bot. It is told all the same, as it was before.
+/// Whether there is nothing to read behind notification `p` as it comes: a room that waits for the limit of a bot; a turn the owner has stopped himself, under an adapter of before that does not count
+/// the answers (under any other it is not told of: push.rs). It is told all the same.
 pub(crate) fn settled(app: &App, p: &Value) -> bool {
     match s(p, "kind") { "done" | "error" => crate::readmarks::no_answer(app, s(p, "project"), s(p, "id")), "room" => over(app, p), _ => false }
 }
@@ -444,8 +445,8 @@ mod tests {
         assert_eq!(short(&w.closes().await), [("phone", "over", json!([["perm-c1", two]]))]);
     }
 
-    /// "Answer ready" of an answer that was read goes with an open window or the next push that goes there, never by one of its own; read before it went, it does not
-    /// go. A turn he has stopped himself is told of as before, and nothing ends that notification: nothing in it was new.
+    /// "The answer is ready" of an answer that was read goes with an open window or the next push that goes there, never by one of its own; read before it went, it does not go. A turn he has stopped himself is no
+    /// answer and makes no push either; the word that the answer before it was read still waits for the next one.
     #[tokio::test]
     async fn a_read_answer_makes_no_push_of_its_own() {
         let w = World::new().await;
@@ -462,7 +463,7 @@ mod tests {
         w.count().await;
         assert_eq!(w.went(), []);
         for (st, loud) in [("idle", 2), ("working", 2), ("idle", 3)] { w.now_as(&["r1"], 2, st, loud); w.count().await; }
-        assert_eq!((short(&w.went()), heard(&mut frames), w.rows()), (vec![("phone", "done", Value::Null)], vec![], vec!["perm-c1".to_string()]));
+        assert_eq!((short(&w.went()), heard(&mut frames), w.rows()), (vec![], vec![], vec!["done-c2".to_string(), "perm-c1".to_string()]));
     }
 
     /// The service goes between the end of a request and the push that tells of it, or before it has seen the end: the next one says it. The numbers go on from the last one, whatever the clock says.

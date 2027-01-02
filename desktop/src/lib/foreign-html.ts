@@ -30,6 +30,7 @@ const imageSrc = (u: URL) => web(u) || u.protocol === 'blob:' || (u.protocol ===
 export function foreignHtml(raw: string): string {
   // the sanitizer's own inert document: nothing in it is fetched while the attributes below are set
   const frag = DOMPurify.sanitize(raw, { ...PURIFY, RETURN_DOM_FRAGMENT: true });
+  if (!frag) return '';
   for (const a of frag.querySelectorAll('a[href], area[href]')) { const u = urlOf(a.getAttribute('href')!); if (!u || !LINK_SCHEMES.includes(u.protocol)) a.removeAttribute('href'); }
   for (const a of frag.querySelectorAll('a, area')) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer'); }
   for (const img of frag.querySelectorAll('img[src]')) {

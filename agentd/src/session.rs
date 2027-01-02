@@ -12056,7 +12056,7 @@ for l in sys.stdin:
         }
         let cut_by = |s: &Session| { let (full, list) = (serde_json::to_value(s.info()).unwrap(), serde_json::to_value(s.list_info()).unwrap()); assert_eq!(full.get("cut_by"), list.get("cut_by")); full.get("cut_by").cloned() };
         let restarts = |d: &PathBuf| naive(d).into_iter().filter(|e| e["subtype"] == "agentd_restart").map(|e| (e["data"]["cut"] == true, e["data"]["message"].as_str().unwrap().contains("the turn was cut off"))).collect::<Vec<_>>();
-        let stop = async |m: Manager, s: Arc<Session>| { let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await); drop((m, s)); };
+        let stop = async |m: Manager, s: Arc<Session>| { let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await && s.hands_free().await); drop((m, s)); };
         // at rest: nothing to say
         let (m, s) = reopen(&root, &meta.id);
         let engine = s.fake_input().await;
@@ -12231,7 +12231,7 @@ for l in sys.stdin:
         s.on_message(turn_end()).await;
         assert_eq!((s.status(), s.info().background, d.join(HELPERS_FILE).exists()), (Status::Idle, 1, true), "at rest, a helper at work");
         let before = std::fs::read(d.join("events.jsonl")).unwrap();
-        let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await);
+        let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await && s.hands_free().await);
         drop((m, s));
         assert!(!d.join(HELPERS_FILE).exists(), "a process that ends takes them along, and that is known");
         // (the adapter goes down without a word of the process it takes along)
@@ -12255,7 +12255,7 @@ for l in sys.stdin:
         s.on_message(turn_end()).await;
         assert_eq!((s.status(), s.info().background, d.join(HELPERS_FILE).exists()), (Status::Idle, 1, false));
         let before = std::fs::read(d.join("events.jsonl")).unwrap();
-        let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await);
+        let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await && s.hands_free().await);
         drop((m, s));
         std::fs::write(d.join("events.jsonl"), &before).unwrap();
         let (m, s) = reopen(&root, &meta.id);
@@ -12263,7 +12263,7 @@ for l in sys.stdin:
         assert_eq!(m.resume_live().await, 1);
         until("the chat is back", || s.status() == Status::Idle).await;
         assert!(serde_json::to_value(s.info()).unwrap().get("cut_by").is_none() && said(&d).get("cut").is_none(), "{}", said(&d));
-        let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await);
+        let _ = s.stop(); assert!(s.wait_exit(std::time::Duration::from_secs(7)).await && s.hands_free().await);
         drop((m, s));
         let _ = std::fs::remove_dir_all(&root);
     }

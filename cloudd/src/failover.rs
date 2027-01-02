@@ -856,7 +856,7 @@ mod tests {
     }
 
     fn brief(id: &str, hit: Option<Value>) -> AgentSessionBrief {
-        AgentSessionBrief { id: id.into(), title: format!("Chat {id}"), agent: "claude".into(), status: "idle".into(), alive: true, pending: 0, last_text: None, cost_usd: 0.0, account: None, limit_hit: hit, bot: false, leaving: false, cut: false }
+        AgentSessionBrief { id: id.into(), title: format!("Chat {id}"), agent: "claude".into(), status: "idle".into(), alive: true, pending: 0, last_text: None, cost_usd: 0.0, account: None, limit_hit: hit, bot: false, leaving: false, cut: false, answers: None }
     }
 
     /// B: a hit whose `at` lies more than five minutes ahead is ignored; at most three new hits of a project are acted on

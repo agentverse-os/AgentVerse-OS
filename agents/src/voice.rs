@@ -43,7 +43,7 @@ pub fn stream_model(provider: &str, m: &str) -> String { let m = m.trim(); if pr
 const ELEVEN_TTS_MODELS: &[&str] = &["eleven_multilingual_v2", "eleven_flash_v2_5", "eleven_v3", "eleven_turbo_v2_5"];
 const OPENAI_TTS_MODELS: &[&str] = &["gpt-4o-mini-tts", "tts-1", "tts-1-hd"];
 const OPENAI_VOICES: &[&str] = &["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
-/// What reads while no voice is chosen — a woman's, calm (the owner's request, 2026-10-16). OpenAI: "nova". ElevenLabs: "Sarah", as long as she is there —
+/// What reads while no voice is chosen — a woman's, calm (the owner's request). OpenAI: "nova". ElevenLabs: "Sarah", as long as she is there —
 /// the accounts made since March 2026 never had her, and the others lose her, with the rest of the `premade` ones, at some time in 2027 —, then a voice of
 /// the account's own list (`read_aloud`).
 const OPENAI_DEFAULT_VOICE: &str = "nova";

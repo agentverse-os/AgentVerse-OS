@@ -83,7 +83,7 @@
   function purify(raw: string, names: false | 'links' | 'all' = false): string { const frag = cleaned(raw, names), box = frag.ownerDocument.createElement('div'); box.append(frag); return box.innerHTML; }
   /** `names` — the names of files in it are marked (answerMarks.ts) */
   function cleaned(raw: string, names: false | 'links' | 'all'): DocumentFragment {
-    const frag = DOMPurify.sanitize(raw, { ...PURIFY, ...(names ? { ALLOWED_URI_REGEXP: LINKS_TO_MARK } : {}), RETURN_DOM_FRAGMENT: true });
+    const frag = DOMPurify.sanitize(raw, { ...PURIFY, ...(names ? { ALLOWED_URI_REGEXP: LINKS_TO_MARK } : {}), RETURN_DOM_FRAGMENT: true }) ?? document.implementation.createHTMLDocument('').createDocumentFragment();
     // the sanitizer's own inert document: nothing in it is fetched, so a remote picture is replaced before it can load
     const doc = frag.ownerDocument;
     for (const el of frag.querySelectorAll('[class]')) { const keep = el.getAttribute('class')!.split(/\s+/).filter(c => OWN_CLASS.test(c)); if (keep.length) el.setAttribute('class', keep.join(' ')); else el.removeAttribute('class'); }

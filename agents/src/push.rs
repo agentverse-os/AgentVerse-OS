@@ -103,9 +103,10 @@ pub struct PushState {
     pub(crate) notes: crate::notesover::Notes,
 }
 /// What the snapshot before showed: the requests for a decision, the status of each conversation, and the record's count of its turns
-/// that did not end quietly (`loud_ends`, agentd) — an adapter of before gives none
+/// that did not end quietly (`loud_ends`, agentd) — an adapter of before gives none —; `answers` — of those, the ones that gave an answer, or failed
+/// (`answers` of the record): a turn the owner stopped is not among them
 #[derive(Default, Clone)]
-struct Seen { requests: HashSet<String>, status: HashMap<String, String>, loud: HashMap<String, u64>, going: HashSet<String>, /// the chats in a turn, or with work left beside it, when they were last seen with a process
+struct Seen { requests: HashSet<String>, status: HashMap<String, String>, loud: HashMap<String, u64>, answers: HashMap<String, u64>, going: HashSet<String>, /// the chats in a turn, or with work left beside it, when they were last seen with a process
     work: HashSet<String> }
 
 /// The pushes of a project are its workspace's doing: one that flips its conversations between "working" and "idle" as
@@ -699,7 +700,7 @@ pub async fn on_snapshot(app: &std::sync::Arc<App>, projects: &[Value], today: &
     }
     let mut requests: HashSet<String> = HashSet::new();
     let mut status: HashMap<String, String> = HashMap::new();
-    let mut loud: HashMap<String, u64> = HashMap::new();
+    let (mut loud, mut answers): (HashMap<String, u64>, HashMap<String, u64>) = Default::default();
     // (the chats in a turn whose end takes them to another engine)
     let mut going: HashSet<String> = HashSet::new();
     // (… and those at work: what a restart of the adapter has cut, is told of these alone, and once. A chat that is being brought back, or whose workspace
@@ -742,6 +743,8 @@ pub async fn on_snapshot(app: &std::sync::Arc<App>, projects: &[Value], today: &
             let quiet = s.get("quiet") == Some(&json!(true));
             let loud_ends = s.get("loud_ends").and_then(|n| n.as_u64());
             if let Some(n) = loud_ends { loud.insert(format!("{project}:{id}"), n); }
+            let n_answers = s.pointer("/answers/n").and_then(|n| n.as_u64());
+            if let Some(n) = n_answers { answers.insert(format!("{project}:{id}"), n); }
             if matches!(st.as_str(), "working" | "waiting") && s.get("engine_next").is_some_and(|n| !n.is_null()) { going.insert(format!("{project}:{id}")); }
             let at_work = match st.as_str() { "working" | "waiting" => true, "idle" => s.get("background").and_then(|b| b.as_u64()).unwrap_or(0) > 0, "exited" | "starting" => was.contains(&format!("{project}:{id}")), _ => false };
             if at_work { work.insert(format!("{project}:{id}")); }
@@ -749,10 +752,10 @@ pub async fn on_snapshot(app: &std::sync::Arc<App>, projects: &[Value], today: &
             // (… and a bot's chat of a room: the room speaks for it — roomrun.rs)
             if app.hub.of_a_run(&project, &id) || s.get("room").is_some() { continue }
             // (why its last turn told broke, "" — not known: only a turn that did has it; a record held by a limit goes on by itself)
-            transitions.push(json!({ "project": project, "id": id, "status": st, "title": title, "last": last, "quiet": quiet, "loud_ends": loud_ends, "failed": s.get("failed"), "held": s.get("limit_until").is_some(), "cut": crate::hub::cut(&s) }));
+            transitions.push(json!({ "project": project, "id": id, "status": st, "title": title, "last": last, "quiet": quiet, "loud_ends": loud_ends, "answers": n_answers, "failed": s.get("failed"), "held": s.get("limit_until").is_some(), "cut": crate::hub::cut(&s) }));
         }
     }
-    let prev = { let mut g = app.push.seen.lock().unwrap(); let prev = g.clone(); *g = Some(Seen { requests: requests.clone(), status: status.clone(), loud, going, work }); prev };
+    let prev = { let mut g = app.push.seen.lock().unwrap(); let prev = g.clone(); *g = Some(Seen { requests: requests.clone(), status: status.clone(), loud, answers, going, work }); prev };
     // the first snapshot after start — only remember: otherwise every service restart would send a batch of notifications about old
     // requests. What is new by a memory kept over the restart goes all the same: the ends of the chains the store has not told
     // (`stood`; the other cards of `limit_payloads` only remember at their first look)
@@ -780,7 +783,14 @@ pub async fn on_snapshot(app: &std::sync::Arc<App>, projects: &[Value], today: &
             if was.contains(&key) && prefs.error { payloads.push(json!({ "kind": "error", "title": t!("{title}: the turn was cut off"), "body": t!("a restart interrupted the answer — open the chat to go on"), "project": project, "id": id, "tag": format!("err-{id}"), "url": url, "badge": total_pending })); }
             continue
         }
-        if (before == now && !inside) || before.is_empty() { continue }
+        // Whether an answer has come since the look before, by the record's own count of them. A turn the owner stopped moves the count of the ends and not this one: "the answer is ready" went with the
+        // words of the answer before it. So does one the limit of a bot's account cut, and one without a word. The count comes a moment after the status does: where a look fell between the two, the next
+        // one tells — of a worker let go at once too, whose process is gone by then, but not of an adapter started anew, whose ends begin at 0. Of a process that ended in the middle of its turn nothing
+        // is told here. None — an adapter of before: by the ends, as before
+        let ends_stand = matches!((t["loud_ends"].as_u64(), prev.loud.get(&key)), (Some(n), Some(b)) if n == *b && n > 0);
+        let here = match now { "idle" | "working" | "waiting" => true, "starting" => prev.going.contains(&key), "exited" => prev.going.contains(&key) || before == "idle" && ends_stand, _ => false };
+        let answered = match (t["answers"].as_u64(), prev.answers.get(&key)) { (Some(n), Some(b)) if n >= *b => Some(n > *b && here), _ => None };
+        if before.is_empty() || before == now && !answered.unwrap_or(inside) { continue }
         // (a conversation that called its owner a moment before: its "done" has gone already — botrequests.rs `called_lately`; a turn
         // that ended quietly — the bot had nothing to say: nothing is pushed, told by the record's count of the turns that did not: it
         // has moved since the snapshot before — a quiet turn the hub saw as one end with the answer before it takes nothing from that
@@ -790,7 +800,7 @@ pub async fn on_snapshot(app: &std::sync::Arc<App>, projects: &[Value], today: &
         // (a turn that broke is no answer: its words are the reason, and either switch lets it through — the owner who hears of answers or of
         // errors waits for this one too)
         let failed = t["failed"].as_str();
-        if (inside || now == "idle" && before == "working" && loud) && (prefs.done || failed.is_some() && prefs.error) && !crate::botrequests::called_lately(app, project, id, crate::botrequests::End::Push) {
+        if answered.unwrap_or(inside || now == "idle" && before == "working" && loud) && (prefs.done || failed.is_some() && prefs.error) && !crate::botrequests::called_lately(app, project, id, crate::botrequests::End::Push) {
             if let Some(why) = failed {
                 if t["held"] == json!(true) { continue }
                 let why = shown(why, 200);
@@ -1194,6 +1204,40 @@ pub(crate) mod tests {
             let sent = app.push.sent.lock().unwrap().last().unwrap().clone();
             let first = if allow { json!({ "action": "allow", "title": "Allow" }) } else { json!({ "action": "open", "title": "Open" }) };
             assert_eq!((sent["title"].as_str(), sent["body"].as_str(), sent["actions"].clone(), sent["request_id"].clone()), (Some("Build is waiting for a decision"), Some(body.as_str()), json!([first, { "action": "deny", "title": "Deny" }]), json!(format!("r{n}"))), "{what}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The owner stops a turn in the app, and the phone said "the answer is ready" with the words of the answer before it. An answer is told when the record has counted one (`answers`): a stopped
+    /// turn moves the count of the ends alone. The count may come a look later than the end does, and is told then — once.
+    #[tokio::test]
+    async fn a_turn_that_was_stopped_is_no_answer() {
+        let (app, dir) = crate::ids::tests::app_over(axum::Router::new()).await;
+        let seen = Arc::new(Mutex::new(vec![])); let base = mock_push(seen.clone()).await;
+        upsert(&app.store, fake_sub(&format!("{base}/201"))).unwrap();
+        let (no, broke, cut, beside) = (json!({}), json!({ "failed": "Overloaded" }), json!({ "cut_by": "restart" }), json!({ "background": 2 }));
+        // (what the chat is doing, the ends of its turns, its answers, what else its record says; what is told at each look after the first)
+        let cases: Vec<(&str, Vec<(&str, u64, u64, &Value)>, Vec<&str>)> = vec![
+            ("stopped; the next one answers", vec![("working", 4, 3, &no), ("idle", 5, 3, &no), ("idle", 5, 3, &no), ("working", 5, 3, &no), ("idle", 6, 4, &no), ("idle", 6, 4, &no)], vec!["", "", "", "done", ""]),
+            ("the count comes a look later", vec![("working", 4, 3, &no), ("idle", 5, 3, &no), ("idle", 5, 4, &no), ("idle", 5, 4, &no)], vec!["", "done", ""]),
+            ("… of a turn that broke", vec![("working", 4, 3, &no), ("idle", 5, 3, &broke), ("idle", 5, 4, &broke), ("idle", 5, 4, &broke)], vec!["", "error", ""]),
+            ("… of a worker let go at once", vec![("working", 4, 3, &no), ("idle", 5, 3, &no), ("exited", 5, 4, &no), ("exited", 5, 4, &no)], vec!["", "done", ""]),
+            ("stopped, and what waited in the queue began at once", vec![("working", 4, 3, &no), ("working", 5, 3, &no), ("idle", 6, 4, &no)], vec!["", "done"]),
+            ("answered, and the next one, which began at once, stopped", vec![("working", 4, 3, &no), ("working", 5, 4, &no), ("idle", 6, 4, &no)], vec!["done", ""]),
+            ("stopped with its process", vec![("working", 4, 3, &no), ("exited", 5, 3, &no)], vec![""]),
+            ("it failed", vec![("working", 4, 3, &no), ("error", 5, 4, &no), ("error", 5, 4, &no)], vec!["error", ""]),
+            ("a restart of the adapter took its helpers along", vec![("idle", 4, 3, &beside), ("exited", 0, 4, &no), ("starting", 0, 4, &no), ("idle", 0, 4, &cut), ("idle", 0, 4, &cut)], vec!["", "", "error", ""]),
+        ];
+        for (what, looks, told) in cases {
+            (*app.push.seen.lock().unwrap(), *app.push.budgets.lock().unwrap()) = (None, Budgets::default());
+            let mut got = vec![];
+            for (st, ends, n, more) in looks {
+                let mut s = json!({ "id": "c1", "status": st, "title": "Build", "last_text": "The answer before.", "loud_ends": ends, "answers": { "n": n, "seq": 10 * n, "at": 1 } });
+                for (k, v) in more.as_object().unwrap() { s[k] = v.clone(); }
+                on_snapshot(&app, &[json!({ "name": "ws", "sessions": [s] })], &json!({ "cost_usd": 0.0 }), &json!({})).await;
+                got.push(app.push.sent.lock().unwrap().drain(..).map(|p| p["kind"].as_str().unwrap().to_string()).collect::<Vec<_>>().join(" "));
+            }
+            assert_eq!((got[0].as_str(), got[1..].to_vec()), ("", told.iter().map(|t| t.to_string()).collect()), "{what}");
         }
         let _ = std::fs::remove_dir_all(dir);
     }

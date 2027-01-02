@@ -952,16 +952,15 @@ struct Turn { failed: bool, text: String, ms: i64, cost: f64, /// the `seq` of i
     seq: u64, /// a turn of the system's own or a quiet one came after it and was stepped over (`told_result`)
     stepped: bool, /// it ended quietly: its `result` says `quiet: true` (agentd) — the bot had nothing to say
     quiet: bool, /// a quiet turn was among the ones stepped over
-    past_quiet: bool }
+    past_quiet: bool, /// somebody stopped it: its `result` says `stopped: true`, whatever else it says — Claude Code calls such a turn an error, or a success
+    stopped: bool }
 
 /// The `result` of the turn that has ended (`told_result`). An error means that the journal could not be read — which
 /// says nothing about how the turn ended.
 /// `inside`: the end of a turn the snapshot found with the next one at work already (`on_snapshot`) — told by the journal up to the
 /// snapshot's last event, not by a turn that has ended since.
 async fn turn_result(app: &App, project: &str, session: &str, last_seq: u64, inside: bool) -> Result<Option<Turn>> {
-    let since = last_seq.saturating_sub(200);
-    let ev = app.core_get(&format!("/projects/{project}/sessions/{session}/events?since={since}&limit=400")).await?;
-    let arr = ev.as_array().ok_or_else(|| anyhow!("the journal is not a list"))?;
+    let arr = tail(app, project, session, last_seq).await?;
     let upto = if inside { arr.iter().position(|e| e.get("seq").and_then(|s| s.as_u64()).is_some_and(|s| s > last_seq)).unwrap_or(arr.len()) } else { arr.len() };
     let arr = &arr[..upto];
     let Some((at, stepped, past_quiet)) = told_result(arr) else { return Ok(None) };
@@ -970,7 +969,44 @@ async fn turn_result(app: &App, project: &str, session: &str, last_seq: u64, ins
     // what the agent said last before that result, when the result itself carries no text
     if text.trim().is_empty() { text = arr[..at].iter().rev().find_map(|e| if e.get("kind").and_then(|k| k.as_str()) == Some("assistant") { e.get("content").and_then(|c| c.as_array()).and_then(|c| c.iter().rev().find_map(|b| b.get("text").and_then(|t| t.as_str()).map(str::to_string))) } else { None }).unwrap_or_default(); }
     Ok(Some(Turn { failed: r.get("is_error").and_then(|b| b.as_bool()).unwrap_or(false), text, ms: r.get("duration_ms").and_then(|d| d.as_i64()).unwrap_or(0), cost: r.get("cost_usd").and_then(|c| c.as_f64()).unwrap_or(0.0),
-        seq: r.get("seq").and_then(|s| s.as_u64()).unwrap_or(0), stepped, quiet: r.get("quiet") == Some(&json!(true)), past_quiet }))
+        seq: r.get("seq").and_then(|s| s.as_u64()).unwrap_or(0), stepped, quiet: r.get("quiet") == Some(&json!(true)), past_quiet, stopped: r.get("stopped") == Some(&json!(true)) }))
+}
+
+/// The journal of a chat around its event `last_seq`: what came shortly before it, and what has come since.
+async fn tail(app: &App, project: &str, session: &str, last_seq: u64) -> Result<Vec<Value>> {
+    let ev = app.core_get(&format!("/projects/{project}/sessions/{session}/events?since={}&limit=400", last_seq.saturating_sub(200))).await?;
+    match ev { Value::Array(a) => Ok(a), _ => bail!("the journal is not a list") }
+}
+
+/// A journal that cannot be read now is asked again, three times in all.
+async fn insist<T, F: std::future::Future<Output = Result<T>>>(ask: impl Fn() -> F) -> Result<T> {
+    let mut got = ask().await;
+    for _ in 0..2 { if got.is_ok() { break } tokio::time::sleep(std::time::Duration::from_millis(if cfg!(test) { 20 } else { 1500 })).await; got = ask().await; }
+    got
+}
+
+/// How the process of a chat went that ended while the chat was at work.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Went {
+    /// By itself — it crashed, the memory watch or the kernel killed it —, or nobody knows how: the owner is told
+    Itself,
+    /// It was told to go in the middle of a turn: a bot has stopped its worker; the owner the chat, or has opened it in the terminal, moved it, paused its bot. Nothing broke, and who did it knows
+    Told,
+    /// It was told to go with its turn over — a worker that has nothing more to do keeps no process —, and the hub has not seen the moment between: there is the end of that turn to tell
+    Over,
+}
+
+/// … by its journal, up to the event the snapshot has seen. A process that is told to go (agentd `Session::stop`, SIGTERM) leaves with 143, or with 0 where its engine closes up by itself at that signal,
+/// as Codex does; one that crashed leaves another code, one that was killed leaves none. The end must be that of the process which was at work — none has started after it: an adapter started anew writes no
+/// end of what went with it, and the last one in the journal is then that of a process before.
+async fn went(app: &App, project: &str, session: &str, last_seq: u64) -> Result<Went> {
+    let arr = tail(app, project, session, last_seq).await?;
+    let is = |e: &Value, kind: &str| e.get("kind").and_then(|k| k.as_str()) == Some(kind);
+    let seen = arr.iter().take_while(|e| e.get("seq").and_then(|s| s.as_u64()).is_none_or(|s| s <= last_seq)).count();
+    let end = arr[..seen].iter().rposition(|e| is(e, "exit") || is(e, "spawn"));
+    let Some(end) = end.filter(|i| is(&arr[*i], "exit") && matches!(arr[*i].get("code").and_then(|c| c.as_i64()), Some(0 | 143))) else { return Ok(Went::Itself) };
+    let doing = arr[..end].iter().rev().find(|e| is(e, "status")).and_then(|e| e.get("status")).and_then(|s| s.as_str());
+    Ok(if doing == Some("idle") { Went::Over } else { Went::Told })
 }
 
 /// The words in the place of the buttons: under a request shown in part — and under one whose contents are not known here at all.
@@ -992,10 +1028,11 @@ pub(crate) use crate::ids::plain_id;
 enum Found {
     /// (`record` — the request as the adapter wrote it down)
     Asked { project: String, session: String, title: String, request: String, tool: String, record: Value, line: String },
-    /// A turn is over: how — "idle" (it ended), "cut" (a restart of the adapter cut it: the chat is back, and no answer comes), "error" (the conversation failed),
-    /// "exited" (its process ended while at work), "gone" (its workspace was stopped under it); `loud` — whether the record's count of the turns that did not end
-    /// quietly moved since the snapshot before (None: a side without it — an adapter of before); `inside` — the count moved while the conversation stayed at work: the
-    /// next turn had begun; `past` — of one whose adapter was started anew: a `result` up to that number was there before, and is no end of this turn
+    /// A turn is over: how — "idle" (it ended), "cut" (a restart of the adapter cut it: the chat is back, and no answer comes), "error" (the conversation failed), "exited" (its process ended while at
+    /// work: whether it was told to, its journal says — `went`), "gone" (its workspace was stopped under it); `loud` — whether the record's count of the turns that did not end
+    /// quietly moved since the snapshot before (None: a side without it — an adapter of before); `inside` — the count moved while
+    /// the conversation stayed at work: the next turn had begun; `past` — of one whose adapter was started
+    /// anew: a `result` up to that number was there before, and is no end of this turn
     Over { project: String, session: String, title: String, last_seq: u64, how: &'static str, loud: Option<bool>, inside: bool, past: u64 },
 }
 
@@ -1169,8 +1206,9 @@ async fn tell(app: &App, f: Found) {
             let mut found = for_session(&all, &project, &session, routine_run);
             if found.is_empty() { return }
             // the outcome is the turn's own `result`; a journal that cannot be read now is asked again. (It is read before anybody waits for whose turn it was: the chat goes on meanwhile, and another one may have ended there by then)
-            let mut res = Err(anyhow!(said!("not read")));
-            if how == "idle" { for attempt in 0..3 { res = turn_result(app, &project, &session, last_seq, inside).await; if res.is_ok() { break } if attempt < 2 { tokio::time::sleep(std::time::Duration::from_millis(if cfg!(test) { 20 } else { 1500 })).await; } } }
+            // (a process that ended at work was told to go, or went by itself: the journal says which. What a bot or the owner has stopped is no news, and no alarm: a binding "once" stays for the next turn)
+            let how = if how != "exited" { how } else { match insist(|| went(app, &project, &session, last_seq)).await.unwrap_or(Went::Itself) { Went::Told => return, Went::Over => "idle", Went::Itself => how } };
+            let res = if how == "idle" { insist(|| turn_result(app, &project, &session, last_seq, inside)).await } else { Err(anyhow!(said!("not read"))) };
             // (a turn asked for in a messenger is answered there; a binding "once" stays for the next one. One whose workspace was stopped under it is not)
             // (what the clock says is asked once: whose turn it was may take long to know, and a step of a workflow is looked for among those that have just ended)
             let now = app.channels.msgr.now();
@@ -1192,6 +1230,8 @@ async fn tell(app: &App, f: Found) {
                         if t.stepped && t.seq > 0 && told.get(&key) == Some(&t.seq) { return }
                         if told.len() > 4096 { told.clear(); }
                         if t.seq > 0 { told.insert(key, t.seq); }
+                        // a turn somebody stopped: it has given no answer, and has not failed either — who stopped it knows
+                        if t.stopped { return }
                         // a turn that ended quietly, and no answer before it in the tail: nothing to tell (a binding "once" stays for
                         // the next turn)
                         if t.quiet && !t.failed { return }
@@ -3202,6 +3242,89 @@ mod tests {
         snapshot(&app, &snap("s2", "Routine", "working", 0), &json!({})).await;
         snapshot(&app, &snap("s2", "Routine", "idle", 1), &json!({})).await;
         pump(&app).await; assert_eq!(w.count("/sendMessage"), 4, "a routine's run is left to the routine");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A chat was at work and its process is gone: the channels called that an error — of a worker its own bot had just stopped, too, and of a turn the owner had stopped with ■. Of what
+    /// somebody has stopped nothing is told, and a binding "once" waits for the next turn. What went by itself, or nobody knows how, is told as before; a worker that was let go with its turn over,
+    /// the hub having missed the moment between, is told by the end of that turn.
+    #[tokio::test]
+    async fn what_was_stopped_on_purpose_is_no_alarm() {
+        let (app, w, dir) = world().await;
+        telegram(&app, &w, "ch_tg", false);
+        let gone = |code: Value| vec![json!({ "kind": "exit", "code": code }), json!({ "kind": "status", "status": "exited" })];
+        let over = |more: Value| { let mut r = json!({ "kind": "result", "is_error": false, "text": "All built." }); for (k, v) in more.as_object().unwrap() { r[k] = v.clone(); } vec![r, json!({ "kind": "status", "status": "idle" })] };
+        let went = |a: Vec<Value>, b: Vec<Value>| [a, b].concat();
+        let again = || vec![json!({ "kind": "spawn" }), json!({ "kind": "user" }), json!({ "kind": "status", "status": "working" })];
+        // (what came in the turn up to the snapshot and after it, what the chat is doing there, the sign of the notice, a word of it)
+        let cases = [
+            // its bot has stopped the worker, the owner the chat: Claude Code leaves with 143, Codex with 0 — and it may have been started again by the time it is asked about
+            (gone(json!(143)), vec![], "exited", None),
+            (gone(json!(0)), vec![], "exited", None),
+            (gone(json!(143)), went(again(), gone(json!(1))), "exited", None),
+            // it crashed, was killed — by its number, or by the signal alone —; the adapter went with it and has not brought it back: the last end in the journal is that of the process before
+            (gone(json!(1)), vec![], "exited", Some("⚠")),
+            (gone(json!(137)), vec![], "exited", Some("⚠")),
+            (gone(Value::Null), vec![], "exited", Some("⚠")),
+            (gone(json!(1)), went(again(), gone(json!(143))), "exited", Some("⚠")),
+            (vec![], vec![], "exited", Some("⚠")),
+            (vec![json!({ "kind": "system", "subtype": "agentd_restart" })], vec![], "exited", Some("⚠")),
+            (went(gone(json!(143)), vec![json!({ "kind": "spawn" }), json!({ "kind": "user" }), json!({ "kind": "system", "subtype": "agentd_restart" })]), vec![], "exited", Some("⚠")),
+            // a worker let go once its turn was over: the end of that turn, whichever it was
+            (went(over(json!({})), gone(json!(143))), vec![], "exited", Some("✅")),
+            (went(over(json!({ "is_error": true, "text": "Overloaded" })), gone(json!(143))), vec![], "exited", Some("⚠")),
+            (went(over(json!({ "is_error": true, "stopped": true, "text": "" })), gone(json!(0))), vec![], "exited", None),
+            // a turn stopped by hand: Claude Code calls it an error or a success, by its version
+            (over(json!({ "is_error": true, "stopped": true, "text": "" })), vec![], "idle", None),
+            (over(json!({ "stopped": true, "text": "" })), vec![], "idle", None),
+            (over(json!({ "is_error": true, "text": "Overloaded" })), vec![], "idle", Some("⚠")),
+            (over(json!({})), vec![], "idle", Some("✅")),
+        ];
+        for (i, (seen, later, doing, told)) in cases.into_iter().enumerate() {
+            save_bindings(&app, &[]).unwrap();
+            bound(&app, Binding { channel: "ch_tg".into(), scope: "session".into(), project: "ws".into(), session: "s1".into(), when: "once".into(), content: "full".into(), ..Default::default() });
+            (*app.channels.seen.lock().unwrap(), *app.channels.told.lock().unwrap()) = (None, Default::default());
+            // (the process before this one was told to go, as it is every evening)
+            let before = went(gone(json!(143)), went(again(), vec![json!({ "kind": "assistant", "content": [{ "type": "text", "text": "Building." }] })]));
+            let (had, upto) = (before.len(), before.len() + seen.len());
+            let failed = seen.iter().any(|e| e["text"] == "Overloaded");
+            *w.events.lock().unwrap() = json!([before, seen, later].concat().into_iter().enumerate().map(|(n, mut e)| { e["seq"] = json!(n + 1); e }).collect::<Vec<_>>());
+            let frame = |st: &str, seq: usize, ends: u64| vec![json!({ "name": "ws", "status": "running", "sessions": [{ "id": "s1", "title": "Build", "status": st, "last_seq": seq, "loud_ends": ends }] })];
+            let sent = w.count("/sendMessage");
+            snapshot(&app, &frame("working", had, 4), &json!({})).await;
+            snapshot(&app, &frame(doing, upto, 5), &json!({})).await;
+            // (one whose adapter went without a word is waited for first: `BACK_SECS`)
+            for a in app.channels.seen.lock().unwrap().as_mut().unwrap().away.values_mut() { assert_eq!(upto, had); a.since -= BACK_SECS; }
+            snapshot(&app, &frame(doing, upto, 5), &json!({})).await;
+            pump(&app).await;
+            let said: Vec<String> = w.at("/sendMessage")[sent..].iter().map(|m| m["text"].as_str().unwrap().to_string()).collect();
+            assert_eq!(said.len(), usize::from(told.is_some()), "{i}: {said:?}");
+            if let Some(sign) = told { assert!(said[0].starts_with(&format!("<b>{sign} ws · Build</b>")) && said[0].contains("Overloaded") == failed && said[0].contains("All built.") == (sign == "✅"), "{i}: {said:?}"); }
+            assert_eq!(bindings(&app).len(), usize::from(told.is_none()), "{i}: a binding \"once\" is spent by a notice alone");
+        }
+        // its turn was over and a command of its own still ran, so the notice waited: stopped then, it has an answer nobody was told of; killed then, its work is lost
+        for (code, sign) in [(json!(143), "✅"), (Value::Null, "⚠")] {
+            save_bindings(&app, &[]).unwrap();
+            bound(&app, Binding { channel: "ch_tg".into(), scope: "session".into(), project: "ws".into(), session: "s1".into(), when: "always".into(), content: "full".into(), ..Default::default() });
+            (*app.channels.seen.lock().unwrap(), *app.channels.told.lock().unwrap()) = (None, Default::default());
+            *w.events.lock().unwrap() = json!([again(), over(json!({})), gone(code)].concat().into_iter().enumerate().map(|(n, mut e)| { e["seq"] = json!(n + 1); e }).collect::<Vec<_>>());
+            let sent = w.count("/sendMessage");
+            for (st, seq, ends, beside) in [("working", 3, 4, 0), ("idle", 5, 5, 1), ("exited", 7, 5, 0), ("exited", 7, 5, 0)] {
+                snapshot(&app, &[json!({ "name": "ws", "status": "running", "sessions": [{ "id": "s1", "title": "Build", "status": st, "last_seq": seq, "loud_ends": ends, "background": beside }] })], &json!({})).await;
+            }
+            pump(&app).await;
+            let said: Vec<String> = w.at("/sendMessage")[sent..].iter().map(|m| m["text"].as_str().unwrap().to_string()).collect();
+            assert!(said.len() == 1 && said[0].starts_with(&format!("<b>{sign} ws · Build</b>")), "{said:?}");
+        }
+        // a journal that cannot be read tells nothing of how the process went: the chat has stopped, and that is said
+        w.events_down.store(true, Ordering::Relaxed);
+        bound(&app, Binding { channel: "ch_tg".into(), scope: "session".into(), project: "ws".into(), session: "s1".into(), when: "always".into(), content: "fact".into(), ..Default::default() });
+        let sent = w.count("/sendMessage");
+        for st in ["working", "exited"] { snapshot(&app, &snap("s1", "Build", st, 1), &json!({})).await; }
+        for a in app.channels.seen.lock().unwrap().as_mut().unwrap().away.values_mut() { a.since -= BACK_SECS; }
+        snapshot(&app, &snap("s1", "Build", "exited", 1), &json!({})).await;
+        pump(&app).await;
+        assert!(w.count("/sendMessage") == sent + 1 && w.at("/sendMessage")[sent]["text"].as_str().unwrap().starts_with("<b>⚠ ws · Build</b>"));
         let _ = std::fs::remove_dir_all(dir);
     }
 

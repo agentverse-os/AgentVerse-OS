@@ -653,6 +653,9 @@ pub struct AgentSessionBrief {
     /// A restart of the adapter has cut its last turn (`cut_by` of its record): it stands at rest, and no answer comes
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cut: bool,
+    /// How many answers the chat has had (`answers.n` of its record): a turn the owner stopped is none of them. None — an adapter of before
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answers: Option<u64>,
 }
 
 /// LLM expense ledger row: one `result` of an agent session.
